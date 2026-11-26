@@ -1,0 +1,30 @@
+{
+ "id": "shunt-emulator",
+ "name": "Shunt Emulator card",
+ "family": "J",
+ "part_numbers": [
+  "26097",
+  "25278"
+ ],
+ "plate_print": "TH 26097",
+ "io_type": "Shunt emulator",
+ "channels": "2",
+ "connectors": [
+  {
+   "ref": "X1",
+   "type": "9-pin D-sub (182-009-213R561)"
+  },
+  {
+   "ref": "X2",
+   "type": "9-pin D-sub (182-009-213R561)"
+  }
+ ],
+ "plate_source": "page",
+ "note": "Two 9-pin D-subs from the page; positions as the Dual Resolver D-subs.",
+ "model_file": "shunt-emulator.glb",
+ "cad_file": "shunt-emulator.FCStd",
+ "glb_root_node": "shunt_emulator",
+ "glb_kB": 95.4,
+ "triangles": 1318,
+ "origin_note": "Centre of the outer face of the front plate, bottom edge; plate faces +y."
+}

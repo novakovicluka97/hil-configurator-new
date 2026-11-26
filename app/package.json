@@ -1,0 +1,6 @@
+{
+  "name": "hil-configurator",
+  "private": true,
+  "type": "module",
+  "description": "HIL Testbed Configurator: static app (index.html, src/, packed/) plus server functions in api/."
+}

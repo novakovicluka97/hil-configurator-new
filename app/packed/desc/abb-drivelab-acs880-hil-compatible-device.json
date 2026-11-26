@@ -1,0 +1,140 @@
+{
+ "name": "ABB DriveLab ACS880 HIL Compatible Device",
+ "product_id": "abb-drivelab-acs880-hil-compatible-device",
+ "manufacturer": "Typhoon HIL (control cards: ABB ACS880)",
+ "model_file": "abb-drivelab-acs880-hil-compatible-device.glb",
+ "cad_file": "abb-drivelab-acs880-hil-compatible-device.step",
+ "glb_root_node": "abb_drivelab_acs880_hil_compatible_device",
+ "built_from": "Copy of HILConnect_chassis.FCStd with Params H_body = 177 (4U); card opening closed; front vents, text and controls re-placed. Build script: build_abb_device.py (shared helpers ../hilc_lib.py)",
+ "rack_units": 4,
+ "rack_unit_mm": 44.45,
+ "dimensions_mm": {
+  "width_overall": 482.4,
+  "width_body": 448,
+  "height_body": 177,
+  "depth_body": 308.4,
+  "depth_overall": 351.4,
+  "handle_projection_front": 39,
+  "rear_projection_inlet": 3.5,
+  "foot_height": 12
+ },
+ "origin": {
+  "units": "mm in this file; metres in the GLB",
+  "x": "left to right as seen from the front, 0 = middle of the device",
+  "y": "0 = front panel face (plane of the rack ears); body extends to +y; handles to -y",
+  "z": "up, 0 = underside of the body; feet hang below 0",
+  "glb_axes": "glTF is Y-up: glb.x = x/1000, glb.y = z/1000, glb.z = -y/1000 (front faces +Z); colours are linear"
+ },
+ "rack_mounting": {
+  "ear_open_slot_z_mm": [
+   38,
+   139
+  ],
+  "ear_thickness_mm": 3
+ },
+ "node_groups": {
+  "hide_in_rack": [
+   "Feet"
+  ],
+  "optional_for_lightweight": [
+   "Labels"
+  ],
+  "all": [
+   "Body",
+   "RackEars",
+   "Handles",
+   "Feet",
+   "FrontConnectors",
+   "FrontControls",
+   "BackPorts",
+   "Labels"
+  ]
+ },
+ "port_position_note": "Front positions measured on ABB-DriveLab_HERO-1.png (middle unit) at 1.413 px/mm, about +-2 mm.",
+ "front_ports": [
+  {
+   "name": "Conn_Analog_IO",
+   "label": "Analog I/O (DIN 41612, 96 pin)",
+   "face": "front",
+   "center_mm": {
+    "x": -64.5,
+    "y": -8,
+    "z": 120.5
+   },
+   "size_mm": {
+    "x": 112,
+    "y": 8,
+    "z": 16
+   }
+  },
+  {
+   "name": "Conn_Digital_IO",
+   "label": "Digital I/O (DIN 41612, 96 pin)",
+   "face": "front",
+   "center_mm": {
+    "x": 65.5,
+    "y": -8,
+    "z": 120.5
+   },
+   "size_mm": {
+    "x": 112,
+    "y": 8,
+    "z": 16
+   }
+  },
+  {
+   "name": "Status_Light",
+   "label": "Status light",
+   "face": "front",
+   "center_mm": {
+    "x": 129.5,
+    "y": -2,
+    "z": 159
+   },
+   "size_mm": {
+    "x": 8,
+    "y": 2,
+    "z": 8
+   }
+  },
+  {
+   "name": "Power_Switch",
+   "label": "Power switch (rocker)",
+   "face": "front",
+   "center_mm": {
+    "x": 162,
+    "y": -4,
+    "z": 160
+   },
+   "size_mm": {
+    "x": 30,
+    "y": 4,
+    "z": 15
+   }
+  }
+ ],
+ "back_ports": [
+  {
+   "name": "Port_Mains",
+   "label": "Mains input (IEC inlet with fuse drawer), as HIL Connect",
+   "face": "rear",
+   "center_mm": {
+    "x": 188.5,
+    "y": 311.9,
+    "z": 36.5
+   },
+   "size_mm": {
+    "x": 43,
+    "y": 3.5,
+    "z": 33
+   }
+  }
+ ],
+ "assumed": [
+  "Whole rear: no picture. Plain closing panel; rear side panels with vents, mains inlet and its rating text kept from the HIL Connect chassis; PORT 1 removed.",
+  "Depth 308.4 mm, handles, feet: from the HIL Connect chassis; no side picture.",
+  "Rack-ear slot heights 38 and 139 mm (HIL Connect rule: 38 mm from top and bottom).",
+  "Small 'Analog I/O' / 'Digital I/O' labels above the DIN connectors are kept from the chassis; the picture is too small to show them.",
+  "'ABB' written as plain bold text in grey (not the red logo); 'HIL Compatible' subtitle size estimated."
+ ]
+}

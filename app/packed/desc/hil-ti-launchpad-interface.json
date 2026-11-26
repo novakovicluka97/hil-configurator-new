@@ -1,0 +1,207 @@
+{
+ "id": "hil-ti-launchpad-interface",
+ "name": "HIL TI Launchpad Interface",
+ "manufacturer": "Typhoon HIL",
+ "kind": "hil-interface-board",
+ "sku": "20020",
+ "mounting": "plug-in",
+ "origin": {
+  "units": "mm in this file; metres in the GLB",
+  "point": "mating plane of the two DIN 41612 connectors, midway between them, at the height of the connector centres",
+  "x": "left to right as seen from the HIL side looking at the board's top (CONN1 = analog at -x)",
+  "y": "0 = mating plane; the board extends toward -y, away from the HIL",
+  "z": "up; components on +z",
+  "glb_axes": "glTF is Y-up: glb.x = x/1000, glb.y = z/1000, glb.z = -y/1000"
+ },
+ "dimensions_mm": {
+  "board_width": 263.0,
+  "board_depth_main": 121.0,
+  "tab_depth": 32.0,
+  "tab_gap": 36.0,
+  "tab_outer_x": 111.0,
+  "outline_depth_total": 153.0,
+  "pcb_thickness": 1.6,
+  "din_centre_pitch": 129.0,
+  "corner_radii": {
+   "outer": 4.0,
+   "tab": 1.5,
+   "inner": 2.0
+  },
+  "pcb_top_z": -5.8,
+  "pcb_bottom_z": -7.4
+ },
+ "plugs_into": {
+  "anchor_type": "hil_front_row",
+  "file": "../hil_front_row_anchors.json",
+  "rule": "place this origin on the anchor point with the anchor rotation; animate along the anchor approach direction"
+ },
+ "mating_connectors": [
+  {
+   "name": "Conn_CONN1",
+   "type": "DIN 41612, 96 pin, right angle",
+   "mates_with": "analog (anchor connectors[0])",
+   "face_centre_mm": [
+    -64.5,
+    0,
+    0
+   ],
+   "face_normal": [
+    0,
+    1,
+    0
+   ]
+  },
+  {
+   "name": "Conn_CONN2",
+   "type": "DIN 41612, 96 pin, right angle",
+   "mates_with": "digital (anchor connectors[1])",
+   "face_centre_mm": [
+    64.5,
+    0,
+    0
+   ],
+   "face_normal": [
+    0,
+    1,
+    0
+   ]
+  }
+ ],
+ "seat_anchors": [
+  {
+   "name": "LaunchPad",
+   "accepts": [
+    "f28379d-launchpad"
+   ],
+   "position_mm": [
+    48.0,
+    -112.2,
+    -3.3
+   ],
+   "rotation": {
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "angle_deg": 0
+   },
+   "approach_dir": [
+    0,
+    0,
+    -1
+   ],
+   "travel_mm": 60,
+   "engagement_mm": 6.0,
+   "meaning": "seated pose = controller origin on position_mm with this rotation; off pose = position_mm - approach_dir * travel_mm (lifted straight up)",
+   "headers": [
+    "Header_LP_LT",
+    "Header_LP_LB",
+    "Header_LP_RT",
+    "Header_LP_RB"
+   ]
+  }
+ ],
+ "markings": [
+  {
+   "name": "top",
+   "face": "top",
+   "picture": "hil-ti-launchpad-interface_top.png",
+   "plane": {
+    "z": -5.75
+   },
+   "rect_mm": {
+    "x": [
+     -131.5,
+     131.5
+    ],
+    "y": [
+     -159.4,
+     -6.4
+    ]
+   },
+   "px_per_mm": 4.0,
+   "note": "image top edge = +Y side of the rect"
+  }
+ ],
+ "components": {
+  "bnc": 10,
+  "launchpad_headers_2x10": 4,
+  "measurement_headers_2x10": 4,
+  "power_switches": 2,
+  "in_picture_only": "measurement pads on the tabs (3 x 32 per connector), silkscreen, mounting holes"
+ },
+ "sources": [
+  "HIL_TI_LaunchPad_Interface_Board/Mechanical.html (Figure 1, hil_ti_launchpad_interface_07.png)",
+  "HIL_TI_LaunchPad_Interface_Board/3_4-Product-TI-LanchPad-HIL404-1.png"
+ ],
+ "model_file": "hil-ti-launchpad-interface.glb",
+ "cad_file": "hil-ti-launchpad-interface.FCStd",
+ "bbox_mm": {
+  "xmin": -131.5,
+  "xmax": 131.5,
+  "ymin": -159.4,
+  "ymax": 0.0,
+  "zmin": -7.4,
+  "zmax": 12.2
+ },
+ "node_groups": {
+  "all": [
+   "Board",
+   "Connectors",
+   "Components"
+  ],
+  "glb_root": "hil_ti_launchpad_interface",
+  "not_exported": [
+   "Markings (top picture; see markings)",
+   "Params"
+  ]
+ },
+ "colours": {
+  "palette_srgb_hex": {
+   "pcb_red": "#C8191E",
+   "din": "#3A3A3D",
+   "nickel": "#CCCCC7",
+   "black": "#121214"
+  },
+  "objects_by_colour": {
+   "pcb_red": [
+    "PCB"
+   ],
+   "din": [
+    "Conn_CONN1",
+    "Conn_CONN2"
+   ],
+   "nickel": [
+    "Conn_CONN1_FlangeA",
+    "Conn_CONN1_FlangeB",
+    "Conn_CONN2_FlangeA",
+    "Conn_CONN2_FlangeB",
+    "BNC1",
+    "BNC2",
+    "BNC3",
+    "BNC4",
+    "BNC5",
+    "BNC6",
+    "BNC7",
+    "BNC8",
+    "BNC9",
+    "BNC10"
+   ],
+   "black": [
+    "Header_LP_LT",
+    "Header_LP_LB",
+    "Header_Meas_LT",
+    "Header_Meas_LB",
+    "Header_LP_RT",
+    "Header_LP_RB",
+    "Header_Meas_RT",
+    "Header_Meas_RB",
+    "Switch_5V",
+    "Switch_3V3",
+    "U1"
+   ]
+  },
+  "note": "One colour per object. GLB material colours are linear."
+ }
+}

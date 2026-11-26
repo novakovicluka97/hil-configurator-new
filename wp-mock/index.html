@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<!-- Where the configurator app lives. Mockup: the app's Vercel project. Production: https://configurator.typhoon-hil.com/. Locally the script below uses localhost:8765. -->
+<meta name="configurator-url" content="https://hil-configurator-new.vercel.app/">
+<title>HIL Simulator Configurator &amp; Quote (mockup)</title>
+<link rel="icon" href="https://www.typhoon-hil.com/wp-content/uploads/2022/12/cropped-favicon-32x32.png">
+<style>
+/* Mock of the typhoon-hil.com WordPress theme: just enough to show the configurator in place. */
+:root{--red:#e90c17;--grey:#58595b;--line:#dadada;--light:#f3f3f3;--ink:#222;
+  --font:"Helvetica Neue","Helvetica Neue LT Std",Helvetica,Arial,sans-serif;--header:112px}
+/* Shorter screens (laptops): a slimmer header leaves more room for the configurator. */
+@media (max-height:860px){:root{--header:88px}}
+@media (max-height:700px){:root{--header:72px}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--font);color:var(--ink);background:#fff;font-size:16px;line-height:1.5}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1720px;margin:0 auto;padding:0 clamp(16px,6vw,120px)}
+
+
+header.site{position:sticky;top:0;z-index:20;background:#fff;box-shadow:0 1px 0 var(--line)}
+header.site .wrap{display:flex;align-items:center;height:var(--header);gap:clamp(16px,3vw,56px)}
+.logo{display:grid;place-items:center;width:var(--header);height:var(--header);background:var(--red);flex:none;align-self:flex-start}
+.logo img{width:78%;height:auto}
+nav.main{display:flex;gap:clamp(14px,3.2vw,64px);flex:1;align-items:center;height:100%}
+nav.main>div{height:100%;display:flex;align-items:center}
+nav.main a.top{font-size:clamp(15px,1.25vw,20px);text-transform:uppercase;letter-spacing:.01em;display:flex;gap:6px;align-items:center;white-space:nowrap}
+nav.main a.top svg{width:11px;height:11px;transition:transform .2s}
+nav.main>div:hover a.top,nav.main a.top.active{color:var(--red)}
+nav.main>div:hover a.top svg{transform:rotate(180deg)}
+.tools{display:flex;gap:26px;align-items:center;font-size:20px}
+.tools button{background:none;border:0;padding:6px;cursor:pointer;color:var(--ink);display:flex;align-items:center;gap:8px;font:inherit;position:relative}
+.tools svg{width:26px;height:26px}
+.tools .dot{position:absolute;top:2px;right:0;width:10px;height:10px;border-radius:50%;background:var(--red);border:2px solid #fff;display:none}
+.tools .signed .dot{display:block}
+
+.mega{position:absolute;left:0;right:0;top:var(--header);background:#fff;box-shadow:0 12px 24px rgba(0,0,0,.08);display:none}
+nav.main>div:hover .mega{display:block}
+.mega .wrap{display:grid;grid-template-columns:repeat(4,1fr) 220px;gap:24px;padding-top:44px;padding-bottom:44px;height:auto}
+.mega h4{margin:0 0 18px;font-size:19px}
+.mega a{display:block;color:var(--grey);font-size:17px;margin:0 0 14px}
+.mega a:hover{color:var(--red)}
+.mega .pic{background:linear-gradient(180deg,#eee,#ccc);border-left:6px solid var(--red)}
+
+/* The page is only the header and the configurator. Together they fill the screen exactly: no page scroll. */
+.frame{background:#e9ecef;scroll-margin-top:var(--header)}
+.frame iframe{display:block;width:100%;border:0;height:calc(100vh - var(--header));height:calc(100dvh - var(--header));min-height:480px}
+.page-title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+
+
+@media (max-width:1100px){
+  :root{--header:72px}
+  nav.main{display:none}
+}
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="logo" href="#" aria-label="Typhoon HIL home"><img src="https://www.typhoon-hil.com/wp-content/uploads/2024/12/typhoon-hil-logo.svg" alt="Typhoon HIL"></a>
+    <nav class="main" aria-label="Main">
+      <div><a class="top" href="#">Solutions <svg viewBox="0 0 12 12"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a></div>
+      <div>
+        <a class="top active" href="#">Products <svg viewBox="0 0 12 12"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
+        <div class="mega"><div class="wrap">
+          <div><h4>Software</h4><a href="#">TyphoonSim</a><a href="#">Typhoon HIL Control Center</a><a href="#">Schematic Editor</a><a href="#">HIL SCADA</a><a href="#">TyphoonTest</a><a href="#">Typhoon Test Hub</a></div>
+          <div><h4>HIL Simulators</h4><a href="#">HIL101</a><a href="#">HIL404</a><a href="#">HIL506</a><a href="#">HIL606</a><a href="#cfg">HIL Configurator</a></div>
+          <div><h4>HIL Interfaces</h4><a href="#">HIL Connect</a><a href="#">HIL Breakout Board</a><a href="#">HIL TI Interface Cards</a><a href="#">HIL Infineon Interface Cards</a><a href="#">HIL dSpace Interface Cards</a></div>
+          <div><h4>HIL Testbeds</h4><a href="#">e-Drive HIL Testbed</a><a href="#">BMS HIL Testbed</a><a href="#">Microgrid HIL Testbed</a><a href="#">Digital Substation HIL Testbed</a><a href="#">MyDrive® iC7 HIL Compatible</a><a href="#">DriveLab ACS880 HIL Compatible</a></div>
+          <div class="pic"></div>
+        </div></div>
+      </div>
+      <div><a class="top" href="#">Resources <svg viewBox="0 0 12 12"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a></div>
+      <div><a class="top" href="#">Company <svg viewBox="0 0 12 12"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a></div>
+      <div><a class="top" href="#">Contact</a></div>
+    </nav>
+    <div class="tools">
+      <button type="button" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10.5" cy="10.5" r="7"/><path d="M16 16l6 6"/></svg></button>
+      <button type="button" aria-label="Language">EN <svg viewBox="0 0 12 12" style="width:13px;height:13px"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+      <button type="button" id="account" aria-label="Sign in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 22c.8-4.6 4.2-7 8.5-7s7.7 2.4 8.5 7"/></svg><span class="dot"></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="cfg">
+  <!-- The visible title is drawn inside the configurator, on top of the 3D view. This one is for search engines and screen readers. -->
+  <h1 class="page-title">Configure Your HIL &amp; Request a Quote</h1>
+  <div class="frame">
+    <!-- The whole configurator is this one embed. WordPress only needs this tag (for example in a Custom HTML block). -->
+    <iframe id="configurator" title="HIL Testbed Configurator" allow="fullscreen; clipboard-write" loading="eager"></iframe>
+  </div>
+</main>
+
+
+<script>
+  // Configurator address: ?app=<url> overrides; on localhost the local dev server; else the meta tag.
+  const q = new URLSearchParams(location.search).get('app');
+  const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+  const appUrl = q || (local ? `http://${location.hostname}:8765/` : document.querySelector('meta[name="configurator-url"]').content);
+  const frame = document.getElementById('configurator');
+  frame.src = appUrl;
+  const appOrigin = new URL(appUrl).origin;
+
+  // Person icon: opens the configurator's sign-in (production: the company sign-in).
+  const acc = document.getElementById('account');
+  acc.addEventListener('click', () => {
+    frame.parentElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    frame.contentWindow.postMessage({ type: 'hilcfg:open-login' }, appOrigin);
+  });
+  // The configurator tells us who is signed in.
+  addEventListener('message', (e) => {
+    if (e.origin !== appOrigin || e.data?.type !== 'hilcfg:session') return;
+    const signed = e.data.role !== 'external' || !!e.data.email;
+    acc.classList.toggle('signed', signed);
+    acc.title = signed ? `Signed in: ${e.data.email} (${e.data.role})` : 'Typhoon staff sign-in';
+  });
+</script>
+</body>
+</html>

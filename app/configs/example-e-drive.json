@@ -1,0 +1,67 @@
+{
+  "format": "hil-visualizer/configuration",
+  "version": 2,
+  "scene": "rack",
+  "rack": "rack-42u",
+  "cables": {
+    "ioVariant": "with_housing",
+    "rings": [],
+    "routing": "tidy"
+  },
+  "testbedName": "Typhoon HIL e-Drive Testbed",
+  "items": [
+    {
+      "id": "ed",
+      "product": "hil-connect-chassis",
+      "unit": 37,
+      "configuration": "e-drive"
+    },
+    {
+      "id": "h",
+      "product": "hil606",
+      "unit": 34
+    },
+    {
+      "id": "abb",
+      "product": "abb-drivelab-acs880-hil-compatible-device",
+      "unit": 29
+    },
+    {
+      "id": "dr",
+      "product": "abb-drivelab-acs880-drawer",
+      "unit": 23
+    },
+    {
+      "id": "pc",
+      "product": "rack-mount-industrial-computer-with-setup",
+      "unit": 20
+    },
+    {
+      "id": "sw",
+      "product": "16-port-rack-mount-switch",
+      "unit": 19
+    },
+    {
+      "id": "pdu",
+      "product": "smart-power-distribution-unit",
+      "unit": 18
+    }
+  ],
+  "connections": [
+    {
+      "from": "ed",
+      "to": "h",
+      "rows": [
+        1
+      ]
+    },
+    {
+      "from": "abb",
+      "to": "h",
+      "rows": [
+        2
+      ]
+    }
+  ],
+  "parallel": []
+}

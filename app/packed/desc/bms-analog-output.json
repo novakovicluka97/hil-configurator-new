@@ -1,0 +1,37 @@
+{
+ "id": "bms-analog-output",
+ "name": "BMS Analog Output card",
+ "family": "A",
+ "part_numbers": [
+  "23569"
+ ],
+ "plate_print": "TH 23569",
+ "io_type": "Analog output, PSU",
+ "channels": "16 x AO, 2 x PSU",
+ "connectors": [
+  {
+   "ref": "X1",
+   "type": "16-pin pluggable header, 2 x 8 (Weidmueller 1289320000, mating 1277530000)"
+  },
+  {
+   "ref": "X2",
+   "type": "16-pin pluggable header, 2 x 8 (Weidmueller 1289320000, mating 1277530000)"
+  },
+  {
+   "ref": "X3",
+   "type": "16-pin pluggable header, 2 x 8 (Weidmueller 1289320000, mating 1277530000)"
+  },
+  {
+   "ref": "X4",
+   "type": "16-pin pluggable header, 2 x 8 (Weidmueller 1289320000, mating 1277530000)"
+  }
+ ],
+ "plate_source": "page",
+ "note": "Family A layout.",
+ "model_file": "bms-analog-output.glb",
+ "cad_file": "bms-analog-output.FCStd",
+ "glb_root_node": "bms_analog_output",
+ "glb_kB": 104.1,
+ "triangles": 1723,
+ "origin_note": "Centre of the outer face of the front plate, bottom edge; plate faces +y."
+}

@@ -1,0 +1,968 @@
+{
+ "id": "dspace-microlabbox-top-panel-bnc",
+ "name": "MicroLabBox (top panel BNC variant)",
+ "manufacturer": "dSPACE",
+ "kind": "controller",
+ "mounting": "desk",
+ "origin": {
+  "units": "mm in this file; metres in the GLB",
+  "point": "middle of the footprint, at the bottom of the feet (rests on the desk at z = 0)",
+  "x": "left to right as seen from the front",
+  "y": "front face toward -y",
+  "z": "up",
+  "glb_axes": "glTF is Y-up: glb.x = x/1000, glb.y = z/1000, glb.z = -y/1000"
+ },
+ "dimensions_mm": {
+  "box": [
+   250.0,
+   310.0,
+   115.0
+  ],
+  "bnc_grid": "8 x 6 at 27.4 x 29.4 mm"
+ },
+ "ports": [
+  {
+   "name": "BNC1",
+   "label": "BNC 1",
+   "type": "BNC",
+   "position_mm": [
+    -96.0,
+    -46.0,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC2",
+   "label": "BNC 2",
+   "type": "BNC",
+   "position_mm": [
+    -68.6,
+    -46.0,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC3",
+   "label": "BNC 3",
+   "type": "BNC",
+   "position_mm": [
+    -41.2,
+    -46.0,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC4",
+   "label": "BNC 4",
+   "type": "BNC",
+   "position_mm": [
+    -13.8,
+    -46.0,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC5",
+   "label": "BNC 5",
+   "type": "BNC",
+   "position_mm": [
+    13.6,
+    -46.0,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC6",
+   "label": "BNC 6",
+   "type": "BNC",
+   "position_mm": [
+    41.0,
+    -46.0,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC7",
+   "label": "BNC 7",
+   "type": "BNC",
+   "position_mm": [
+    68.4,
+    -46.0,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC8",
+   "label": "BNC 8",
+   "type": "BNC",
+   "position_mm": [
+    95.8,
+    -46.0,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC9",
+   "label": "BNC 9",
+   "type": "BNC",
+   "position_mm": [
+    -96.0,
+    -16.6,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC10",
+   "label": "BNC 10",
+   "type": "BNC",
+   "position_mm": [
+    -68.6,
+    -16.6,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC11",
+   "label": "BNC 11",
+   "type": "BNC",
+   "position_mm": [
+    -41.2,
+    -16.6,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC12",
+   "label": "BNC 12",
+   "type": "BNC",
+   "position_mm": [
+    -13.8,
+    -16.6,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC13",
+   "label": "BNC 13",
+   "type": "BNC",
+   "position_mm": [
+    13.6,
+    -16.6,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC14",
+   "label": "BNC 14",
+   "type": "BNC",
+   "position_mm": [
+    41.0,
+    -16.6,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC15",
+   "label": "BNC 15",
+   "type": "BNC",
+   "position_mm": [
+    68.4,
+    -16.6,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC16",
+   "label": "BNC 16",
+   "type": "BNC",
+   "position_mm": [
+    95.8,
+    -16.6,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC17",
+   "label": "BNC 17",
+   "type": "BNC",
+   "position_mm": [
+    -96.0,
+    12.8,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC18",
+   "label": "BNC 18",
+   "type": "BNC",
+   "position_mm": [
+    -68.6,
+    12.8,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC19",
+   "label": "BNC 19",
+   "type": "BNC",
+   "position_mm": [
+    -41.2,
+    12.8,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC20",
+   "label": "BNC 20",
+   "type": "BNC",
+   "position_mm": [
+    -13.8,
+    12.8,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC21",
+   "label": "BNC 21",
+   "type": "BNC",
+   "position_mm": [
+    13.6,
+    12.8,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC22",
+   "label": "BNC 22",
+   "type": "BNC",
+   "position_mm": [
+    41.0,
+    12.8,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC23",
+   "label": "BNC 23",
+   "type": "BNC",
+   "position_mm": [
+    68.4,
+    12.8,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC24",
+   "label": "BNC 24",
+   "type": "BNC",
+   "position_mm": [
+    95.8,
+    12.8,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC25",
+   "label": "BNC 25",
+   "type": "BNC",
+   "position_mm": [
+    -96.0,
+    42.2,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC26",
+   "label": "BNC 26",
+   "type": "BNC",
+   "position_mm": [
+    -68.6,
+    42.2,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC27",
+   "label": "BNC 27",
+   "type": "BNC",
+   "position_mm": [
+    -41.2,
+    42.2,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC28",
+   "label": "BNC 28",
+   "type": "BNC",
+   "position_mm": [
+    -13.8,
+    42.2,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC29",
+   "label": "BNC 29",
+   "type": "BNC",
+   "position_mm": [
+    13.6,
+    42.2,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC30",
+   "label": "BNC 30",
+   "type": "BNC",
+   "position_mm": [
+    41.0,
+    42.2,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC31",
+   "label": "BNC 31",
+   "type": "BNC",
+   "position_mm": [
+    68.4,
+    42.2,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC32",
+   "label": "BNC 32",
+   "type": "BNC",
+   "position_mm": [
+    95.8,
+    42.2,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC33",
+   "label": "BNC 33",
+   "type": "BNC",
+   "position_mm": [
+    -96.0,
+    71.6,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC34",
+   "label": "BNC 34",
+   "type": "BNC",
+   "position_mm": [
+    -68.6,
+    71.6,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC35",
+   "label": "BNC 35",
+   "type": "BNC",
+   "position_mm": [
+    -41.2,
+    71.6,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC36",
+   "label": "BNC 36",
+   "type": "BNC",
+   "position_mm": [
+    -13.8,
+    71.6,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC37",
+   "label": "BNC 37",
+   "type": "BNC",
+   "position_mm": [
+    13.6,
+    71.6,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC38",
+   "label": "BNC 38",
+   "type": "BNC",
+   "position_mm": [
+    41.0,
+    71.6,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC39",
+   "label": "BNC 39",
+   "type": "BNC",
+   "position_mm": [
+    68.4,
+    71.6,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC40",
+   "label": "BNC 40",
+   "type": "BNC",
+   "position_mm": [
+    95.8,
+    71.6,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC41",
+   "label": "BNC 41",
+   "type": "BNC",
+   "position_mm": [
+    -96.0,
+    101.0,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC42",
+   "label": "BNC 42",
+   "type": "BNC",
+   "position_mm": [
+    -68.6,
+    101.0,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC43",
+   "label": "BNC 43",
+   "type": "BNC",
+   "position_mm": [
+    -41.2,
+    101.0,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC44",
+   "label": "BNC 44",
+   "type": "BNC",
+   "position_mm": [
+    -13.8,
+    101.0,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC45",
+   "label": "BNC 45",
+   "type": "BNC",
+   "position_mm": [
+    13.6,
+    101.0,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC46",
+   "label": "BNC 46",
+   "type": "BNC",
+   "position_mm": [
+    41.0,
+    101.0,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC47",
+   "label": "BNC 47",
+   "type": "BNC",
+   "position_mm": [
+    68.4,
+    101.0,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC48",
+   "label": "BNC 48",
+   "type": "BNC",
+   "position_mm": [
+    95.8,
+    101.0,
+    127.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "SubD_DIO_A",
+   "label": "Digital InOut A",
+   "type": "Sub-D 50 (3 rows)",
+   "position_mm": [
+    -80.0,
+    -75.0,
+    122.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "SubD_DIO_B",
+   "label": "Digital InOut B",
+   "type": "Sub-D 50 (3 rows)",
+   "position_mm": [
+    -80.0,
+    -98.0,
+    122.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "SubD_CANFD_1",
+   "label": "CAN FD 1",
+   "type": "Sub-D 9",
+   "position_mm": [
+    40.0,
+    -75.0,
+    122.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "SubD_LIN",
+   "label": "LIN",
+   "type": "Sub-D 9",
+   "position_mm": [
+    90.0,
+    -75.0,
+    122.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "SubD_CANFD_2",
+   "label": "CAN FD 2",
+   "type": "Sub-D 9",
+   "position_mm": [
+    40.0,
+    -98.0,
+    122.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "SubD_UART",
+   "label": "UART",
+   "type": "Sub-D 9",
+   "position_mm": [
+    90.0,
+    -98.0,
+    122.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  }
+ ],
+ "markings": [
+  {
+   "name": "top",
+   "face": "top",
+   "picture": "dspace-microlabbox-top-panel-bnc_top.png",
+   "plane": {
+    "z": 115.65
+   },
+   "rect_mm": {
+    "x": [
+     -118.0,
+     118.0
+    ],
+    "y": [
+     -140.0,
+     140.0
+    ]
+   },
+   "px_per_mm": 4.0,
+   "note": "image top edge = +Y side of the rect"
+  }
+ ],
+ "note": "Generic shape; no dSPACE logo or artwork. Names are plain text.",
+ "connects_to": [
+  "hil-ds-interface-type-b (32 BNC cables + Sub-D 50 Digital InOut A)"
+ ],
+ "not_modelled": "back panel; front panel print",
+ "sources": [
+  "dSPACE_Microlabbox/MicroLabBox.pdf",
+  "dSPACE_Microlabbox/dSpace MicrolabBox II top panel BNC variant/*.jpg"
+ ],
+ "model_file": "dspace-microlabbox-top-panel-bnc.glb",
+ "cad_file": "dspace-microlabbox-top-panel-bnc.FCStd",
+ "bbox_mm": {
+  "xmin": -125.0,
+  "xmax": 125.0,
+  "ymin": -155.0,
+  "ymax": 155.0,
+  "zmin": 0.0,
+  "zmax": 127.6
+ },
+ "node_groups": {
+  "all": [
+   "Body",
+   "Ports",
+   "Feet"
+  ],
+  "glb_root": "dspace_microlabbox_top_panel_bnc",
+  "not_exported": [
+   "Markings (top picture; see markings)",
+   "Params"
+  ]
+ },
+ "colours": {
+  "palette_srgb_hex": {
+   "alu": "#C9CCD1",
+   "frame": "#202022",
+   "panel": "#B9BCC2",
+   "nickel": "#CCCCC7"
+  },
+  "objects_by_colour": {
+   "alu": [
+    "Body_Shell"
+   ],
+   "frame": [
+    "Body_FrontFrame",
+    "Foot1",
+    "Foot2",
+    "Foot3",
+    "Foot4"
+   ],
+   "panel": [
+    "Body_TopPanel"
+   ],
+   "nickel": [
+    "BNC1",
+    "BNC2",
+    "BNC3",
+    "BNC4",
+    "BNC5",
+    "BNC6",
+    "BNC7",
+    "BNC8",
+    "BNC9",
+    "BNC10",
+    "BNC11",
+    "BNC12",
+    "BNC13",
+    "BNC14",
+    "BNC15",
+    "BNC16",
+    "BNC17",
+    "BNC18",
+    "BNC19",
+    "BNC20",
+    "BNC21",
+    "BNC22",
+    "BNC23",
+    "BNC24",
+    "BNC25",
+    "BNC26",
+    "BNC27",
+    "BNC28",
+    "BNC29",
+    "BNC30",
+    "BNC31",
+    "BNC32",
+    "BNC33",
+    "BNC34",
+    "BNC35",
+    "BNC36",
+    "BNC37",
+    "BNC38",
+    "BNC39",
+    "BNC40",
+    "BNC41",
+    "BNC42",
+    "BNC43",
+    "BNC44",
+    "BNC45",
+    "BNC46",
+    "BNC47",
+    "BNC48",
+    "SubD_DIO_A",
+    "SubD_DIO_B",
+    "SubD_CANFD_1",
+    "SubD_LIN",
+    "SubD_CANFD_2",
+    "SubD_UART"
+   ]
+  },
+  "note": "One colour per object. GLB material colours are linear."
+ }
+}

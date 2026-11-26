@@ -1,0 +1,19 @@
+# The GitHub repo is public. Only the items allowed below are pushed.
+# Everything else in this folder (offers, NDA, deck, customer folders) stays local.
+/*
+!/.gitignore
+!/app/
+!/wp-mock/
+!/scripts/
+!/supabase/
+
+# Real prices and Supabase CLI state stay local.
+/supabase/seed/
+/supabase/supabase/
+.temp/
+
+.env
+.env.*
+node_modules/
+.vercel/
+~$*

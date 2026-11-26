@@ -1,0 +1,223 @@
+{
+ "id": "hil-ds-interface-type-a",
+ "name": "HIL dS Interface Type-A",
+ "manufacturer": "Typhoon HIL",
+ "kind": "hil-interface-board",
+ "sku": "25544",
+ "mounting": "desk",
+ "origin": {
+  "units": "mm in this file; metres in the GLB",
+  "point": "middle of the board, at the bottom of its standoffs (rests on the desk at z = 0)",
+  "x": "left to right as seen from the user",
+  "y": "+y toward the HIL (cable connectors to the HIL), -y toward the user",
+  "z": "up",
+  "glb_axes": "glTF is Y-up: glb.x = x/1000, glb.y = z/1000, glb.z = -y/1000"
+ },
+ "dimensions_mm": {
+  "board_width": 280.71,
+  "board_depth": 76.5,
+  "pcb_thickness": 1.6,
+  "standoff_height": 15.0
+ },
+ "connects_to_hil": {
+  "by": "two 96-pin flat cables (HIL Interface Cable set)",
+  "rule": "draw a cable from port HIL_Analog to the anchor's connectors[0] and from HIL_Digital to connectors[1] (hil_front_row_anchors.json)"
+ },
+ "node_groups_note": "Standoffs: the 15 mm standoffs of the scope of delivery (other lengths 5..45 mm are supplied)",
+ "ports": [
+  {
+   "name": "HIL_Analog",
+   "label": "Typhoon Analog IO",
+   "object": "Conn_CONN1",
+   "type": "DIN 41612, 96 pin (flat cable)",
+   "position_mm": [
+    -64.5,
+    44.65,
+    22.4
+   ],
+   "facing": [
+    0,
+    1,
+    0
+   ]
+  },
+  {
+   "name": "HIL_Digital",
+   "label": "Typhoon Digital IO",
+   "object": "Conn_CONN2",
+   "type": "DIN 41612, 96 pin (flat cable)",
+   "position_mm": [
+    64.5,
+    44.65,
+    22.4
+   ],
+   "facing": [
+    0,
+    1,
+    0
+   ]
+  },
+  {
+   "name": "SubD_Analog_B",
+   "label": "MicroLab Analog B",
+   "type": "Sub-D 50 (3 rows)",
+   "position_mm": [
+    -103.05,
+    -48.01,
+    23.1
+   ],
+   "facing": [
+    0,
+    -1,
+    0
+   ]
+  },
+  {
+   "name": "SubD_Analog_A",
+   "label": "MicroLab Analog A",
+   "type": "Sub-D 50 (3 rows)",
+   "position_mm": [
+    -34.35,
+    -48.01,
+    23.1
+   ],
+   "facing": [
+    0,
+    -1,
+    0
+   ]
+  },
+  {
+   "name": "SubD_Digital_B",
+   "label": "MicroLab Digital B",
+   "type": "Sub-D 50 (3 rows)",
+   "position_mm": [
+    34.35,
+    -48.01,
+    23.1
+   ],
+   "facing": [
+    0,
+    -1,
+    0
+   ]
+  },
+  {
+   "name": "SubD_Digital_A",
+   "label": "MicroLab Digital A",
+   "type": "Sub-D 50 (3 rows)",
+   "position_mm": [
+    103.05,
+    -48.01,
+    23.1
+   ],
+   "facing": [
+    0,
+    -1,
+    0
+   ]
+  }
+ ],
+ "markings": [
+  {
+   "name": "top",
+   "face": "top",
+   "picture": "hil-ds-interface-type-a_top.png",
+   "plane": {
+    "z": 16.65
+   },
+   "rect_mm": {
+    "x": [
+     -140.35,
+     140.35
+    ],
+    "y": [
+     -38.25,
+     38.25
+    ]
+   },
+   "px_per_mm": 4.0,
+   "note": "image top edge = +Y side of the rect"
+  }
+ ],
+ "dimensions_extra": {
+  "tab_depth": 26.0,
+  "main_depth": 50.5,
+  "tab_gap": 35.56,
+  "din_centre_pitch": 129.0,
+  "overall_with_connectors": [
+   280.71,
+   92.66
+  ]
+ },
+ "cables": "Sub-D 50 cables to the MicroLabBox front-panel variant",
+ "notes": [
+  "The board carries the same right-angle DIN 41612 connectors on tabs as the plug-in boards; the documentation asks for flat cables instead of plugging it in.",
+  "Sub-D 50 positions taken symmetric (pitch 68.7 mm); the drawing read gives a 3.7 mm offset that is more likely a scale error."
+ ],
+ "sources": [
+  "HIL dS Type A Interface/Mechanical.html (hil_dS_Interface_Type-A_07.png)",
+  "HIL dS Type A Interface/Scope of delivery.html"
+ ],
+ "model_file": "hil-ds-interface-type-a.glb",
+ "cad_file": "hil-ds-interface-type-a.FCStd",
+ "bbox_mm": {
+  "xmin": -140.35,
+  "xmax": 140.35,
+  "ymin": -48.01,
+  "ymax": 44.65,
+  "zmin": 0.0,
+  "zmax": 30.8
+ },
+ "node_groups": {
+  "all": [
+   "Board",
+   "Connectors",
+   "Ports",
+   "Standoffs"
+  ],
+  "glb_root": "hil_ds_interface_type_a",
+  "not_exported": [
+   "Markings (top picture; see markings)",
+   "Params"
+  ]
+ },
+ "colours": {
+  "palette_srgb_hex": {
+   "pcb_red": "#C8191E",
+   "din": "#3A3A3D",
+   "nickel": "#CCCCC7",
+   "black": "#121214"
+  },
+  "objects_by_colour": {
+   "pcb_red": [
+    "PCB"
+   ],
+   "din": [
+    "Conn_CONN1",
+    "Conn_CONN2"
+   ],
+   "nickel": [
+    "Conn_CONN1_FlangeA",
+    "Conn_CONN1_FlangeB",
+    "Conn_CONN2_FlangeA",
+    "Conn_CONN2_FlangeB",
+    "SubD_Analog_B",
+    "SubD_Analog_A",
+    "SubD_Digital_B",
+    "SubD_Digital_A",
+    "Standoff1",
+    "Standoff2",
+    "Standoff3",
+    "Standoff4"
+   ],
+   "black": [
+    "SubD_Analog_B_Body",
+    "SubD_Analog_A_Body",
+    "SubD_Digital_B_Body",
+    "SubD_Digital_A_Body"
+   ]
+  },
+  "note": "One colour per object. GLB material colours are linear."
+ }
+}

@@ -1,0 +1,63 @@
+{
+ "generated_by": "scripts/seed.mjs: the public part of the price list (no prices)",
+ "date": "2026-11-18",
+ "currencies": [
+  "EUR",
+  "USD",
+  "CHF"
+ ],
+ "academic": {
+  "items": {
+   "hil101": {
+    "name": "HIL101 with HILCore Pro for Academia",
+    "sku": "24990",
+    "tier": "HILCore Pro"
+   },
+   "hil404": {
+    "name": "HIL404 with HILCore Pro for Academia",
+    "sku": "20923",
+    "tier": "HILCore Pro"
+   },
+   "hil506-plus": {
+    "name": "HIL506+ with HILCore Max for Academia",
+    "sku": "26841",
+    "tier": "HILCore Max"
+   },
+   "hil606": {
+    "name": "HIL606 with HILCore Max for Academia",
+    "sku": "21446",
+    "tier": "HILCore Max"
+   },
+   "rack-mounted-pc-windows": {
+    "name": "Rack Mounted PC (Windows)",
+    "sku": null
+   }
+  },
+  "included_software": {
+   "both": [
+    {
+     "name": "Typhoon HIL Control Center: Schematic Editor, HIL SCADA, TyphoonTest IDE, unlimited installations",
+     "source": "Q software_toolchain; typhoon-hil.com HIL configurator"
+    },
+    {
+     "name": "TyphoonSim, perpetual user licence (1 seat)",
+     "source": "typhoon-hil.com HIL configurator (commercial); Q typhoonsim_academia (academic)"
+    }
+   ],
+   "academic": [
+    {
+     "name": "Academia Premium Software Package",
+     "source": "Q academia_premium_sw; M (0)"
+    }
+   ],
+   "commercial_tier": {
+    "included": "HILCore Base",
+    "upgrades_on_request": [
+     "HILCore Pro",
+     "HILCore Max"
+    ],
+    "note": "Commercial devices include HILCore Base. Pro and Max need consultation with sales (typhoon-hil.com HIL configurator: 'Selected items require additional consultation')."
+   }
+  }
+ }
+}

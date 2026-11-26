@@ -1,0 +1,29 @@
+{
+ "id": "high-voltage",
+ "name": "High Voltage card",
+ "family": "B",
+ "part_numbers": [
+  "23272"
+ ],
+ "plate_print": "TH 23272",
+ "io_type": "Analog output",
+ "channels": "8",
+ "connectors": [
+  {
+   "ref": "X1",
+   "type": "8-pin pluggable header (Weidmueller 1155640000, mating 1013490000)"
+  },
+  {
+   "ref": "X2",
+   "type": "8-pin pluggable header (Weidmueller 1155640000, mating 1013490000)"
+  }
+ ],
+ "plate_source": "photo",
+ "note": "hil_connect_01.png (slots A, B): yellow high-voltage triangle between X1 and X2.",
+ "model_file": "high-voltage.glb",
+ "cad_file": "high-voltage.FCStd",
+ "glb_root_node": "high_voltage",
+ "glb_kB": 82.7,
+ "triangles": 1157,
+ "origin_note": "Centre of the outer face of the front plate, bottom edge; plate faces +y."
+}

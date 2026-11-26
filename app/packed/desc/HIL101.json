@@ -1,0 +1,382 @@
+{
+ "name": "HIL101",
+ "manufacturer": "Typhoon HIL",
+ "model_file": "HIL101.glb",
+ "cad_file": "HIL101.step",
+ "rack_units": null,
+ "mounting": "desktop or rack shelf",
+ "mounting_note": "No rack ears or handles. Needs 64 mm of height including the feet (2 rack units on a shelf).",
+ "dimensions_mm": {
+  "width_overall": 292,
+  "depth_overall": 196,
+  "height_overall": 64,
+  "height_body": 55,
+  "foot_height": 9,
+  "width_panel": 247,
+  "end_cap_width": 22.5,
+  "depth_body_caps": 193.5,
+  "depth_panel_to_panel": 189.5,
+  "power_button_beyond_caps": 2.5
+ },
+ "origin": {
+  "units": "mm in this file; metres in the GLB",
+  "x": "left to right as seen from the front, 0 = middle of the device",
+  "y": "0 = front panel face; the end caps and plates stand 2 mm ahead of it (y = -2); body extends to +y",
+  "z": "up, 0 = underside of the 2U body; feet hang below 0",
+  "glb_axes": "glTF is Y-up: glb.x = x/1000, glb.y = z/1000, glb.z = -y/1000 (front of the device faces +Z)"
+ },
+ "node_groups": {
+  "hide_on_shelf_or_in_rack": [
+   "Feet"
+  ],
+  "optional_for_lightweight": [
+   "Labels"
+  ],
+  "all": [
+   "Body",
+   "Feet",
+   "FrontConnectors",
+   "FrontControls",
+   "BackPorts",
+   "Labels"
+  ],
+  "note": "Labels also holds the top marking (Label_Top_HIL101) and the front logo."
+ },
+ "front_ports": [
+  {
+   "name": "Conn_Analog",
+   "label": "Analog I/O (DIN 41612, 96 pin)",
+   "face": "front",
+   "center_mm": {
+    "x": -64.5,
+    "y": -2,
+    "z": 18
+   },
+   "size_mm": {
+    "x": 89.3,
+    "y": 2,
+    "z": 11.6
+   }
+  },
+  {
+   "name": "Conn_Digital",
+   "label": "Digital I/O (DIN 41612, 96 pin)",
+   "face": "front",
+   "center_mm": {
+    "x": 64.5,
+    "y": -2,
+    "z": 18
+   },
+   "size_mm": {
+    "x": 89.3,
+    "y": 2,
+    "z": 11.6
+   }
+  },
+  {
+   "name": "Status_Light",
+   "label": "Status light",
+   "face": "front",
+   "center_mm": {
+    "x": 105.5,
+    "y": -2,
+    "z": 39.5
+   },
+   "size_mm": {
+    "x": 6,
+    "y": 2,
+    "z": 6
+   }
+  }
+ ],
+ "back_ports": [
+  {
+   "name": "Port_DC_12V",
+   "label": "DC 12V",
+   "face": "back",
+   "center_mm": {
+    "x": 111.6,
+    "y": 193.3,
+    "z": 18.9
+   },
+   "size_mm": {
+    "x": 10,
+    "y": 3.8,
+    "z": 10
+   }
+  },
+  {
+   "name": "Port_ID",
+   "label": "ID (rotary selector)",
+   "face": "back",
+   "center_mm": {
+    "x": 96.8,
+    "y": 193,
+    "z": 18.6
+   },
+   "size_mm": {
+    "x": 9,
+    "y": 3.5,
+    "z": 9
+   }
+  },
+  {
+   "name": "Port_HSSL",
+   "label": "HSSL (2 stacked cages)",
+   "face": "back",
+   "center_mm": {
+    "x": 79.2,
+    "y": 193.1,
+    "z": 25.3
+   },
+   "size_mm": {
+    "x": 14.5,
+    "y": 3.6,
+    "z": 25
+   }
+  },
+  {
+   "name": "Port_JTAG",
+   "label": "JTAG",
+   "face": "back",
+   "center_mm": {
+    "x": 57.7,
+    "y": 192.5,
+    "z": 15.3
+   },
+   "size_mm": {
+    "x": 16.5,
+    "y": 3,
+    "z": 6.5
+   }
+  },
+  {
+   "name": "Port_CAN",
+   "label": "CAN (D-sub 9)",
+   "face": "back",
+   "center_mm": {
+    "x": 30.4,
+    "y": 194,
+    "z": 18.2
+   },
+   "size_mm": {
+    "x": 28,
+    "y": 4.5,
+    "z": 12.5
+   }
+  },
+  {
+   "name": "Port_Power",
+   "label": "Power button",
+   "face": "back",
+   "center_mm": {
+    "x": 0,
+    "y": 194,
+    "z": 34.3
+   },
+   "size_mm": {
+    "x": 17.7,
+    "y": 4.5,
+    "z": 18
+   }
+  },
+  {
+   "name": "Port_Vendor",
+   "label": "Vendor",
+   "face": "back",
+   "center_mm": {
+    "x": 0,
+    "y": 191,
+    "z": 13.1
+   },
+   "size_mm": {
+    "x": 12,
+    "y": 1.5,
+    "z": 2
+   }
+  },
+  {
+   "name": "Port_RS232",
+   "label": "RS232 (D-sub 9)",
+   "face": "back",
+   "center_mm": {
+    "x": -29.7,
+    "y": 194,
+    "z": 18
+   },
+   "size_mm": {
+    "x": 28,
+    "y": 4.5,
+    "z": 12.5
+   }
+  },
+  {
+   "name": "Port_GPIO",
+   "label": "GPIO (2 x 8)",
+   "face": "back",
+   "center_mm": {
+    "x": -61.6,
+    "y": 193.5,
+    "z": 16.4
+   },
+   "size_mm": {
+    "x": 27.7,
+    "y": 4,
+    "z": 11
+   }
+  },
+  {
+   "name": "Port_Ethernet",
+   "label": "Ethernet (2 stacked RJ45)",
+   "face": "back",
+   "center_mm": {
+    "x": -89.9,
+    "y": 193.1,
+    "z": 23.8
+   },
+   "size_mm": {
+    "x": 16.8,
+    "y": 3.6,
+    "z": 25
+   }
+  },
+  {
+   "name": "Port_USB",
+   "label": "USB (USB-B)",
+   "face": "back",
+   "center_mm": {
+    "x": -109.9,
+    "y": 192.1,
+    "z": 17.6
+   },
+   "size_mm": {
+    "x": 12,
+    "y": 2.6,
+    "z": 12.3
+   }
+  }
+ ],
+ "port_position_note": "center_mm = centre of the port outer face; y is the outermost point. Front from the drawing (about +-1 mm); back from ref-back.png, a perspective photo (about +-3 mm).",
+ "colours": {
+  "note": "One colour per object. To recolour, change palette_srgb_hex and run HIL404/HIL404_apply_colours.py with DOC and JSON set, then re-export.",
+  "palette_srgb_hex": {
+   "housing": "#CE1518",
+   "panel": "#F3F3F3",
+   "foot_aluminium": "#9EA1A6",
+   "top_marking": "#F2C4C4",
+   "typhoon_red": "#ED1C24",
+   "black": "#121214",
+   "socket_dark": "#1C1C1F",
+   "vent_black": "#0D0D0D",
+   "din_beige": "#DED1AD",
+   "usb_blue": "#1A54D9",
+   "nickel": "#CCCCC7",
+   "jack_silver": "#B8BABD",
+   "led_ring": "#808287",
+   "white": "#EDEDED",
+   "print": "#262629"
+  },
+  "objects_by_colour": {
+   "housing": [
+    "Body_EndCap_Left",
+    "Body_EndCap_Right",
+    "Body_Top",
+    "Body_Bottom"
+   ],
+   "panel": [
+    "Body_FrontPanel",
+    "Body_BackPanel"
+   ],
+   "vent_black": [
+    "Body_Vents_Left",
+    "Body_Vents_Right"
+   ],
+   "foot_aluminium": [
+    "Foot_FL",
+    "Foot_FR",
+    "Foot_BL",
+    "Foot_BR"
+   ],
+   "top_marking": [
+    "Label_Top_HIL101"
+   ],
+   "typhoon_red": [
+    "Logo_Front_Elephant",
+    "Port_Power_Button"
+   ],
+   "black": [
+    "Conn_Analog_Frame",
+    "Conn_Digital_Frame",
+    "Port_DC_12V_Body",
+    "Port_Power_Frame",
+    "Port_JTAG_Body",
+    "Port_GPIO_Body",
+    "Port_ID_Knob"
+   ],
+   "socket_dark": [
+    "Port_DC_12V_Socket",
+    "Port_HSSL_Slot1",
+    "Port_HSSL_Slot2",
+    "Port_CAN_Insert",
+    "Port_RS232_Insert",
+    "Port_Vendor_Socket",
+    "Port_Ethernet_Jack1",
+    "Port_Ethernet_Jack2",
+    "Port_USB_Shell"
+   ],
+   "din_beige": [
+    "Conn_Analog_Insert",
+    "Conn_Digital_Insert"
+   ],
+   "usb_blue": [
+    "Port_USB_Insert"
+   ],
+   "nickel": [
+    "Port_CAN_Flange",
+    "Port_CAN_Shell",
+    "Port_RS232_Flange",
+    "Port_RS232_Shell",
+    "Port_DC_12V_Pin"
+   ],
+   "jack_silver": [
+    "Port_HSSL_Cage",
+    "Port_Ethernet_Housing"
+   ],
+   "led_ring": [
+    "Status_Light_Ring"
+   ],
+   "white": [
+    "Status_Light_Lens",
+    "Port_ID_Slot"
+   ],
+   "print": [
+    "Label_HIL101",
+    "Label_Typhoon_HIL_Front",
+    "Label_Analog_IO",
+    "Label_Digital_IO",
+    "Label_Analog_RowC",
+    "Label_Digital_RowC",
+    "Label_Analog_RowB",
+    "Label_Digital_RowB",
+    "Label_Analog_RowA",
+    "Label_Digital_RowA",
+    "Label_Analog_Pin32",
+    "Label_Analog_Pin1",
+    "Label_Digital_Pin32",
+    "Label_Digital_Pin1",
+    "Label_DC_12V",
+    "Label_ID",
+    "Label_HSSL",
+    "Label_JTAG",
+    "Label_CAN",
+    "Label_RS232",
+    "Label_GPIO",
+    "Label_Ethernet",
+    "Label_USB",
+    "Label_Vendor",
+    "Label_Power_OnOff"
+   ]
+  }
+ },
+ "derived_from": "HIL404 (same case, ports and positions; red housing, whiter panels, \"HIL 101\" on the top, two back labels changed)"
+}

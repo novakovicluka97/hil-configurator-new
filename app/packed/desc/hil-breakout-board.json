@@ -1,0 +1,444 @@
+{
+ "id": "hil-breakout-board",
+ "name": "HIL Breakout Board",
+ "manufacturer": "Typhoon HIL",
+ "kind": "hil-interface-board",
+ "sku": "20001",
+ "mounting": "plug-in or desk",
+ "origin": {
+  "units": "mm in this file; metres in the GLB",
+  "point": "mating plane of the two DIN 41612 connectors, midway between them, at the height of the connector centres",
+  "x": "left to right as seen from the HIL side looking at the board's top (CONN1 = analog at -x)",
+  "y": "0 = mating plane; the board extends toward -y, away from the HIL",
+  "z": "up; components on +z",
+  "glb_axes": "glTF is Y-up: glb.x = x/1000, glb.y = z/1000, glb.z = -y/1000"
+ },
+ "dimensions_mm": {
+  "board_width": 263.0,
+  "board_depth_main": 110.0,
+  "tab_depth": 22.0,
+  "tab_gap": 36.0,
+  "tab_outer_x": 111.8,
+  "outline_depth_total": 132.0,
+  "pcb_thickness": 1.6,
+  "din_centre_pitch": 129.0,
+  "corner_radii": {
+   "outer": 4.0,
+   "tab": 1.5,
+   "inner": 2.0
+  },
+  "pcb_top_z": -5.8,
+  "pcb_bottom_z": -7.4
+ },
+ "plugs_into": {
+  "anchor_type": "hil_front_row",
+  "file": "../hil_front_row_anchors.json",
+  "rule": "place this origin on the anchor point with the anchor rotation; animate along the anchor approach direction"
+ },
+ "mating_connectors": [
+  {
+   "name": "Conn_CONN1",
+   "type": "DIN 41612, 96 pin, right angle",
+   "mates_with": "analog (anchor connectors[0])",
+   "face_centre_mm": [
+    -64.5,
+    0,
+    0
+   ],
+   "face_normal": [
+    0,
+    1,
+    0
+   ]
+  },
+  {
+   "name": "Conn_CONN2",
+   "type": "DIN 41612, 96 pin, right angle",
+   "mates_with": "digital (anchor connectors[1])",
+   "face_centre_mm": [
+    64.5,
+    0,
+    0
+   ],
+   "face_normal": [
+    0,
+    1,
+    0
+   ]
+  }
+ ],
+ "ports": [
+  {
+   "name": "J1",
+   "label": "J1 HIL Analog (plugs into the HIL)",
+   "object": "Conn_CONN1",
+   "type": "DIN 41612, 96 pin",
+   "position_mm": [
+    -64.5,
+    0.0,
+    0.0
+   ],
+   "facing": [
+    0,
+    1,
+    0
+   ]
+  },
+  {
+   "name": "J2",
+   "label": "J2 HIL Digital (plugs into the HIL)",
+   "object": "Conn_CONN2",
+   "type": "DIN 41612, 96 pin",
+   "position_mm": [
+    64.5,
+    0.0,
+    0.0
+   ],
+   "facing": [
+    0,
+    1,
+    0
+   ]
+  },
+  {
+   "name": "J3",
+   "label": "J3 96-pin DIN 41612 male",
+   "object": "Conn_J3",
+   "type": "DIN 41612, 96 pin",
+   "position_mm": [
+    -64.5,
+    -147.4,
+    0.0
+   ],
+   "facing": [
+    0,
+    -1,
+    0
+   ]
+  },
+  {
+   "name": "J4",
+   "label": "J4 96-pin DIN 41612 male",
+   "object": "Conn_J4",
+   "type": "DIN 41612, 96 pin",
+   "position_mm": [
+    64.5,
+    -147.4,
+    0.0
+   ],
+   "facing": [
+    0,
+    -1,
+    0
+   ]
+  },
+  {
+   "name": "E1",
+   "label": "Terminal block E1 (16 spring terminals)",
+   "object": "Terminal_E1",
+   "type": "45 deg screwless terminals x 16",
+   "position_mm": [
+    -93.25,
+    -53.0,
+    5.2
+   ],
+   "facing": [
+    0,
+    -0.7071,
+    0.7071
+   ]
+  },
+  {
+   "name": "E2",
+   "label": "Terminal block E2 (16 spring terminals)",
+   "object": "Terminal_E2",
+   "type": "45 deg screwless terminals x 16",
+   "position_mm": [
+    -36.3,
+    -53.0,
+    5.2
+   ],
+   "facing": [
+    0,
+    -0.7071,
+    0.7071
+   ]
+  },
+  {
+   "name": "E7",
+   "label": "Terminal block E7 (16 spring terminals)",
+   "object": "Terminal_E7",
+   "type": "45 deg screwless terminals x 16",
+   "position_mm": [
+    36.44,
+    -53.0,
+    5.2
+   ],
+   "facing": [
+    0,
+    -0.7071,
+    0.7071
+   ]
+  },
+  {
+   "name": "E8",
+   "label": "Terminal block E8 (16 spring terminals)",
+   "object": "Terminal_E8",
+   "type": "45 deg screwless terminals x 16",
+   "position_mm": [
+    93.35,
+    -53.0,
+    5.2
+   ],
+   "facing": [
+    0,
+    -0.7071,
+    0.7071
+   ]
+  },
+  {
+   "name": "E3",
+   "label": "Terminal block E3 (16 spring terminals)",
+   "object": "Terminal_E3",
+   "type": "45 deg screwless terminals x 16",
+   "position_mm": [
+    -93.25,
+    -83.0,
+    5.2
+   ],
+   "facing": [
+    0,
+    -0.7071,
+    0.7071
+   ]
+  },
+  {
+   "name": "E4",
+   "label": "Terminal block E4 (16 spring terminals)",
+   "object": "Terminal_E4",
+   "type": "45 deg screwless terminals x 16",
+   "position_mm": [
+    -36.3,
+    -83.0,
+    5.2
+   ],
+   "facing": [
+    0,
+    -0.7071,
+    0.7071
+   ]
+  },
+  {
+   "name": "E9",
+   "label": "Terminal block E9 (16 spring terminals)",
+   "object": "Terminal_E9",
+   "type": "45 deg screwless terminals x 16",
+   "position_mm": [
+    36.44,
+    -83.0,
+    5.2
+   ],
+   "facing": [
+    0,
+    -0.7071,
+    0.7071
+   ]
+  },
+  {
+   "name": "E10",
+   "label": "Terminal block E10 (16 spring terminals)",
+   "object": "Terminal_E10",
+   "type": "45 deg screwless terminals x 16",
+   "position_mm": [
+    93.35,
+    -83.0,
+    5.2
+   ],
+   "facing": [
+    0,
+    -0.7071,
+    0.7071
+   ]
+  },
+  {
+   "name": "E5",
+   "label": "Terminal block E5 (16 spring terminals)",
+   "object": "Terminal_E5",
+   "type": "45 deg screwless terminals x 16",
+   "position_mm": [
+    -93.25,
+    -113.2,
+    5.2
+   ],
+   "facing": [
+    0,
+    -0.7071,
+    0.7071
+   ]
+  },
+  {
+   "name": "E6",
+   "label": "Terminal block E6 (16 spring terminals)",
+   "object": "Terminal_E6",
+   "type": "45 deg screwless terminals x 16",
+   "position_mm": [
+    -36.3,
+    -113.2,
+    5.2
+   ],
+   "facing": [
+    0,
+    -0.7071,
+    0.7071
+   ]
+  },
+  {
+   "name": "E11",
+   "label": "Terminal block E11 (16 spring terminals)",
+   "object": "Terminal_E11",
+   "type": "45 deg screwless terminals x 16",
+   "position_mm": [
+    36.44,
+    -113.2,
+    5.2
+   ],
+   "facing": [
+    0,
+    -0.7071,
+    0.7071
+   ]
+  },
+  {
+   "name": "E12",
+   "label": "Terminal block E12 (16 spring terminals)",
+   "object": "Terminal_E12",
+   "type": "45 deg screwless terminals x 16",
+   "position_mm": [
+    93.35,
+    -113.2,
+    5.2
+   ],
+   "facing": [
+    0,
+    -0.7071,
+    0.7071
+   ]
+  }
+ ],
+ "markings": [
+  {
+   "name": "top",
+   "face": "top",
+   "picture": "hil-breakout-board_top.png",
+   "plane": {
+    "z": -5.75
+   },
+   "rect_mm": {
+    "x": [
+     -131.5,
+     131.5
+    ],
+    "y": [
+     -138.4,
+     -6.4
+    ]
+   },
+   "px_per_mm": 4.0,
+   "note": "image top edge = +Y side of the rect"
+  }
+ ],
+ "desk_pose": {
+  "standoff_height": 15.0,
+  "desk_origin_in_model_mm": [
+   0.0,
+   -72.4,
+   -22.4
+  ],
+  "rule": "on the desk: model position = desk point - desk_origin_in_model_mm (no rotation); connect J1/J2 to the HIL by two 96-pin flat cables",
+  "hide_when_plugged": [
+   "Standoffs"
+  ]
+ },
+ "components": {
+  "terminal_blocks": 12,
+  "terminals": 192,
+  "din_96": 4,
+  "in_picture_only": "measurement pads, PSU indicator LEDs, silkscreen, mounting holes"
+ },
+ "notes": [
+  "Terminal blocks drawn as plain blocks (the real ones are 45 deg screwless blocks)."
+ ],
+ "sources": [
+  "BreakoutBoard/Mechanical.html (hil_breakout_board_05.png)",
+  "BreakoutBoard/hil_breakout_board_01.png",
+  "BreakoutBoard/Scope of delivery.html"
+ ],
+ "model_file": "hil-breakout-board.glb",
+ "cad_file": "hil-breakout-board.FCStd",
+ "bbox_mm": {
+  "xmin": -131.5,
+  "xmax": 131.5,
+  "ymin": -147.4,
+  "ymax": 0.0,
+  "zmin": -22.4,
+  "zmax": 5.8
+ },
+ "node_groups": {
+  "all": [
+   "Board",
+   "Connectors",
+   "Components",
+   "Ports",
+   "Standoffs"
+  ],
+  "glb_root": "hil_breakout_board",
+  "not_exported": [
+   "Markings (top picture; see markings)",
+   "Params"
+  ]
+ },
+ "colours": {
+  "palette_srgb_hex": {
+   "pcb_red": "#C8191E",
+   "din": "#3A3A3D",
+   "nickel": "#CCCCC7",
+   "terminal": "#9A9DA2"
+  },
+  "objects_by_colour": {
+   "pcb_red": [
+    "PCB"
+   ],
+   "din": [
+    "Conn_CONN1",
+    "Conn_CONN2",
+    "Conn_J3",
+    "Conn_J4"
+   ],
+   "nickel": [
+    "Conn_CONN1_FlangeA",
+    "Conn_CONN1_FlangeB",
+    "Conn_CONN2_FlangeA",
+    "Conn_CONN2_FlangeB",
+    "Standoff1",
+    "Standoff2",
+    "Standoff3",
+    "Standoff4"
+   ],
+   "terminal": [
+    "Terminal_E1",
+    "Terminal_E2",
+    "Terminal_E7",
+    "Terminal_E8",
+    "Terminal_E3",
+    "Terminal_E4",
+    "Terminal_E9",
+    "Terminal_E10",
+    "Terminal_E5",
+    "Terminal_E6",
+    "Terminal_E11",
+    "Terminal_E12"
+   ]
+  },
+  "note": "One colour per object. GLB material colours are linear."
+ }
+}

@@ -1,0 +1,25 @@
+{
+ "id": "fiber-optic-output",
+ "name": "Fiber Optic Output card",
+ "family": "C",
+ "part_numbers": [
+  "24678"
+ ],
+ "plate_print": "TH 24678",
+ "io_type": "Fiber optic output",
+ "channels": "16",
+ "connectors": [
+  {
+   "ref": "X1",
+   "type": "16 x fiber optic transmitter, 1 mm POF (Broadcom AFBR-1629Z, plug HFBR-4533Z)"
+  }
+ ],
+ "plate_source": "assumed",
+ "note": "Count and type from the page; 2 x 8 grid assumed; grey transmitter housings.",
+ "model_file": "fiber-optic-output.glb",
+ "cad_file": "fiber-optic-output.FCStd",
+ "glb_root_node": "fiber_optic_output",
+ "glb_kB": 262.6,
+ "triangles": 5214,
+ "origin_note": "Centre of the outer face of the front plate, bottom edge; plate faces +y."
+}

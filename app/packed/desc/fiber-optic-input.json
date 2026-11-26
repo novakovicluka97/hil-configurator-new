@@ -1,0 +1,26 @@
+{
+ "id": "fiber-optic-input",
+ "name": "Fiber Optic Input card",
+ "family": "C",
+ "part_numbers": [
+  "24681",
+  "23604"
+ ],
+ "plate_print": "TH 24681",
+ "io_type": "Fiber optic input",
+ "channels": "16",
+ "connectors": [
+  {
+   "ref": "X1",
+   "type": "16 x fiber optic receiver, 1 mm POF (Broadcom AFBR-2624Z, plug HFBR-4533Z)"
+  }
+ ],
+ "plate_source": "assumed",
+ "note": "Count and type from the page; 2 x 8 grid assumed; blue receiver housings.",
+ "model_file": "fiber-optic-input.glb",
+ "cad_file": "fiber-optic-input.FCStd",
+ "glb_root_node": "fiber_optic_input",
+ "glb_kB": 258.9,
+ "triangles": 5109,
+ "origin_note": "Centre of the outer face of the front plate, bottom edge; plate faces +y."
+}

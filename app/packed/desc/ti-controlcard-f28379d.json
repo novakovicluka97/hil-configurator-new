@@ -1,0 +1,110 @@
+{
+ "id": "ti-controlcard-f28379d",
+ "name": "F28379D controlCARD (TMDSCNCD28379D)",
+ "manufacturer": "Texas Instruments",
+ "kind": "controller",
+ "origin": {
+  "units": "mm in this file; metres in the GLB",
+  "point": "middle of the edge fingers, on the card's bottom edge (its mating face)",
+  "x": "along the edge",
+  "y": "card thickness; components on -y",
+  "z": "up; the card stands upright",
+  "glb_axes": "glTF is Y-up: glb.x = x/1000, glb.y = z/1000, glb.z = -y/1000"
+ },
+ "dimensions_mm": {
+  "card": [
+   122.4,
+   1.6,
+   61.5
+  ],
+  "finger_height": 5.0,
+  "edge": "180-pin HSEC8 edge, two finger sections matching the DSP-180 socket sections"
+ },
+ "seats_on": [
+  "hil-ti-dsp-180-interface"
+ ],
+ "mating": {
+  "type": "180-pin HSEC8 card edge",
+  "face_normal": [
+   0,
+   0,
+   -1
+  ]
+ },
+ "markings": [
+  {
+   "name": "front",
+   "face": "front (-Y)",
+   "picture": "ti-controlcard-f28379d_front.png",
+   "plane": {
+    "y": -0.85
+   },
+   "rect_mm": {
+    "x": [
+     -64.2,
+     58.2
+    ],
+    "z": [
+     0,
+     61.5
+    ]
+   },
+   "px_per_mm": 4.0,
+   "note": "image top edge = +Z side of the rect; seen from -Y"
+  }
+ ],
+ "note": "Generic shape; no TI logo or artwork. Names are plain text.",
+ "sources": [
+  "TI_Controller/MFG_TMDSCNCD28379D.jpg (proportions: width/height 2.0, card extends 9 mm left and 3 mm right of the edge fingers)",
+  "TI_Controller/sprui76b.pdf (180-pin HSEC8 edge card)",
+  "socket length from the DSP-180 drawing"
+ ],
+ "model_file": "ti-controlcard-f28379d.glb",
+ "cad_file": "ti-controlcard-f28379d.FCStd",
+ "bbox_mm": {
+  "xmin": -64.2,
+  "xmax": 58.2,
+  "ymin": -3.8,
+  "ymax": 0.8,
+  "zmin": 0.0,
+  "zmax": 61.5
+ },
+ "node_groups": {
+  "all": [
+   "Board",
+   "Connectors",
+   "Components"
+  ],
+  "glb_root": "ti_controlcard_f28379d",
+  "not_exported": [
+   "Markings (top picture; see markings)",
+   "Params"
+  ]
+ },
+ "colours": {
+  "palette_srgb_hex": {
+   "tiblue": "#1C3F8F",
+   "gold": "#D4A93C",
+   "black": "#121214",
+   "silver": "#B8BABD"
+  },
+  "objects_by_colour": {
+   "tiblue": [
+    "PCB"
+   ],
+   "gold": [
+    "Fingers_A",
+    "Fingers_B"
+   ],
+   "black": [
+    "MCU",
+    "Driver_ICs"
+   ],
+   "silver": [
+    "USB",
+    "SD_Slot"
+   ]
+  },
+  "note": "One colour per object. GLB material colours are linear."
+ }
+}

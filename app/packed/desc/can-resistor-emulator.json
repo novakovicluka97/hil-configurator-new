@@ -1,0 +1,39 @@
+{
+ "id": "can-resistor-emulator",
+ "name": "CAN Resistor Emulator Card",
+ "family": "A",
+ "part_numbers": [
+  "24642",
+  "24504",
+  "24174"
+ ],
+ "plate_print": "TH 24642",
+ "io_type": "Resistor emulator",
+ "channels": "8",
+ "connectors": [
+  {
+   "ref": "X1",
+   "type": "16-pin pluggable header, 2 x 8 (Weidmueller 1289320000, mating 1277530000)"
+  },
+  {
+   "ref": "X2",
+   "type": "16-pin pluggable header, 2 x 8 (Weidmueller 1289320000, mating 1277530000)"
+  },
+  {
+   "ref": "X3",
+   "type": "16-pin pluggable header, 2 x 8 (Weidmueller 1289320000, mating 1277530000)"
+  },
+  {
+   "ref": "X4",
+   "type": "16-pin pluggable header, 2 x 8 (Weidmueller 1289320000, mating 1277530000)"
+  }
+ ],
+ "plate_source": "photo",
+ "note": "3_4-HIL-Connect-cards-1.png shows the plate (plugs with red release tabs) and the orange relay field on the board.",
+ "model_file": "can-resistor-emulator.glb",
+ "cad_file": "can-resistor-emulator.FCStd",
+ "glb_root_node": "can_resistor_emulator",
+ "glb_kB": 262.1,
+ "triangles": 2262,
+ "origin_note": "Centre of the outer face of the front plate, bottom edge; plate faces +y."
+}

@@ -1,0 +1,70 @@
+{
+ "note": "Key specifications for the info panel, transcribed 2026-11-19. Sources: B = 'Typhoon HIL for Academia 2026/27' academic brochure (device pages and the 'Platform comparison' table); S = 'Hardware Short A4 HIL506+'; M = Typhoon HIL price list (academic device names only, no prices). The HILCore tier is the ACADEMIC package tier (highest tier, perpetual): commercial devices ship with the base tier. A missing value means the sources don't state it: the panel shows 'info missing at this milestone'.",
+ "academic_tier_note": "Academic package: ships to universities with the highest HILCore tier, perpetually licensed. Commercial devices ship with the base tier.",
+ "devices": {
+  "HIL101": {
+   "use": "Teaching labs",
+   "time_step": "250 ns general / 4.5 ns UltraCore",
+   "analog_io": "16 in / 16 out",
+   "digital_io": "32 in / 32 out",
+   "converter_models": "up to 6 single-phase / 3 three-phase detailed converter models",
+   "hilcore_academic": "HILCore Pro",
+   "communication": "Ethernet, USB 3.0, CAN, RS232, GPIO, HSSL, JTAG",
+   "time_sync": null,
+   "paralleling": "up to 4 × HIL101 (not combinable with HIL404)",
+   "extras": [
+    "4th-generation FPGA-based real-time simulator",
+    "UltraCore solver"
+   ],
+   "source": "B: HIL101 page and platform comparison"
+  },
+  "HIL404": {
+   "use": "Research, advanced teaching",
+   "time_step": "200 ns general / 3.5 ns UltraCore",
+   "analog_io": "16 in / 16 out",
+   "digital_io": "32 in / 32 out",
+   "converter_models": "up to 8 single-phase / 4 three-phase detailed converter models",
+   "hilcore_academic": "HILCore Pro",
+   "communication": "Ethernet, USB 3.0, CAN, RS232, GPIO, HSSL, JTAG",
+   "time_sync": null,
+   "paralleling": "up to 4 × HIL404 (not combinable with HIL101)",
+   "extras": [
+    "UltraCore solver"
+   ],
+   "source": "B: HIL404 page and platform comparison"
+  },
+  "HIL506+": {
+   "use": "Fast-switching power electronics (DAB, LLC, PSFB, Matrix-DAB), peak current mode control",
+   "time_step": null,
+   "analog_io": "16 in / 32 out",
+   "digital_io": "32 in / 32 out",
+   "converter_models": null,
+   "hilcore_academic": "HILCore Max",
+   "communication": "Ethernet (4× RJ45), USB 3.0, CAN (2× CAN + 2× CAN FD), RS232, EtherCAT, GPIO, JTAG, HSSL (2× SFP + 2× QSFP)",
+   "time_sync": "IRIG-B",
+   "paralleling": "up to 16 units, mixable with HIL606",
+   "extras": [
+    "Up to 6 processing cores (Zynq UltraScale SoC)",
+    "8 UltraCore outputs at 140 MSPS, 14-bit, ±5 V"
+   ],
+   "source": "S: technical details; M: 'HIL506+ with HILCore Max for Academia'; paralleling: rules.json"
+  },
+  "HIL606": {
+   "use": "Large research, testbeds",
+   "time_step": "200 ns general / 3.5 ns UltraCore",
+   "analog_io": "32 in / 64 out",
+   "digital_io": "64 in / 64 out",
+   "converter_models": "up to 16 single-phase / 8 three-phase detailed converter models",
+   "hilcore_academic": "HILCore Max",
+   "communication": "Ethernet, USB 3.0, CAN, RS232, GPIO, HSSL, JTAG, EtherCAT, FDCAN, SFP, QSFP",
+   "time_sync": "PPS, IRIG-B",
+   "paralleling": "up to 16 units, mixable with HIL506+",
+   "extras": [
+    "Up to 8 processing cores and up to four machine solvers at the same time (FPGA configuration 3)",
+    "Up to 24 average converter models at once",
+    "UltraCore solver, MachineCore, 3.5 ns digital input oversampling"
+   ],
+   "source": "B: HIL606 page and platform comparison"
+  }
+ }
+}

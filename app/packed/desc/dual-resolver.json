@@ -1,0 +1,37 @@
+{
+ "id": "dual-resolver",
+ "name": "Dual Resolver card",
+ "family": "E",
+ "part_numbers": [
+  "25379"
+ ],
+ "plate_print": "TH 25379",
+ "io_type": "Resolver emulation + analog input",
+ "channels": "2 resolvers, 16 AI",
+ "connectors": [
+  {
+   "ref": "X1",
+   "type": "9-pin D-sub"
+  },
+  {
+   "ref": "X2",
+   "type": "9-pin D-sub"
+  },
+  {
+   "ref": "X3",
+   "type": "16-pin pluggable header, 2 x 8 (Weidmueller 1289320000, mating 1277530000)"
+  },
+  {
+   "ref": "X4",
+   "type": "16-pin pluggable header, 2 x 8 (Weidmueller 1289320000, mating 1277530000)"
+  }
+ ],
+ "plate_source": "photo",
+ "note": "dual_resolver_card_01.png: D-subs X1, X2 above plugs X3, X4; four white transformer blocks on the board.",
+ "model_file": "dual-resolver.glb",
+ "cad_file": "dual-resolver.FCStd",
+ "glb_root_node": "dual_resolver",
+ "glb_kB": 118.7,
+ "triangles": 1529,
+ "origin_note": "Centre of the outer face of the front plate, bottom edge; plate faces +y."
+}

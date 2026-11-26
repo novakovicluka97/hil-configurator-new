@@ -1,0 +1,156 @@
+{
+ "name": "ABB DriveLab ACS880 Drawer",
+ "product_id": "abb-drivelab-acs880-drawer",
+ "manufacturer": "Typhoon HIL (controllers: ABB UCU, ACS880 drive control panels)",
+ "model_file": "abb-drivelab-acs880-drawer.glb",
+ "cad_file": "abb-drivelab-acs880-drawer.step",
+ "glb_root_node": "abb_drivelab_acs880_drawer",
+ "built_from": "Copy of HILConnect_chassis.FCStd (6U case, ears, feet, mains inlet); side handles, front DIN connectors and card opening removed; front replaced by a full-width drawer plate. Modelled closed. Build script: build_abb_drawer.py (shared helpers ../hilc_lib.py)",
+ "rack_units": 6,
+ "rack_unit_mm": 44.45,
+ "dimensions_mm": {
+  "width_overall": 482.4,
+  "width_drawer_front": 455,
+  "width_body": 448,
+  "height_body": 266,
+  "depth_body": 308.4,
+  "depth_overall": 339.9,
+  "pull_handle_projection_front": 28,
+  "rear_projection_inlet": 3.5,
+  "foot_height": 12
+ },
+ "origin": {
+  "units": "mm in this file; metres in the GLB",
+  "x": "left to right as seen from the front, 0 = middle of the device",
+  "y": "0 = front panel face (plane of the rack ears); body extends to +y; handles to -y",
+  "z": "up, 0 = underside of the body; feet hang below 0",
+  "glb_axes": "glTF is Y-up: glb.x = x/1000, glb.y = z/1000, glb.z = -y/1000 (front faces +Z); colours are linear"
+ },
+ "rack_mounting": {
+  "ear_open_slot_z_mm": [
+   38,
+   228
+  ],
+  "ear_thickness_mm": 3
+ },
+ "node_groups": {
+  "hide_in_rack": [
+   "Feet"
+  ],
+  "optional_for_lightweight": [
+   "Labels"
+  ],
+  "all": [
+   "Body",
+   "RackEars",
+   "Handles",
+   "Feet",
+   "FrontControls",
+   "BackPorts",
+   "Labels"
+  ]
+ },
+ "port_position_note": "Front positions measured on ABB-DriveLab_HERO-1.png (top unit): x at 1.413 px/mm, z at 1.4286 px/mm (drawer front 380 px = 266 mm), about +-2 mm.",
+ "front_ports": [
+  {
+   "name": "Drive_Panel_1",
+   "label": "ABB ACS880 drive control panel 1 (keypad with display)",
+   "face": "front",
+   "center_mm": {
+    "x": -115.4,
+    "y": -18,
+    "z": 138.6
+   },
+   "size_mm": {
+    "x": 83,
+    "y": 18,
+    "z": 141
+   }
+  },
+  {
+   "name": "Drive_Panel_2",
+   "label": "ABB ACS880 drive control panel 2 (keypad with display)",
+   "face": "front",
+   "center_mm": {
+    "x": 111.0,
+    "y": -18,
+    "z": 138.6
+   },
+   "size_mm": {
+    "x": 83,
+    "y": 18,
+    "z": 141
+   }
+  },
+  {
+   "name": "Drawer_Pull_Handle",
+   "label": "Drawer pull handle",
+   "face": "front",
+   "center_mm": {
+    "x": 0,
+    "y": -28,
+    "z": 33
+   },
+   "size_mm": {
+    "x": 133,
+    "y": 28,
+    "z": 28
+   }
+  },
+  {
+   "name": "Status_Light",
+   "label": "Status light",
+   "face": "front",
+   "center_mm": {
+    "x": 128.8,
+    "y": -2,
+    "z": 251
+   },
+   "size_mm": {
+    "x": 8,
+    "y": 2,
+    "z": 8
+   }
+  },
+  {
+   "name": "Power_Switch",
+   "label": "Power switch (rocker)",
+   "face": "front",
+   "center_mm": {
+    "x": 161.6,
+    "y": -4,
+    "z": 250.6
+   },
+   "size_mm": {
+    "x": 30,
+    "y": 4,
+    "z": 15
+   }
+  }
+ ],
+ "back_ports": [
+  {
+   "name": "Port_Mains",
+   "label": "Mains input (IEC inlet with fuse drawer), as HIL Connect",
+   "face": "rear",
+   "center_mm": {
+    "x": 188.5,
+    "y": 311.9,
+    "z": 36.5
+   },
+   "size_mm": {
+    "x": 43,
+    "y": 3.5,
+    "z": 33
+   }
+  }
+ ],
+ "assumed": [
+  "Whole rear: no picture. Plain closing panel; mains inlet and rating text kept from the HIL Connect chassis (price list: power supply included); no HIL IO connectors; PORT 1 removed.",
+  "Depth 308.4 mm and feet: from the HIL Connect chassis; the drawer is modelled closed and its slide-out depth is not modelled.",
+  "Rack ears kept behind the rack posts (the picture hides them); ears start at the edge of the 455 mm drawer plate.",
+  "Drive control panel depth (18 mm) and the simplified keypad (navigation pad, stop and start buttons only).",
+  "Pull handle depth 28 mm and leg form; the picture shows only its front.",
+  "'ABB' written as plain bold text in grey (not the red logo)."
+ ]
+}

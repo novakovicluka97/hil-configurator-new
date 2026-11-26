@@ -1,0 +1,39 @@
+{
+ "id": "digital-input",
+ "name": "Digital Input card",
+ "family": "A",
+ "part_numbers": [
+  "26311",
+  "24028",
+  "23602"
+ ],
+ "plate_print": "TH 26311",
+ "io_type": "Digital input",
+ "channels": "32",
+ "connectors": [
+  {
+   "ref": "X1",
+   "type": "16-pin pluggable header, 2 x 8 (Weidmueller 1289320000, mating 1277530000)"
+  },
+  {
+   "ref": "X2",
+   "type": "16-pin pluggable header, 2 x 8 (Weidmueller 1289320000, mating 1277530000)"
+  },
+  {
+   "ref": "X3",
+   "type": "16-pin pluggable header, 2 x 8 (Weidmueller 1289320000, mating 1277530000)"
+  },
+  {
+   "ref": "X4",
+   "type": "16-pin pluggable header, 2 x 8 (Weidmueller 1289320000, mating 1277530000)"
+  }
+ ],
+ "plate_source": "photo",
+ "note": "hil_connect_01.png (slot G).",
+ "model_file": "digital-input.glb",
+ "cad_file": "digital-input.FCStd",
+ "glb_root_node": "digital_input",
+ "glb_kB": 90.5,
+ "triangles": 1270,
+ "origin_note": "Centre of the outer face of the front plate, bottom edge; plate faces +y."
+}

@@ -1,0 +1,136 @@
+{
+ "generated_by": "tools/pack_models.py from catalog/hil-compatibles.json and rack-units.json",
+ "compatibles": {
+  "epc-power-pd-cab-hil-compatible-device": {
+   "system": "EPC HILCompatible",
+   "io_requirements": "Single Row of IOs",
+   "rows": 1,
+   "takes_io": true,
+   "hil_devices": [
+    "HIL506+",
+    "HIL602+",
+    "HIL604",
+    "HIL606"
+   ]
+  },
+  "abb-drivelab-acs880-drawer": {
+   "system": "ABB DriveLab ACS880",
+   "io_requirements": "Single Row of IOs",
+   "rows": 0,
+   "takes_io": false,
+   "hil_devices": [
+    "HIL506+",
+    "HIL604",
+    "HIL606"
+   ]
+  },
+  "abb-drivelab-acs880-hil-compatible-device": {
+   "system": "ABB DriveLab ACS880",
+   "io_requirements": "Single Row of IOs",
+   "rows": 1,
+   "takes_io": true,
+   "hil_devices": [
+    "HIL506+",
+    "HIL604",
+    "HIL606"
+   ]
+  },
+  "power-electronics-gen3-hil-compatible-device": {
+   "system": "GenIII HILCompatible",
+   "io_requirements": "Two Rows of IOs",
+   "rows": 2,
+   "takes_io": true,
+   "hil_devices": [
+    "HIL604",
+    "HIL606"
+   ]
+  },
+  "mydrive-hil-ic7-frequency-converter": {
+   "system": "Danfoss MyDrive HIL IC7 Frequency Converter",
+   "io_requirements": "Single Row of IOs",
+   "rows": 1,
+   "takes_io": true,
+   "hil_devices": [
+    "HIL402",
+    "HIL404",
+    "HIL604",
+    "HIL606"
+   ]
+  },
+  "mydrive-hil-ic7-system-module-controller-enclosure": {
+   "system": "Danfoss MyDrive HIL IC7 System Drive",
+   "io_requirements": "Single row",
+   "rows": 0,
+   "takes_io": false,
+   "hil_devices": [
+    "HIL506+",
+    "HIL606"
+   ]
+  },
+  "mydrive-hil-ic7-system-module-hil-connect": {
+   "system": "Danfoss MyDrive HIL IC7 System Drive",
+   "io_requirements": "Single row",
+   "rows": 1,
+   "takes_io": true,
+   "hil_devices": [
+    "HIL506+",
+    "HIL606"
+   ]
+  }
+ },
+ "generic_box": {
+  "depth_mm": 450,
+  "colours": {
+   "graphite": "#2b2f35",
+   "steel": "#8d939b",
+   "white": "#e6e8eb"
+  },
+  "default_colour": "graphite"
+ },
+ "third_party": {
+  "16-port-rack-mount-switch": {
+   "rack_units": 1,
+   "colour": "graphite",
+   "source": "confirmed by the user 2026-11-18: 1U",
+   "network_ports": 16,
+   "ports_source": "product name and description: TP-Link TL-SG1016D, 16 Gigabit ports"
+  },
+  "rack-mount-router": {
+   "rack_units": 1,
+   "colour": "graphite",
+   "source": "confirmed by the user 2026-11-18: 1U"
+  },
+  "rack-mount-industrial-computer-with-setup": {
+   "rack_units": 2,
+   "colour": "graphite",
+   "source": "description: 2U"
+  },
+  "smart-power-distribution-unit": {
+   "rack_units": 1,
+   "colour": "graphite",
+   "source": "description: 1U"
+  },
+  "programmable-power-supply-3-channel": {
+   "rack_units": 1,
+   "colour": "steel",
+   "source": "confirmed by the user 2026-11-18: 1U"
+  },
+  "rack-mounted-pc-windows": {
+   "rack_units": 3,
+   "colour": "graphite",
+   "source": "confirmed by the user 2026-11-18: 3U"
+  }
+ },
+ "compatibility_aliases": {},
+ "withdrawn": {
+  "hil506": {
+   "name": "HIL506",
+   "model": "HIL506",
+   "replaced_by": "hil506-plus",
+   "replacement_name": "HIL506+",
+   "replacement_model": "HIL506plus",
+   "from": "2026-12",
+   "decided": "CBO and CSO, 2026-11-20: the HIL506+ replaces the HIL506 from December; the HIL506 is no longer sold."
+  }
+ }
+}

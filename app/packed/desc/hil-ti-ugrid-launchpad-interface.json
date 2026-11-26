@@ -1,0 +1,275 @@
+{
+ "id": "hil-ti-ugrid-launchpad-interface",
+ "name": "HIL TI uGrid Launchpad Interface",
+ "manufacturer": "Typhoon HIL",
+ "kind": "hil-interface-board",
+ "sku": "21004",
+ "mounting": "plug-in",
+ "origin": {
+  "units": "mm in this file; metres in the GLB",
+  "point": "mating plane of the two DIN 41612 connectors, midway between them, at the height of the connector centres",
+  "x": "left to right as seen from the HIL side looking at the board's top (CONN1 = analog at -x)",
+  "y": "0 = mating plane; the board extends toward -y, away from the HIL",
+  "z": "up; components on +z",
+  "glb_axes": "glTF is Y-up: glb.x = x/1000, glb.y = z/1000, glb.z = -y/1000"
+ },
+ "dimensions_mm": {
+  "board_width": 263.0,
+  "board_depth_main": 121.0,
+  "tab_depth": 32.0,
+  "tab_gap": 36.0,
+  "tab_outer_x": 111.0,
+  "outline_depth_total": 153.0,
+  "pcb_thickness": 1.6,
+  "din_centre_pitch": 129.0,
+  "corner_radii": {
+   "outer": 4.0,
+   "tab": 1.5,
+   "inner": 2.0
+  },
+  "pcb_top_z": -5.8,
+  "pcb_bottom_z": -7.4
+ },
+ "plugs_into": {
+  "anchor_type": "hil_front_row",
+  "file": "../hil_front_row_anchors.json",
+  "rule": "place this origin on the anchor point with the anchor rotation; animate along the anchor approach direction"
+ },
+ "mating_connectors": [
+  {
+   "name": "Conn_CONN1",
+   "type": "DIN 41612, 96 pin, right angle",
+   "mates_with": "analog (anchor connectors[0])",
+   "face_centre_mm": [
+    -64.5,
+    0,
+    0
+   ],
+   "face_normal": [
+    0,
+    1,
+    0
+   ]
+  },
+  {
+   "name": "Conn_CONN2",
+   "type": "DIN 41612, 96 pin, right angle",
+   "mates_with": "digital (anchor connectors[1])",
+   "face_centre_mm": [
+    64.5,
+    0,
+    0
+   ],
+   "face_normal": [
+    0,
+    1,
+    0
+   ]
+  }
+ ],
+ "seat_anchors": [
+  {
+   "name": "LaunchPad1",
+   "accepts": [
+    "f28379d-launchpad"
+   ],
+   "position_mm": [
+    78.7,
+    -106.1,
+    -3.3
+   ],
+   "rotation": {
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "angle_deg": 90
+   },
+   "approach_dir": [
+    0,
+    0,
+    -1
+   ],
+   "travel_mm": 60,
+   "engagement_mm": 6.0,
+   "meaning": "seated pose = controller origin on position_mm with this rotation; off pose = position_mm - approach_dir * travel_mm",
+   "headers": [
+    "Header_LP1_LF",
+    "Header_LP1_LB",
+    "Header_LP1_RF",
+    "Header_LP1_RB"
+   ]
+  },
+  {
+   "name": "LaunchPad2",
+   "accepts": [
+    "f28379d-launchpad"
+   ],
+   "position_mm": [
+    0.0,
+    -106.1,
+    -3.3
+   ],
+   "rotation": {
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "angle_deg": 90
+   },
+   "approach_dir": [
+    0,
+    0,
+    -1
+   ],
+   "travel_mm": 60,
+   "engagement_mm": 6.0,
+   "meaning": "seated pose = controller origin on position_mm with this rotation; off pose = position_mm - approach_dir * travel_mm",
+   "headers": [
+    "Header_LP2_LF",
+    "Header_LP2_LB",
+    "Header_LP2_RF",
+    "Header_LP2_RB"
+   ]
+  },
+  {
+   "name": "LaunchPad3",
+   "accepts": [
+    "f28379d-launchpad"
+   ],
+   "position_mm": [
+    -78.7,
+    -106.1,
+    -3.3
+   ],
+   "rotation": {
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "angle_deg": 90
+   },
+   "approach_dir": [
+    0,
+    0,
+    -1
+   ],
+   "travel_mm": 60,
+   "engagement_mm": 6.0,
+   "meaning": "seated pose = controller origin on position_mm with this rotation; off pose = position_mm - approach_dir * travel_mm",
+   "headers": [
+    "Header_LP3_LF",
+    "Header_LP3_LB",
+    "Header_LP3_RF",
+    "Header_LP3_RB"
+   ]
+  }
+ ],
+ "markings": [
+  {
+   "name": "top",
+   "face": "top",
+   "picture": "hil-ti-ugrid-launchpad-interface_top.png",
+   "plane": {
+    "z": -5.75
+   },
+   "rect_mm": {
+    "x": [
+     -131.5,
+     131.5
+    ],
+    "y": [
+     -159.4,
+     -6.4
+    ]
+   },
+   "px_per_mm": 4.0,
+   "note": "image top edge = +Y side of the rect"
+  }
+ ],
+ "components": {
+  "launchpad_headers_2x10": 12,
+  "power_switches": 2,
+  "do_enable_switches": 4,
+  "in_picture_only": "measurement pads on the tabs, silkscreen, mounting holes"
+ },
+ "notes": [
+  "LaunchPads sit turned 90 deg (long axis along y, USB end toward the HIL); the header blocks use the LaunchPad model's spacing (62.23 mm), the drawing gives 63.7 mm.",
+  "A seated LaunchPad overhangs the front edge by about 2.6 mm."
+ ],
+ "sources": [
+  "HIL_TI_\u03bcGrid_LaunchPad_Interface/Mechanical.html (hil_ti_ugrid_launchpad_interface_09.png)",
+  "HIL_TI_\u03bcGrid_LaunchPad_Interface/HERO-HIL-TI-microGrid-LaunchPad-Interface-1-1024x725.png"
+ ],
+ "model_file": "hil-ti-ugrid-launchpad-interface.glb",
+ "cad_file": "hil-ti-ugrid-launchpad-interface.FCStd",
+ "bbox_mm": {
+  "xmin": -131.5,
+  "xmax": 131.5,
+  "ymin": -159.4,
+  "ymax": 0.0,
+  "zmin": -7.4,
+  "zmax": 5.8
+ },
+ "node_groups": {
+  "all": [
+   "Board",
+   "Connectors",
+   "Components"
+  ],
+  "glb_root": "hil_ti_ugrid_launchpad_interface",
+  "not_exported": [
+   "Markings (top picture; see markings)",
+   "Params"
+  ]
+ },
+ "colours": {
+  "palette_srgb_hex": {
+   "pcb_red": "#C8191E",
+   "din": "#3A3A3D",
+   "nickel": "#CCCCC7",
+   "black": "#121214"
+  },
+  "objects_by_colour": {
+   "pcb_red": [
+    "PCB"
+   ],
+   "din": [
+    "Conn_CONN1",
+    "Conn_CONN2"
+   ],
+   "nickel": [
+    "Conn_CONN1_FlangeA",
+    "Conn_CONN1_FlangeB",
+    "Conn_CONN2_FlangeA",
+    "Conn_CONN2_FlangeB"
+   ],
+   "black": [
+    "Header_LP1_LF",
+    "Header_LP1_LB",
+    "Header_LP1_RF",
+    "Header_LP1_RB",
+    "Header_LP2_LF",
+    "Header_LP2_LB",
+    "Header_LP2_RF",
+    "Header_LP2_RB",
+    "Header_LP3_LF",
+    "Header_LP3_LB",
+    "Header_LP3_RF",
+    "Header_LP3_RB",
+    "U_DO1",
+    "U_DO2",
+    "Switch_Power1",
+    "Switch_Power2",
+    "Switch_DO_Enable1",
+    "Switch_DO_Enable2",
+    "Switch_DO_Enable3",
+    "Switch_DO_Enable4"
+   ]
+  },
+  "note": "One colour per object. GLB material colours are linear."
+ }
+}

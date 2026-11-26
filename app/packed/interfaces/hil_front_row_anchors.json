@@ -1,0 +1,113 @@
+{
+ "description": "A front row = one analog + one digital DIN 41612 connector at the same height. Anchor point = midway between the two connector centres (X), at the connector face (Y = front face of the HIL connector frame), at the connector centre height (Z). A plugging board's origin goes there, rotation identity (board frame axes = HIL frame axes), and moves along +Y to plug in.",
+ "units": "mm, HIL device frame (x = 0 device middle, y = 0 front panel face, +y into the body, z = 0 underside of the body)",
+ "use": "board placement = anchor.position_mm with anchor.rotation; plugged = that pose; unplugged = position_mm - approach_dir * travel_mm",
+ "devices": {
+  "HIL404": {
+   "anchors": [
+    {
+     "name": "front_row",
+     "position_mm": [
+      0.0,
+      -2.0,
+      18
+     ],
+     "rotation": {
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "angle_deg": 0
+     },
+     "approach_dir": [
+      0,
+      1,
+      0
+     ],
+     "travel_mm": 80.0,
+     "engagement_mm": 8.0,
+     "connectors": [
+      "Conn_Analog",
+      "Conn_Digital"
+     ],
+     "connector_pitch_mm": 129.0,
+     "accepts": "boards with mounting = plug-in",
+     "source": "HIL404/HIL404.json front_ports Conn_Analog / Conn_Digital"
+    }
+   ]
+  },
+  "HIL606": {
+   "anchors": [
+    {
+     "name": "front_row_upper",
+     "position_mm": [
+      0.5,
+      -8,
+      48.5
+     ],
+     "rotation": {
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "angle_deg": 0
+     },
+     "approach_dir": [
+      0,
+      1,
+      0
+     ],
+     "travel_mm": 80.0,
+     "engagement_mm": 8.0,
+     "connectors": [
+      "Conn_Analog_Upper",
+      "Conn_Digital_Upper"
+     ],
+     "connector_pitch_mm": 130.0,
+     "accepts": "boards with mounting = plug-in",
+     "source": "HIL606/HIL606.json front_ports Conn_Analog_Upper / Conn_Digital_Upper"
+    },
+    {
+     "name": "front_row_lower",
+     "position_mm": [
+      0.5,
+      -8,
+      21.5
+     ],
+     "rotation": {
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "angle_deg": 0
+     },
+     "approach_dir": [
+      0,
+      1,
+      0
+     ],
+     "travel_mm": 80.0,
+     "engagement_mm": 8.0,
+     "connectors": [
+      "Conn_Analog_Lower",
+      "Conn_Digital_Lower"
+     ],
+     "connector_pitch_mm": 130.0,
+     "accepts": "boards with mounting = plug-in",
+     "source": "HIL606/HIL606.json front_ports Conn_Analog_Lower / Conn_Digital_Lower"
+    }
+   ]
+  },
+  "HIL101": {
+   "same_as": "HIL404",
+   "note": "HIL101 is a recoloured HIL404 (same case and front connectors)"
+  }
+ },
+ "notes": [
+  "HIL404 face y = -2 checked against Conn_*_Frame in HIL404.FCStd (frame y -2..0).",
+  "HIL606: connector pitch is 130 mm (x = -64.5 / +65.5) against 129 mm on the boards; each connector is then 0.5 mm off. Face y = -8 confirmed in the milestone 2 fit test (connector housings y -8..0 in HIL606.FCStd)."
+ ]
+}

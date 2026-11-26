@@ -1,0 +1,19 @@
+{
+ "id": "tesla-seated",
+ "kind": "scale-figure",
+ "name": "Nikola Tesla",
+ "caption": "Nikola Tesla, 1.88 m",
+ "image": "tesla-seated.png",
+ "image_px": [
+  1659,
+  1548
+ ],
+ "height_m": 1.4,
+ "width_m": 1.5,
+ "height_note": "Seated: floor to top of head, 1.4 m (set by the user, 2026-11-19). His standing height stays in the caption.",
+ "anchor": "bottom centre of the image stands on the floor",
+ "facing": "right",
+ "includes": "chair",
+ "source": "Generated silhouette based on a public-domain photograph (Wikimedia Commons): Nikola_Tesla_in_his_laboratory_in_New_York.jpg",
+ "to_settle": "Legal confirmation of the commercial use of the name and likeness."
+}

@@ -1,0 +1,119 @@
+{
+ "id": "f28379d-launchpad",
+ "name": "F28379D LaunchPad (LAUNCHXL-F28379D)",
+ "manufacturer": "Texas Instruments",
+ "kind": "controller",
+ "origin": {
+  "units": "mm in this file; metres in the GLB",
+  "point": "middle of the four BoosterPack socket blocks on the underside, on their mating (bottom) face",
+  "z": "up; PCB above the sockets",
+  "x": "long axis of the board, USB end at +x",
+  "glb_axes": "glTF is Y-up: glb.x = x/1000, glb.y = z/1000, glb.z = -y/1000"
+ },
+ "dimensions_mm": {
+  "pcb": [
+   139.7,
+   58.4,
+   1.6
+  ],
+  "socket_height": 8.5,
+  "pcb_centre_offset_x": 14.0,
+  "header_field": "4 x 2x10 blocks at x = +-31.115, y = +-21.59"
+ },
+ "seats_on": [
+  "hil-ti-launchpad-interface",
+  "hil-ti-ugrid-launchpad-interface"
+ ],
+ "mating": {
+  "type": "4 x 2x10 female sockets, 2.54 mm, on the underside",
+  "face_normal": [
+   0,
+   0,
+   -1
+  ]
+ },
+ "markings": [
+  {
+   "name": "top",
+   "face": "top",
+   "picture": "f28379d-launchpad_top.png",
+   "plane": {
+    "z": 10.15
+   },
+   "rect_mm": {
+    "x": [
+     -55.85,
+     83.85
+    ],
+    "y": [
+     -29.2,
+     29.2
+    ]
+   },
+   "px_per_mm": 4.0,
+   "note": "image top edge = +Y side of the rect"
+  }
+ ],
+ "note": "Generic shape; no TI logo or artwork. Names are plain text.",
+ "sources": [
+  "TI_LaunchPad/*.webp photos",
+  "TI_LaunchPad/spruiw8.pdf (note: this is the F280025C LaunchPad guide; 5.5 x 2.3 in board size taken from it)",
+  "header field measured on the interface board drawing"
+ ],
+ "model_file": "f28379d-launchpad.glb",
+ "cad_file": "f28379d-launchpad.FCStd",
+ "bbox_mm": {
+  "xmin": -55.85,
+  "xmax": 83.85,
+  "ymin": -29.2,
+  "ymax": 29.2,
+  "zmin": 0.0,
+  "zmax": 18.1
+ },
+ "node_groups": {
+  "all": [
+   "Board",
+   "Connectors",
+   "Components"
+  ],
+  "glb_root": "f28379d_launchpad",
+  "not_exported": [
+   "Markings (top picture; see markings)",
+   "Params"
+  ]
+ },
+ "colours": {
+  "palette_srgb_hex": {
+   "lp_red": "#B0141A",
+   "black": "#121214",
+   "silver": "#B8BABD",
+   "white": "#EDEDED"
+  },
+  "objects_by_colour": {
+   "lp_red": [
+    "PCB"
+   ],
+   "black": [
+    "Socket_LT",
+    "Socket_LB",
+    "Socket_RT",
+    "Socket_RB",
+    "TopHeader_LT",
+    "TopHeader_LB",
+    "TopHeader_RT",
+    "TopHeader_RB",
+    "MCU",
+    "XDS110",
+    "Jumpers"
+   ],
+   "silver": [
+    "USB"
+   ],
+   "white": [
+    "Button1",
+    "Button2"
+   ]
+  },
+  "note": "One colour per object. GLB material colours are linear."
+ }
+}

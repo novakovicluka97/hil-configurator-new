@@ -1,0 +1,34 @@
+{
+ "id": "automotive-communication-extender",
+ "name": "Automotive Communication Extender",
+ "family": "D",
+ "part_numbers": [
+  "25689",
+  "24970"
+ ],
+ "plate_print": "TH 25689",
+ "io_type": "Communication interfaces",
+ "channels": "8 x CAN/CAN FD, 8 x LIN, 1 x FlexRay, 4 x SPI, 8 x SENT",
+ "connectors": [
+  {
+   "ref": "X1",
+   "type": "RJ45 Ethernet (to the HIL device)"
+  },
+  {
+   "ref": "X2",
+   "type": "50-pin D-sub (Harting 09665526615)"
+  },
+  {
+   "ref": "X3",
+   "type": "50-pin D-sub (Harting 09670505615)"
+  }
+ ],
+ "plate_source": "assumed",
+ "note": "Connector types from the page; vertical stacking and X numbering assumed. ETH ID switch not modelled.",
+ "model_file": "automotive-communication-extender.glb",
+ "cad_file": "automotive-communication-extender.FCStd",
+ "glb_root_node": "automotive_communication_extender",
+ "glb_kB": 141.4,
+ "triangles": 2327,
+ "origin_note": "Centre of the outer face of the front plate, bottom edge; plate faces +y."
+}

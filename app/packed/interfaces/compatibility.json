@@ -1,0 +1,191 @@
+{
+ "note": "'hil' lists the modelled HIL devices the sentence covers ('any HIL device' -> all; 'HIL4 or HIL6 series' -> HIL404/606/506/506plus). HIL101 is not HIL4/6 series.",
+ "controller_on_board": [
+  {
+   "controller": "f28379d-launchpad",
+   "board": "hil-ti-launchpad-interface",
+   "seat": "LaunchPad",
+   "how": "seated on headers",
+   "source": "HIL_TI_LaunchPad_Interface_Board/Supported cards.html",
+   "sentence": "The HIL TI Launchpad Interface is designed to support the following TI Launchpad cards, without any modification to the Interface or Launchpad: LAUNCHXL-F28027F LAUNCHXL-F28069M LAUNCHXL-F28377S LAUNCHXL-F28379D"
+  },
+  {
+   "controller": "f28379d-launchpad",
+   "board": "hil-ti-ugrid-launchpad-interface",
+   "seat": [
+    "LaunchPad1",
+    "LaunchPad2",
+    "LaunchPad3"
+   ],
+   "how": "seated on headers, up to three",
+   "source": "HIL_TI_μGrid_LaunchPad_Interface/Overview.html",
+   "sentence": "The HIL TI uGrid Launchpad Interface is an interface board, designed to enable a seamless interface between up to three TI's LaunchPad™ development kits and any HIL device ."
+  },
+  {
+   "controller": "ti-controlcard-f28379d",
+   "board": "hil-ti-dsp-180-interface",
+   "seat": "controlCARD",
+   "how": "stands upright in the 180-pin socket",
+   "source": "HIL_TI_DSP_180_Interface/Overview.html",
+   "sentence": "One HSEC 180 pin socket for one of the supported Texas Instruments Control Cards"
+  },
+  {
+   "controller": "infineon-aurix-triboard",
+   "board": "hil-infineon-triboard-interface",
+   "seat": "TriBoard",
+   "how": "lies on the FTSH plugs and four standoffs (stack height estimated)",
+   "source": "HIL_Infineon_Interface_Cards/Overview.html",
+   "sentence": "The HIL TriBoard Interface is an interface board, designed to enable a seamless interface between AURIX™ TC3xx and TC4xx evaluation boards from Infineon and any HIL device ."
+  },
+  {
+   "controller": "dspace-microlabbox-front-panel",
+   "board": "hil-ds-interface-type-a",
+   "how": "Sub-D 50 cables",
+   "source": "HIL dS Type A Interface/Overview.html + Mechanical.html",
+   "sentence": "HIL dS Interface Type-A is designed to seamlessly work with the following devices: dSPACE MicroLabBox Front Panel variant / The intended method of connection to the HIL dS Interface Type-A is via one or more Sub-D 50 cables."
+  },
+  {
+   "controller": "dspace-microlabbox-top-panel-bnc",
+   "board": "hil-ds-interface-type-b",
+   "how": "32 BNC cables and Sub-D cables",
+   "source": "HIL dS Type B Interface/Overview.html + Mechanical.html",
+   "sentence": "HIL dS Interface Type-B is designed to seamlessly work with the following devices: dSPACE MicroLabBox BNC variant DS1103 with CP1103 connector panel / The intended method of connection to the HIL dS Interface Type-B is via 32 BNC cables and one or more SUB-D cables, depending on the device."
+  },
+  {
+   "controller": "dspace-cp1104-connector-panel",
+   "board": "hil-ds-interface-type-c",
+   "how": "BNC cables and Sub-D cables",
+   "source": "HIL_dS_Type_C_Interface/Overview.html + Mechanical.html",
+   "sentence": "HIL dS Interface Type-C is designed to seamlessly work with the following devices: DS1104 DS1104 with CP1104 connector panel / The intended method of connection to the HIL dS Interface Type-C is via 32 BNC cables and one or more SUB-D cables, depending on the device."
+  }
+ ],
+ "board_on_hil": [
+  {
+   "board": "hil-ti-launchpad-interface",
+   "hil": [
+    "HIL404",
+    "HIL101",
+    "HIL606",
+    "HIL506",
+    "HIL506plus"
+   ],
+   "connection": "plug-in, front row anchor",
+   "fit_tested": [
+    "HIL404",
+    "HIL606 (lower row)"
+   ],
+   "source": "HIL_TI_LaunchPad_Interface_Board/Mechanical.html",
+   "sentence": "The HIL TI Launchpad Interface is designed to be directly plugged into a single row of DIN41612 connectors, found on any HIL device ."
+  },
+  {
+   "board": "hil-ti-ugrid-launchpad-interface",
+   "hil": [
+    "HIL404",
+    "HIL606",
+    "HIL506",
+    "HIL506plus"
+   ],
+   "connection": "plug-in, front row anchor",
+   "fit_tested": [
+    "HIL404"
+   ],
+   "source": "HIL_TI_μGrid_LaunchPad_Interface/Mechanical.html",
+   "sentence": "The HIL TI uGrid Launchpad Interface is designed to be directly plugged into a single row of DIN41612 connectors, found on any HIL4 or HIL6 series device."
+  },
+  {
+   "board": "hil-ti-dsp-180-interface",
+   "hil": [
+    "HIL404",
+    "HIL606",
+    "HIL506",
+    "HIL506plus"
+   ],
+   "connection": "plug-in, front row anchor",
+   "fit_tested": [
+    "HIL404"
+   ],
+   "source": "HIL_TI_DSP_180_Interface/Mechanical.html",
+   "sentence": "The HIL DSP 180 Interface is designed to be directly plugged into a single row of DIN41612 connectors, found on any HIL4 or HIL6 series device."
+  },
+  {
+   "board": "hil-infineon-triboard-interface",
+   "hil": [
+    "HIL404",
+    "HIL101",
+    "HIL606",
+    "HIL506",
+    "HIL506plus"
+   ],
+   "connection": "plug-in, front row anchor",
+   "fit_tested": [
+    "HIL404"
+   ],
+   "source": "HIL_Infineon_Interface_Cards/Mechanical.html",
+   "sentence": "The TriBoard Interface board is designed to be directly plugged into a single row of DIN41612 connectors, found on any HIL device ."
+  },
+  {
+   "board": "hil-ds-interface-type-a",
+   "hil": [
+    "HIL404",
+    "HIL101",
+    "HIL606",
+    "HIL506",
+    "HIL506plus"
+   ],
+   "connection": "desk, two 96-pin flat cables",
+   "fit_tested": [
+    "HIL404 (desk)"
+   ],
+   "source": "HIL dS Type A Interface/Mechanical.html",
+   "sentence": "To protect the HIL device from mechanical stress, the HIL dS Interface Type-A should be connected to the HIL via two 96-pin flat cables included in the package."
+  },
+  {
+   "board": "hil-ds-interface-type-b",
+   "hil": [
+    "HIL404",
+    "HIL101",
+    "HIL606",
+    "HIL506",
+    "HIL506plus"
+   ],
+   "connection": "desk, two 96-pin flat cables",
+   "fit_tested": [
+    "HIL404 (desk)"
+   ],
+   "source": "HIL dS Type B Interface/Mechanical.html",
+   "sentence": "To protect the HIL device from mechanical stress, the HIL dS Interface Type-B should be connected to the HIL via two 96-pin flat cables included in the package."
+  },
+  {
+   "board": "hil-ds-interface-type-c",
+   "hil": [
+    "HIL404",
+    "HIL101",
+    "HIL606",
+    "HIL506",
+    "HIL506plus"
+   ],
+   "connection": "desk, two 96-pin flat cables",
+   "fit_tested": [
+    "HIL404 (desk)"
+   ],
+   "source": "HIL_dS_Type_C_Interface/Mechanical.html",
+   "sentence": "To protect the HIL device from mechanical stress, the HIL dS Interface Type-C should be connected to the HIL via two 96-pin flat cables included in the package."
+  },
+  {
+   "board": "hil-breakout-board",
+   "hil": [
+    "HIL404",
+    "HIL101",
+    "HIL606",
+    "HIL506",
+    "HIL506plus"
+   ],
+   "connection": "plug-in (front row anchor) or desk with flat cables",
+   "fit_tested": [
+    "HIL404 (desk)"
+   ],
+   "source": "BreakoutBoard/Mechanical.html",
+   "sentence": "The HIL Breakout Board can be connected to a HIL device either directly, or via supported 96pin HIL Interface Cables."
+  }
+ ]
+}

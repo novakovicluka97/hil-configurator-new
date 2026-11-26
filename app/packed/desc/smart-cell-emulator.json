@@ -1,0 +1,38 @@
+{
+ "id": "smart-cell-emulator",
+ "name": "Smart Cell Emulator card",
+ "family": "F",
+ "part_numbers": [
+  "26109",
+  "25542"
+ ],
+ "plate_print": "TH 26109",
+ "io_type": "Voltage output + measurements",
+ "channels": "4 cells",
+ "connectors": [
+  {
+   "ref": "X1",
+   "type": "green pluggable terminal block (Phoenix 1923908 / 1942413)"
+  },
+  {
+   "ref": "X2",
+   "type": "green pluggable terminal block (Phoenix 1923908 / 1942413)"
+  },
+  {
+   "ref": "X3",
+   "type": "green pluggable terminal block (Phoenix 1923908 / 1942413)"
+  },
+  {
+   "ref": "X4",
+   "type": "green pluggable terminal block (Phoenix 1923908 / 1942413)"
+  }
+ ],
+ "plate_source": "photo",
+ "note": "smart_cell_emulator_card_01.png and 3_4-HIL-Connect-cards-1.png; black heatsink on the board. CAN FD ID rotary switch is on the board, not on the plate.",
+ "model_file": "smart-cell-emulator.glb",
+ "cad_file": "smart-cell-emulator.FCStd",
+ "glb_root_node": "smart_cell_emulator",
+ "glb_kB": 118.4,
+ "triangles": 1723,
+ "origin_note": "Centre of the outer face of the front plate, bottom edge; plate faces +y."
+}

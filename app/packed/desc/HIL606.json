@@ -1,0 +1,371 @@
+{
+ "name": "HIL606",
+ "manufacturer": "Typhoon HIL",
+ "model_file": "HIL606.glb",
+ "cad_file": "HIL606.step",
+ "rack_units": 2,
+ "rack_unit_mm": 44.45,
+ "dimensions_mm": {
+  "width_overall": 482,
+  "width_body": 450,
+  "height_body": 88,
+  "depth_body": 300,
+  "depth_overall": 357,
+  "handle_projection_front": 46,
+  "rear_projection_bnc": 11,
+  "foot_height": 12
+ },
+ "origin": {
+  "units": "mm in this file; metres in the GLB",
+  "x": "left to right as seen from the front, 0 = middle of the device",
+  "y": "0 = front panel face (plane of the rack ears); body extends to +y; handles to -y",
+  "z": "up, 0 = underside of the 2U body; feet hang below 0",
+  "glb_axes": "glTF is Y-up: glb.x = x/1000, glb.y = z/1000, glb.z = -y/1000 (front of the device faces +Z)"
+ },
+ "rack_mounting": {
+  "ear_hole_pitch_x_mm": 465,
+  "ear_hole_z_mm": [
+   6.35,
+   82.55
+  ],
+  "ear_thickness_mm": 3
+ },
+ "node_groups": {
+  "hide_in_rack": [
+   "Feet"
+  ],
+  "optional_for_lightweight": [
+   "Labels"
+  ],
+  "all": [
+   "Body",
+   "RackEars",
+   "Handles",
+   "Feet",
+   "FrontConnectors",
+   "FrontControls",
+   "BackPorts",
+   "Labels"
+  ]
+ },
+ "port_position_note": "center_mm = centre of the port's outer face; y is the outermost point. Back-port x/z come from the product photo (about +-3 mm).",
+ "front_ports": [
+  {
+   "name": "Conn_Analog_Upper",
+   "label": "Analog I/O, upper (DIN 41612, 96 pin)",
+   "face": "front",
+   "center_mm": {
+    "x": -64.5,
+    "y": -8,
+    "z": 48.5
+   },
+   "size_mm": {
+    "x": 112,
+    "y": 8,
+    "z": 16
+   }
+  },
+  {
+   "name": "Conn_Analog_Lower",
+   "label": "Analog I/O, lower (DIN 41612, 96 pin)",
+   "face": "front",
+   "center_mm": {
+    "x": -64.5,
+    "y": -8,
+    "z": 21.5
+   },
+   "size_mm": {
+    "x": 112,
+    "y": 8,
+    "z": 16
+   }
+  },
+  {
+   "name": "Conn_Digital_Upper",
+   "label": "Digital I/O, upper (DIN 41612, 96 pin)",
+   "face": "front",
+   "center_mm": {
+    "x": 65.5,
+    "y": -8,
+    "z": 48.5
+   },
+   "size_mm": {
+    "x": 112,
+    "y": 8,
+    "z": 16
+   }
+  },
+  {
+   "name": "Conn_Digital_Lower",
+   "label": "Digital I/O, lower (DIN 41612, 96 pin)",
+   "face": "front",
+   "center_mm": {
+    "x": 65.5,
+    "y": -8,
+    "z": 21.5
+   },
+   "size_mm": {
+    "x": 112,
+    "y": 8,
+    "z": 16
+   }
+  },
+  {
+   "name": "Status_Light",
+   "label": "Status light",
+   "face": "front",
+   "center_mm": {
+    "x": 127,
+    "y": -2,
+    "z": 71
+   },
+   "size_mm": {
+    "x": 8,
+    "y": 2,
+    "z": 8
+   }
+  },
+  {
+   "name": "Power_Switch",
+   "label": "Power switch",
+   "face": "front",
+   "center_mm": {
+    "x": 160,
+    "y": -4.2,
+    "z": 71
+   },
+   "size_mm": {
+    "x": 31,
+    "y": 4.2,
+    "z": 15
+   }
+  }
+ ],
+ "back_ports": [
+  {
+   "name": "Port_Inlet",
+   "label": "Mains inlet (IEC C14)",
+   "face": "back",
+   "center_mm": {
+    "x": 184.5,
+    "y": 303.5,
+    "z": 27.0
+   },
+   "size_mm": {
+    "x": 26,
+    "y": 3.5,
+    "z": 30
+   }
+  },
+  {
+   "name": "Port_Fuse",
+   "label": "Fuse holder",
+   "face": "back",
+   "center_mm": {
+    "x": 184.5,
+    "y": 304,
+    "z": 47
+   },
+   "size_mm": {
+    "x": 7,
+    "y": 4,
+    "z": 7
+   }
+  },
+  {
+   "name": "Port_Fan",
+   "label": "Fan grille",
+   "face": "back",
+   "center_mm": {
+    "x": 139.3,
+    "y": 301.5,
+    "z": 31
+   },
+   "size_mm": {
+    "x": 35,
+    "y": 1.5,
+    "z": 35
+   }
+  },
+  {
+   "name": "Port_RIG_B",
+   "label": "RIG-B",
+   "face": "back",
+   "center_mm": {
+    "x": 104.5,
+    "y": 311,
+    "z": 24.4
+   },
+   "size_mm": {
+    "x": 14,
+    "y": 11,
+    "z": 14
+   }
+  },
+  {
+   "name": "Port_RS232",
+   "label": "RS232",
+   "face": "back",
+   "center_mm": {
+    "x": 73.1,
+    "y": 306.5,
+    "z": 42
+   },
+   "size_mm": {
+    "x": 29,
+    "y": 6.5,
+    "z": 12.5
+   }
+  },
+  {
+   "name": "Port_CAN",
+   "label": "CAN",
+   "face": "back",
+   "center_mm": {
+    "x": 73.1,
+    "y": 306.5,
+    "z": 21.9
+   },
+   "size_mm": {
+    "x": 29,
+    "y": 6.5,
+    "z": 12.5
+   }
+  },
+  {
+   "name": "Port_Vendor",
+   "label": "Vendor",
+   "face": "back",
+   "center_mm": {
+    "x": 45,
+    "y": 301.5,
+    "z": 17.7
+   },
+   "size_mm": {
+    "x": 9,
+    "y": 1.5,
+    "z": 3.5
+   }
+  },
+  {
+   "name": "Port_EtherCAT",
+   "label": "EtherCAT",
+   "face": "back",
+   "center_mm": {
+    "x": 22.1,
+    "y": 303.6,
+    "z": 28.7
+   },
+   "size_mm": {
+    "x": 16,
+    "y": 3.6,
+    "z": 30
+   }
+  },
+  {
+   "name": "Port_USB",
+   "label": "USB",
+   "face": "back",
+   "center_mm": {
+    "x": -1.5,
+    "y": 302.6,
+    "z": 26.7
+   },
+   "size_mm": {
+    "x": 12.5,
+    "y": 2.6,
+    "z": 13
+   }
+  },
+  {
+   "name": "Port_SFP",
+   "label": "SFP",
+   "face": "back",
+   "center_mm": {
+    "x": -23.1,
+    "y": 303.6,
+    "z": 28.2
+   },
+   "size_mm": {
+    "x": 15,
+    "y": 3.6,
+    "z": 30
+   }
+  },
+  {
+   "name": "Port_HSSL",
+   "label": "HSSL",
+   "face": "back",
+   "center_mm": {
+    "x": -46.9,
+    "y": 303.6,
+    "z": 28.7
+   },
+   "size_mm": {
+    "x": 21,
+    "y": 3.6,
+    "z": 28
+   }
+  },
+  {
+   "name": "Port_Device_ID",
+   "label": "Device ID",
+   "face": "back",
+   "center_mm": {
+    "x": -69,
+    "y": 303.5,
+    "z": 22.6
+   },
+   "size_mm": {
+    "x": 9,
+    "y": 3.5,
+    "z": 9
+   }
+  },
+  {
+   "name": "Port_Ethernet",
+   "label": "Ethernet",
+   "face": "back",
+   "center_mm": {
+    "x": -98.2,
+    "y": 303.6,
+    "z": 29
+   },
+   "size_mm": {
+    "x": 34,
+    "y": 3.6,
+    "z": 30
+   }
+  },
+  {
+   "name": "Port_JTAG",
+   "label": "JTAG",
+   "face": "back",
+   "center_mm": {
+    "x": -130.8,
+    "y": 303,
+    "z": 19.6
+   },
+   "size_mm": {
+    "x": 18,
+    "y": 3,
+    "z": 8
+   }
+  },
+  {
+   "name": "Port_GPIO",
+   "label": "GPIO",
+   "face": "back",
+   "center_mm": {
+    "x": -160.7,
+    "y": 306,
+    "z": 21.7
+   },
+   "size_mm": {
+    "x": 31,
+    "y": 6,
+    "z": 13
+   }
+  }
+ ]
+}

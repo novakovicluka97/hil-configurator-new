@@ -1,0 +1,77 @@
+{
+ "generated_by": "tools/pack_models.py from catalog/rules.json (trimmed)",
+ "hil_devices": {
+  "HIL101": {
+   "io_rows": 1,
+   "mounting": "desk",
+   "paralleling_group": "HIL101",
+   "hssl": "SFP+",
+   "max_in_chain": 4
+  },
+  "HIL404": {
+   "io_rows": 1,
+   "mounting": "desk",
+   "paralleling_group": "HIL404",
+   "hssl": "SFP+",
+   "max_in_chain": 4
+  },
+  "HIL506+": {
+   "io_rows": 1,
+   "mounting": "rack",
+   "rack_units": 2,
+   "paralleling_group": "HIL5/6",
+   "hssl": "QSFP28",
+   "max_in_chain": 16,
+   "confirmed": "Parallels in the HIL5/6 group, mixable with the HIL606."
+  },
+  "HIL606": {
+   "io_rows": 2,
+   "mounting": "rack",
+   "rack_units": 2,
+   "paralleling_group": "HIL5/6",
+   "hssl": "QSFP28",
+   "max_in_chain": 16
+  }
+ },
+ "io_connection": {
+  "rule": "A HIL Connect, or a HIL compatible with 'Single Row of IOs', uses one IO row of one HIL device. A unit with 'Two Rows of IOs' uses two. A HIL device cannot feed more rows than io_rows.",
+  "cables_per_row": 2,
+  "cable_variants": {
+   "with_housing": {
+    "0.3": "hil-io-cable-set-0-3m",
+    "0.5": "hil-io-cable-set-0-5m",
+    "1.0": "hil-io-cable-set-1m"
+   },
+   "without_housing": {
+    "0.3": "hil-io-cable-set-without-housing-0-3m",
+    "0.5": "hil-io-cable-set-without-housing-0-5m",
+    "1.0": "hil-io-cable-set-without-housing-1m"
+   }
+  },
+  "default_variant": "with_housing",
+  "row_order": "On a HIL device with two IO rows (HIL606), the first connected unit uses the lower row and the second the upper row. Confirmed by Typhoon HIL on 2026-11-18.",
+  "guessed_ports": "The rear panels of the EPC Power and ABB DriveLab units are assumed. Their IO cable end points are guesses until rear photos exist; acceptable for the stakeholder demo."
+ },
+ "hil_connect": {
+  "rule": "The channels used by the cards in one chassis may not exceed these limits. One card per slot. Empty slots get a blank panel."
+ },
+ "paralleling": {
+  "who_with_whom": "Devices of the same model. HIL506+ and HIL606 may also be mixed with each other.",
+  "topology": "A chain: HSSL1 of device n to HSSL2 of device n+1. Optionally one more cable closes the ring, from HSSL1 of the last device to HSSL2 of the first, to shorten the transfer delay.",
+  "ports": "Each device has two HSSL ports on its back plate: HSSL1 (lower) and HSSL2 (upper).",
+  "cable_products": {
+   "SFP+": {
+    "1": "hil4-4th-generation-paralleling-cable-sfp-1m",
+    "2": "hil4-4th-generation-paralleling-cable-sfp-2m"
+   },
+   "QSFP28": {
+    "1": "hil6-4th-generation-paralleling-cable-qsfp-1m",
+    "2": "hil6-4th-generation-paralleling-cable-qsfp-2m"
+   }
+  }
+ },
+ "placement": {
+  "rack": "A rack device needs free rack units equal to its height. A desk device in a rack needs a shelf.",
+  "desk": "Desk devices, interface boards, and single rack-size units standing on their feet. No rack on a desk."
+ }
+}

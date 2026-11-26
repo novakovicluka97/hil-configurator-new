@@ -1,0 +1,237 @@
+{
+ "id": "dspace-microlabbox-front-panel",
+ "name": "MicroLabBox (front panel variant)",
+ "manufacturer": "dSPACE",
+ "kind": "controller",
+ "mounting": "desk",
+ "origin": {
+  "units": "mm in this file; metres in the GLB",
+  "point": "middle of the footprint, at the bottom of the feet (rests on the desk at z = 0)",
+  "x": "left to right as seen from the front",
+  "y": "front face toward -y",
+  "z": "up",
+  "glb_axes": "glTF is Y-up: glb.x = x/1000, glb.y = z/1000, glb.z = -y/1000"
+ },
+ "dimensions_mm": {
+  "box": [
+   250.0,
+   310.0,
+   110.0
+  ],
+  "note": "brochure: approx. 310 x 250 x 110 mm = depth x width x height (photo aspect)"
+ },
+ "ports": [
+  {
+   "name": "SubD_DIO_A",
+   "label": "Digital InOut A",
+   "type": "Sub-D 50 (3 rows)",
+   "position_mm": [
+    -88.0,
+    -163.0,
+    72.0
+   ],
+   "facing": [
+    0,
+    -1,
+    0
+   ]
+  },
+  {
+   "name": "SubD_DIO_B",
+   "label": "Digital InOut B",
+   "type": "Sub-D 50 (3 rows)",
+   "position_mm": [
+    -88.0,
+    -163.0,
+    46.0
+   ],
+   "facing": [
+    0,
+    -1,
+    0
+   ]
+  },
+  {
+   "name": "SubD_AIO_A",
+   "label": "Analog InOut A",
+   "type": "Sub-D 50 (3 rows)",
+   "position_mm": [
+    0.0,
+    -163.0,
+    72.0
+   ],
+   "facing": [
+    0,
+    -1,
+    0
+   ]
+  },
+  {
+   "name": "SubD_AIO_B",
+   "label": "Analog InOut B",
+   "type": "Sub-D 50 (3 rows)",
+   "position_mm": [
+    0.0,
+    -163.0,
+    46.0
+   ],
+   "facing": [
+    0,
+    -1,
+    0
+   ]
+  },
+  {
+   "name": "SubD_CANFD_1",
+   "label": "CAN FD 1",
+   "type": "Sub-D 9",
+   "position_mm": [
+    57.0,
+    -163.0,
+    72.0
+   ],
+   "facing": [
+    0,
+    -1,
+    0
+   ]
+  },
+  {
+   "name": "SubD_LIN",
+   "label": "LIN",
+   "type": "Sub-D 9",
+   "position_mm": [
+    100.0,
+    -163.0,
+    72.0
+   ],
+   "facing": [
+    0,
+    -1,
+    0
+   ]
+  },
+  {
+   "name": "SubD_CANFD_2",
+   "label": "CAN FD 2",
+   "type": "Sub-D 9",
+   "position_mm": [
+    57.0,
+    -163.0,
+    46.0
+   ],
+   "facing": [
+    0,
+    -1,
+    0
+   ]
+  },
+  {
+   "name": "SubD_UART",
+   "label": "UART",
+   "type": "Sub-D 9",
+   "position_mm": [
+    100.0,
+    -163.0,
+    46.0
+   ],
+   "facing": [
+    0,
+    -1,
+    0
+   ]
+  }
+ ],
+ "markings": [
+  {
+   "name": "front",
+   "face": "front (-Y)",
+   "picture": "dspace-microlabbox-front-panel_front.png",
+   "plane": {
+    "y": -156.05
+   },
+   "rect_mm": {
+    "x": [
+     -115.0,
+     115.0
+    ],
+    "z": [
+     30.0,
+     100.0
+    ]
+   },
+   "px_per_mm": 4.0,
+   "note": "image top edge = +Z side of the rect; seen from -Y"
+  }
+ ],
+ "note": "Generic shape; no dSPACE logo or artwork. Names are plain text.",
+ "connects_to": [
+  "hil-ds-interface-type-a (4 x Sub-D 50 cables)"
+ ],
+ "not_modelled": "back panel (Ethernet, USB, power)",
+ "sources": [
+  "dSPACE_Microlabbox/MicroLabBox.pdf (enclosure size, connector list)",
+  "dSPACE_Microlabbox/dSpace MicrolabBox II front panel variant/*.jpg (layout)"
+ ],
+ "model_file": "dspace-microlabbox-front-panel.glb",
+ "cad_file": "dspace-microlabbox-front-panel.FCStd",
+ "bbox_mm": {
+  "xmin": -125.0,
+  "xmax": 125.0,
+  "ymin": -163.0,
+  "ymax": 155.0,
+  "zmin": 0.0,
+  "zmax": 110.0
+ },
+ "node_groups": {
+  "all": [
+   "Body",
+   "Components",
+   "Ports",
+   "Feet"
+  ],
+  "glb_root": "dspace_microlabbox_front_panel",
+  "not_exported": [
+   "Markings (top picture; see markings)",
+   "Params"
+  ]
+ },
+ "colours": {
+  "palette_srgb_hex": {
+   "alu": "#C9CCD1",
+   "frame": "#202022",
+   "panel": "#B9BCC2",
+   "black": "#121214",
+   "nickel": "#CCCCC7"
+  },
+  "objects_by_colour": {
+   "alu": [
+    "Body_Shell"
+   ],
+   "frame": [
+    "Body_FrontFrame",
+    "Foot1",
+    "Foot2",
+    "Foot3",
+    "Foot4"
+   ],
+   "panel": [
+    "Body_FrontPanel"
+   ],
+   "black": [
+    "Power_Button"
+   ],
+   "nickel": [
+    "SubD_DIO_A",
+    "SubD_DIO_B",
+    "SubD_AIO_A",
+    "SubD_AIO_B",
+    "SubD_CANFD_1",
+    "SubD_LIN",
+    "SubD_CANFD_2",
+    "SubD_UART"
+   ]
+  },
+  "note": "One colour per object. GLB material colours are linear."
+ }
+}

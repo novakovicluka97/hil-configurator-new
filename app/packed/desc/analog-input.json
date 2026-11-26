@@ -1,0 +1,31 @@
+{
+ "id": "analog-input",
+ "name": "Analog Input card",
+ "family": "A",
+ "part_numbers": [
+  "26304",
+  "24572",
+  "23955"
+ ],
+ "plate_print": "TH 26304",
+ "io_type": "Analog input",
+ "channels": "16",
+ "connectors": [
+  {
+   "ref": "X1",
+   "type": "16-pin pluggable header, 2 x 8 (Weidmueller 1289320000, mating 1277530000)"
+  },
+  {
+   "ref": "X2",
+   "type": "16-pin pluggable header, 2 x 8 (Weidmueller 1289320000, mating 1277530000)"
+  }
+ ],
+ "plate_source": "photo",
+ "note": "Two plugs in the lower positions, as on the slot E card in hil_connect_01.png.",
+ "model_file": "analog-input.glb",
+ "cad_file": "analog-input.FCStd",
+ "glb_root_node": "analog_input",
+ "glb_kB": 78.7,
+ "triangles": 1171,
+ "origin_note": "Centre of the outer face of the front plate, bottom edge; plate faces +y."
+}

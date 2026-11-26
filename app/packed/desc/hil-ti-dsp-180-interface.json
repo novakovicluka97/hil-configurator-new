@@ -1,0 +1,195 @@
+{
+ "id": "hil-ti-dsp-180-interface",
+ "name": "HIL TI DSP-180 Interface",
+ "manufacturer": "Typhoon HIL",
+ "kind": "hil-interface-board",
+ "sku": null,
+ "mounting": "plug-in",
+ "origin": {
+  "units": "mm in this file; metres in the GLB",
+  "point": "mating plane of the two DIN 41612 connectors, midway between them, at the height of the connector centres",
+  "x": "left to right as seen from the HIL side looking at the board's top (CONN1 = analog at -x)",
+  "y": "0 = mating plane; the board extends toward -y, away from the HIL",
+  "z": "up; components on +z",
+  "glb_axes": "glTF is Y-up: glb.x = x/1000, glb.y = z/1000, glb.z = -y/1000"
+ },
+ "dimensions_mm": {
+  "board_width": 223.5,
+  "board_depth_main": 53.699999999999996,
+  "tab_depth": 25.6,
+  "tab_gap": 35.6,
+  "tab_outer_x": 111.75,
+  "outline_depth_total": 79.3,
+  "pcb_thickness": 1.6,
+  "din_centre_pitch": 129.0,
+  "corner_radii": {
+   "outer": 3.0,
+   "tab": 1.5,
+   "inner": 2.0
+  },
+  "pcb_top_z": -5.8,
+  "pcb_bottom_z": -7.4
+ },
+ "plugs_into": {
+  "anchor_type": "hil_front_row",
+  "file": "../hil_front_row_anchors.json",
+  "rule": "place this origin on the anchor point with the anchor rotation; animate along the anchor approach direction"
+ },
+ "mating_connectors": [
+  {
+   "name": "Conn_CONN1",
+   "type": "DIN 41612, 96 pin, right angle",
+   "mates_with": "analog (anchor connectors[0])",
+   "face_centre_mm": [
+    -64.5,
+    0,
+    0
+   ],
+   "face_normal": [
+    0,
+    1,
+    0
+   ]
+  },
+  {
+   "name": "Conn_CONN2",
+   "type": "DIN 41612, 96 pin, right angle",
+   "mates_with": "digital (anchor connectors[1])",
+   "face_centre_mm": [
+    64.5,
+    0,
+    0
+   ],
+   "face_normal": [
+    0,
+    1,
+    0
+   ]
+  }
+ ],
+ "seat_anchors": [
+  {
+   "name": "controlCARD",
+   "accepts": [
+    "ti-controlcard-f28379d"
+   ],
+   "position_mm": [
+    11.8,
+    -52.5,
+    -3.2
+   ],
+   "rotation": {
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "angle_deg": 0
+   },
+   "approach_dir": [
+    0,
+    0,
+    -1
+   ],
+   "travel_mm": 60,
+   "engagement_mm": 5.0,
+   "meaning": "seated pose = controller origin on position_mm with this rotation; off pose = position_mm - approach_dir * travel_mm",
+   "headers": [
+    "Socket_A",
+    "Socket_B"
+   ],
+   "note": "the card stands upright in the socket, components facing -y (away from the HIL)"
+  }
+ ],
+ "markings": [
+  {
+   "name": "top",
+   "face": "top",
+   "picture": "hil-ti-dsp-180-interface_top.png",
+   "plane": {
+    "z": -5.75
+   },
+   "rect_mm": {
+    "x": [
+     -111.75,
+     111.75
+    ],
+    "y": [
+     -85.7,
+     -6.4
+    ]
+   },
+   "px_per_mm": 4.0,
+   "note": "image top edge = +Y side of the rect"
+  }
+ ],
+ "components": {
+  "hsec8_180_socket": "two sections (Socket_A, Socket_B)",
+  "rj45_can": 1,
+  "dc_jack": 1,
+  "power_switch": 1,
+  "jtag_2x7": 1,
+  "in_picture_only": "measurement terminals, 3-pin headers, LEDs, silkscreen, mounting holes"
+ },
+ "notes": [
+  "Outline per drawing: 223.5 x 79.3 mm overall including the 25.6 mm tabs; the tabs run to the board's sides (no shoulders)."
+ ],
+ "sources": [
+  "HIL_TI_DSP_180_Interface/Mechanical.html (hil_dsp_180_interface_06.png)",
+  "HIL_TI_DSP_180_Interface/1_1-Product-TI-DSP-180-1.png"
+ ],
+ "model_file": "hil-ti-dsp-180-interface.glb",
+ "cad_file": "hil-ti-dsp-180-interface.FCStd",
+ "bbox_mm": {
+  "xmin": -112.0,
+  "xmax": 112.0,
+  "ymin": -85.95,
+  "ymax": 0.0,
+  "zmin": -7.4,
+  "zmax": 7.7
+ },
+ "node_groups": {
+  "all": [
+   "Board",
+   "Connectors",
+   "Components"
+  ],
+  "glb_root": "hil_ti_dsp_180_interface",
+  "not_exported": [
+   "Markings (top picture; see markings)",
+   "Params"
+  ]
+ },
+ "colours": {
+  "palette_srgb_hex": {
+   "pcb_red": "#C8191E",
+   "din": "#3A3A3D",
+   "nickel": "#CCCCC7",
+   "black": "#121214"
+  },
+  "objects_by_colour": {
+   "pcb_red": [
+    "PCB"
+   ],
+   "din": [
+    "Conn_CONN1",
+    "Conn_CONN2"
+   ],
+   "nickel": [
+    "Conn_CONN1_FlangeA",
+    "Conn_CONN1_FlangeB",
+    "Conn_CONN2_FlangeA",
+    "Conn_CONN2_FlangeB",
+    "RJ45_CAN"
+   ],
+   "black": [
+    "Socket_A",
+    "Socket_B",
+    "DC_Jack",
+    "Switch_DSP_PWR",
+    "JTAG"
+   ]
+  },
+  "note": "One colour per object. GLB material colours are linear."
+ }
+}

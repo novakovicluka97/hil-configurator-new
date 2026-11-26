@@ -1,0 +1,242 @@
+{
+ "name": "Rack 42U",
+ "manufacturer": "Typhoon HIL",
+ "price_list_item": "RSV6/42U-60TH",
+ "model_file": "rack-42u.glb",
+ "cad_file": "rack-42u.FCStd",
+ "rack_units": 42,
+ "rack_unit_mm": 44.45,
+ "origin": {
+  "units": "mm in this file; metres in the GLB",
+  "x": "0 = middle of the width, +x to the right seen from the front",
+  "y": "0 = front face of the device ears; the front rails' front face is at y = 3 (= ear thickness), so a device placed at y = 0 rests its ears on the rails; rack extends to +y; door front at y = -80",
+  "z": "up, 0 = floor",
+  "glb_axes": "glTF is Y-up: glb.x = x/1000, glb.y = z/1000, glb.z = -y/1000 (front of the rack faces +Z)"
+ },
+ "outer_mm": {
+  "width": 634.0,
+  "depth": 634.0,
+  "height": 2164.0
+ },
+ "footprint_mm": {
+  "x": [
+   -317.0,
+   317.0
+  ],
+  "y": [
+   -80.0,
+   554.0
+  ]
+ },
+ "units": {
+  "count": 42,
+  "pitch_mm": 44.45,
+  "unit1_lower_z_mm": 200.0,
+  "top_of_unit_42_z_mm": 2066.9,
+  "usable_height_mm": 1866.9,
+  "lower_edge_z_mm": [
+   200.0,
+   244.45,
+   288.9,
+   333.35,
+   377.8,
+   422.25,
+   466.7,
+   511.15,
+   555.6,
+   600.05,
+   644.5,
+   688.95,
+   733.4,
+   777.85,
+   822.3,
+   866.75,
+   911.2,
+   955.65,
+   1000.1,
+   1044.55,
+   1089.0,
+   1133.45,
+   1177.9,
+   1222.35,
+   1266.8,
+   1311.25,
+   1355.7,
+   1400.15,
+   1444.6,
+   1489.05,
+   1533.5,
+   1577.95,
+   1622.4,
+   1666.85,
+   1711.3,
+   1755.75,
+   1800.2,
+   1844.65,
+   1889.1,
+   1933.55,
+   1978.0,
+   2022.45
+  ],
+  "hole_offsets_in_unit_mm": [
+   6.35,
+   22.25,
+   38.1
+  ],
+  "place_device": "device origin at x = 0, y = 0, z = unit1_lower_z_mm + (n - 1) * pitch_mm; unit 1 is the lowest"
+ },
+ "front_rails": {
+  "mounting_plane_y_mm": 3.0,
+  "faces": "-y",
+  "hole_centres_x_mm": [
+   -232.55,
+   232.55
+  ],
+  "flange_x_mm": [
+   [
+    -250.0,
+    -225.0
+   ],
+   [
+    225.0,
+    250.0
+   ]
+  ],
+  "y_mm": [
+   3.0,
+   43.0
+  ],
+  "z_mm": [
+   200.0,
+   2066.9
+  ]
+ },
+ "rear_rails": {
+  "mounting_plane_y_mm": 494.0,
+  "faces": "+y",
+  "hole_centres_x_mm": [
+   -232.55,
+   232.55
+  ],
+  "y_mm": [
+   454.0,
+   494.0
+  ],
+  "z_mm": [
+   200.0,
+   2066.9
+  ]
+ },
+ "usable_depth_mm": 491.0,
+ "usable_depth_note": "front rail mounting plane to rear rail mounting plane",
+ "clear_width_mm": 450.0,
+ "door_glass_inner_face_y_mm": -67.0,
+ "door_frame_back_face_y_mm": -58.0,
+ "door": {
+  "node": "Door",
+  "hinge_axis_mm": {
+   "x": 314.5,
+   "y": -71.0,
+   "direction": "+z"
+  },
+  "node_origin": "the Door node's origin lies on the hinge axis (z = 0)",
+  "open": "rotate the Door node by a positive angle about +z (model) = +Y (glb); about 110 degrees max"
+ },
+ "rail_holes_drawn": "one 9.5 mm square hole per unit, at the middle hole (22.25 mm); all hole positions are listed above",
+ "side_markings_layout": {
+  "elephant_length_mm": 1500,
+  "elephant_head_top_z_mm": 836,
+  "front_foot_bottom_z_mm": 60,
+  "small_logo": true,
+  "small_logo_centre_z_mm": 1767.0
+ },
+ "markings": [
+  {
+   "name": "side_left",
+   "picture": "side_left.png",
+   "node": "SidePanel_Left",
+   "face": "-X outer face",
+   "plane": {
+    "x": -317.0
+   },
+   "rect_mm": {
+    "y": [
+     -58.0,
+     554.0
+    ],
+    "z": [
+     100.0,
+     2144.0
+    ]
+   },
+   "image_right_points_to": "-Y (front)",
+   "image_up": "+Z"
+  },
+  {
+   "name": "side_right",
+   "picture": "side_right.png",
+   "node": "SidePanel_Right",
+   "face": "+X outer face",
+   "plane": {
+    "x": 317.0
+   },
+   "rect_mm": {
+    "y": [
+     -58.0,
+     554.0
+    ],
+    "z": [
+     100.0,
+     2144.0
+    ]
+   },
+   "image_right_points_to": "+Y (back)",
+   "image_up": "+Z"
+  },
+  {
+   "name": "door_text",
+   "picture": "door_text.png",
+   "node": "Door/DoorFrame",
+   "face": "-Y front face of the door",
+   "plane": {
+    "y": -80.0
+   },
+   "rect_mm": {
+    "x": [
+     -299.2,
+     -244.8
+    ],
+    "z": [
+     1601.6,
+     2100.0
+    ]
+   },
+   "rect_note": "rack coordinates with the door closed; the picture moves with the Door node",
+   "image_right_points_to": "+X",
+   "image_up": "+Z",
+   "text": "Typhoon HIL Testbed",
+   "bold_part": "Typhoon HIL",
+   "text_cap_height_mm": 34.0,
+   "swappable": true,
+   "swap": "rerun build_rack.py with ARGS door_text / door_text_bold, or draw any picture into the same rectangle"
+  }
+ ],
+ "node_groups": [
+  "Frame",
+  "SidePanel_Left",
+  "SidePanel_Right",
+  "Plinth",
+  "Rails",
+  "Interior",
+  "Door"
+ ],
+ "colours": {
+  "red": "#CE1518",
+  "plinth": "#141414",
+  "rail": "#2B2B2D",
+  "interior": "#1C1C1E",
+  "glass": "#C8D6DC",
+  "black": "#101010"
+ },
+ "colour_note": "GLB colours are linear; door glass is 78 % transparent"
+}

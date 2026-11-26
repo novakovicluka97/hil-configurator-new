@@ -1,0 +1,696 @@
+{
+ "generated_by": "tools/pack_models.py",
+ "size_note": "size_mm = bounding box of the model (width x, height up, depth front-back), feet and handles included",
+ "models": [
+  {
+   "id": "HIL101",
+   "kind": "hil-device",
+   "name": "HIL101",
+   "file": "models/HIL101.model.json",
+   "desc": "desc/HIL101.json",
+   "size_mm": {
+    "width": 292.0,
+    "height": 64.0,
+    "depth": 196.0
+   },
+   "glb_bytes": 136392,
+   "triangles": 3630,
+   "pieces": 45
+  },
+  {
+   "id": "HIL404",
+   "kind": "hil-device",
+   "name": "HIL404",
+   "file": "models/HIL404.model.json",
+   "desc": "desc/HIL404.json",
+   "size_mm": {
+    "width": 292.0,
+    "height": 64.0,
+    "depth": 196.0
+   },
+   "glb_bytes": 139956,
+   "triangles": 3632,
+   "pieces": 45
+  },
+  {
+   "id": "HIL506plus",
+   "kind": "hil-device",
+   "name": "HIL506+",
+   "file": "models/HIL506plus.model.json",
+   "desc": "desc/HIL506plus.json",
+   "size_mm": {
+    "width": 482.0,
+    "height": 100.0,
+    "depth": 357.0
+   },
+   "glb_bytes": 252644,
+   "triangles": 7710,
+   "pieces": 75
+  },
+  {
+   "id": "HIL606",
+   "kind": "hil-device",
+   "name": "HIL606",
+   "file": "models/HIL606.model.json",
+   "desc": "desc/HIL606.json",
+   "size_mm": {
+    "width": 482.0,
+    "height": 100.0,
+    "depth": 357.0
+   },
+   "glb_bytes": 180520,
+   "triangles": 4454,
+   "pieces": 67
+  },
+  {
+   "id": "abb-drivelab-acs880-drawer",
+   "kind": "hil-compatible",
+   "name": "ABB DriveLab ACS880 Drawer",
+   "file": "models/abb-drivelab-acs880-drawer.model.json",
+   "desc": "desc/abb-drivelab-acs880-drawer.json",
+   "size_mm": {
+    "width": 482.4,
+    "height": 278.0,
+    "depth": 339.9
+   },
+   "glb_bytes": 147524,
+   "triangles": 4582,
+   "pieces": 53
+  },
+  {
+   "id": "abb-drivelab-acs880-hil-compatible-device",
+   "kind": "hil-compatible",
+   "name": "ABB DriveLab ACS880 HIL Compatible Device",
+   "file": "models/abb-drivelab-acs880-hil-compatible-device.model.json",
+   "desc": "desc/abb-drivelab-acs880-hil-compatible-device.json",
+   "size_mm": {
+    "width": 482.4,
+    "height": 189.0,
+    "depth": 350.9
+   },
+   "glb_bytes": 170916,
+   "triangles": 5806,
+   "pieces": 48
+  },
+  {
+   "id": "epc-power-pd-cab-hil-compatible-device",
+   "kind": "hil-compatible",
+   "name": "EPC Power PD/CAB HIL Compatible Device",
+   "file": "models/epc-power-pd-cab-hil-compatible-device.model.json",
+   "desc": "desc/epc-power-pd-cab-hil-compatible-device.json",
+   "size_mm": {
+    "width": 482.4,
+    "height": 278.0,
+    "depth": 355.4
+   },
+   "glb_bytes": 507652,
+   "triangles": 17580,
+   "pieces": 108
+  },
+  {
+   "id": "HILConnect_chassis",
+   "kind": "hil-connect",
+   "name": "HIL Connect chassis",
+   "file": "models/HILConnect_chassis.model.json",
+   "desc": "desc/HILConnect_chassis.json",
+   "size_mm": {
+    "width": 482.4,
+    "height": 278.0,
+    "depth": 353.9
+   },
+   "glb_bytes": 258816,
+   "triangles": 8454,
+   "pieces": 95
+  },
+  {
+   "id": "24v-analog-output",
+   "kind": "card",
+   "name": "24V Analog Output card",
+   "file": "models/24v-analog-output.model.json",
+   "desc": "desc/24v-analog-output.json",
+   "size_mm": {
+    "width": 40.3,
+    "height": 262.0,
+    "depth": 242.0
+   },
+   "glb_bytes": 21920,
+   "triangles": 236,
+   "pieces": 13
+  },
+  {
+   "id": "analog-input",
+   "kind": "card",
+   "name": "Analog Input card",
+   "file": "models/analog-input.model.json",
+   "desc": "desc/analog-input.json",
+   "size_mm": {
+    "width": 40.3,
+    "height": 262.0,
+    "depth": 242.0
+   },
+   "glb_bytes": 17784,
+   "triangles": 208,
+   "pieces": 11
+  },
+  {
+   "id": "analog-output",
+   "kind": "card",
+   "name": "Analog Output card",
+   "file": "models/analog-output.model.json",
+   "desc": "desc/analog-output.json",
+   "size_mm": {
+    "width": 40.3,
+    "height": 262.0,
+    "depth": 242.0
+   },
+   "glb_bytes": 21360,
+   "triangles": 236,
+   "pieces": 13
+  },
+  {
+   "id": "automotive-communication-extender",
+   "kind": "card",
+   "name": "Automotive Communication Extender",
+   "file": "models/automotive-communication-extender.model.json",
+   "desc": "desc/automotive-communication-extender.json",
+   "size_mm": {
+    "width": 40.3,
+    "height": 262.0,
+    "depth": 242.0
+   },
+   "glb_bytes": 27452,
+   "triangles": 286,
+   "pieces": 17
+  },
+  {
+   "id": "blank-panel",
+   "kind": "card",
+   "name": "Blank Panel",
+   "file": "models/blank-panel.model.json",
+   "desc": "desc/blank-panel.json",
+   "size_mm": {
+    "width": 40.3,
+    "height": 262.0,
+    "depth": 17.0
+   },
+   "glb_bytes": 6160,
+   "triangles": 60,
+   "pieces": 5
+  },
+  {
+   "id": "bms-analog-output",
+   "kind": "card",
+   "name": "BMS Analog Output card",
+   "file": "models/bms-analog-output.model.json",
+   "desc": "desc/bms-analog-output.json",
+   "size_mm": {
+    "width": 40.3,
+    "height": 262.0,
+    "depth": 242.0
+   },
+   "glb_bytes": 22284,
+   "triangles": 236,
+   "pieces": 13
+  },
+  {
+   "id": "bms-digital",
+   "kind": "card",
+   "name": "BMS Digital card",
+   "file": "models/bms-digital.model.json",
+   "desc": "desc/bms-digital.json",
+   "size_mm": {
+    "width": 40.3,
+    "height": 262.0,
+    "depth": 242.0
+   },
+   "glb_bytes": 20808,
+   "triangles": 236,
+   "pieces": 13
+  },
+  {
+   "id": "can-relay-output",
+   "kind": "card",
+   "name": "CAN Relay Output card",
+   "file": "models/can-relay-output.model.json",
+   "desc": "desc/can-relay-output.json",
+   "size_mm": {
+    "width": 40.3,
+    "height": 262.0,
+    "depth": 242.0
+   },
+   "glb_bytes": 34300,
+   "triangles": 620,
+   "pieces": 14
+  },
+  {
+   "id": "can-resistor-emulator",
+   "kind": "card",
+   "name": "CAN Resistor Emulator Card",
+   "file": "models/can-resistor-emulator.model.json",
+   "desc": "desc/can-resistor-emulator.json",
+   "size_mm": {
+    "width": 40.3,
+    "height": 262.0,
+    "depth": 242.0
+   },
+   "glb_bytes": 44480,
+   "triangles": 862,
+   "pieces": 18
+  },
+  {
+   "id": "current-output",
+   "kind": "card",
+   "name": "Current Output card",
+   "file": "models/current-output.model.json",
+   "desc": "desc/current-output.json",
+   "size_mm": {
+    "width": 40.3,
+    "height": 262.0,
+    "depth": 242.0
+   },
+   "glb_bytes": 18440,
+   "triangles": 208,
+   "pieces": 11
+  },
+  {
+   "id": "digital-input",
+   "kind": "card",
+   "name": "Digital Input card",
+   "file": "models/digital-input.model.json",
+   "desc": "desc/digital-input.json",
+   "size_mm": {
+    "width": 40.3,
+    "height": 262.0,
+    "depth": 242.0
+   },
+   "glb_bytes": 20660,
+   "triangles": 236,
+   "pieces": 13
+  },
+  {
+   "id": "digital-output",
+   "kind": "card",
+   "name": "Digital Output card",
+   "file": "models/digital-output.model.json",
+   "desc": "desc/digital-output.json",
+   "size_mm": {
+    "width": 40.3,
+    "height": 262.0,
+    "depth": 242.0
+   },
+   "glb_bytes": 21160,
+   "triangles": 236,
+   "pieces": 13
+  },
+  {
+   "id": "dual-resolver",
+   "kind": "card",
+   "name": "Dual Resolver card",
+   "file": "models/dual-resolver.model.json",
+   "desc": "desc/dual-resolver.json",
+   "size_mm": {
+    "width": 40.3,
+    "height": 262.0,
+    "depth": 242.0
+   },
+   "glb_bytes": 29952,
+   "triangles": 332,
+   "pieces": 21
+  },
+  {
+   "id": "fiber-optic-input",
+   "kind": "card",
+   "name": "Fiber Optic Input card",
+   "file": "models/fiber-optic-input.model.json",
+   "desc": "desc/fiber-optic-input.json",
+   "size_mm": {
+    "width": 40.3,
+    "height": 262.0,
+    "depth": 242.0
+   },
+   "glb_bytes": 113552,
+   "triangles": 4212,
+   "pieces": 41
+  },
+  {
+   "id": "fiber-optic-output",
+   "kind": "card",
+   "name": "Fiber Optic Output card",
+   "file": "models/fiber-optic-output.model.json",
+   "desc": "desc/fiber-optic-output.json",
+   "size_mm": {
+    "width": 40.3,
+    "height": 262.0,
+    "depth": 242.0
+   },
+   "glb_bytes": 113752,
+   "triangles": 4212,
+   "pieces": 41
+  },
+  {
+   "id": "high-voltage",
+   "kind": "card",
+   "name": "High Voltage card",
+   "file": "models/high-voltage.model.json",
+   "desc": "desc/high-voltage.json",
+   "size_mm": {
+    "width": 40.3,
+    "height": 262.0,
+    "depth": 242.0
+   },
+   "glb_bytes": 18812,
+   "triangles": 210,
+   "pieces": 11
+  },
+  {
+   "id": "hv-can-isolation-resistance-emulator",
+   "kind": "card",
+   "name": "HV CAN Isolation Resistance Emulator Card",
+   "file": "models/hv-can-isolation-resistance-emulator.model.json",
+   "desc": "desc/hv-can-isolation-resistance-emulator.json",
+   "size_mm": {
+    "width": 40.3,
+    "height": 262.0,
+    "depth": 245.7
+   },
+   "glb_bytes": 61116,
+   "triangles": 1998,
+   "pieces": 18
+  },
+  {
+   "id": "hv-can-resistor-emulator",
+   "kind": "card",
+   "name": "HV CAN Resistor Emulator card",
+   "file": "models/hv-can-resistor-emulator.model.json",
+   "desc": "desc/hv-can-resistor-emulator.json",
+   "size_mm": {
+    "width": 40.3,
+    "height": 262.0,
+    "depth": 242.5
+   },
+   "glb_bytes": 32676,
+   "triangles": 482,
+   "pieces": 16
+  },
+  {
+   "id": "shunt-emulator",
+   "kind": "card",
+   "name": "Shunt Emulator card",
+   "file": "models/shunt-emulator.model.json",
+   "desc": "desc/shunt-emulator.json",
+   "size_mm": {
+    "width": 40.3,
+    "height": 262.0,
+    "depth": 242.0
+   },
+   "glb_bytes": 22844,
+   "triangles": 256,
+   "pieces": 15
+  },
+  {
+   "id": "smart-cell-emulator",
+   "kind": "card",
+   "name": "Smart Cell Emulator card",
+   "file": "models/smart-cell-emulator.model.json",
+   "desc": "desc/smart-cell-emulator.json",
+   "size_mm": {
+    "width": 40.3,
+    "height": 262.0,
+    "depth": 247.5
+   },
+   "glb_bytes": 27744,
+   "triangles": 296,
+   "pieces": 18
+  },
+  {
+   "id": "dspace-cp1104-connector-panel",
+   "kind": "controller",
+   "name": "CP1104 connector panel (for DS1104)",
+   "file": "models/dspace-cp1104-connector-panel.model.json",
+   "desc": "desc/dspace-cp1104-connector-panel.json",
+   "size_mm": {
+    "width": 300.0,
+    "height": 52.6,
+    "depth": 136.0
+   },
+   "glb_bytes": 112948,
+   "triangles": 2214,
+   "pieces": 74
+  },
+  {
+   "id": "dspace-microlabbox-front-panel",
+   "kind": "controller",
+   "name": "MicroLabBox (front panel variant)",
+   "file": "models/dspace-microlabbox-front-panel.model.json",
+   "desc": "desc/dspace-microlabbox-front-panel.json",
+   "size_mm": {
+    "width": 250.0,
+    "height": 110.0,
+    "depth": 318.0
+   },
+   "glb_bytes": 49036,
+   "triangles": 858,
+   "pieces": 33
+  },
+  {
+   "id": "dspace-microlabbox-top-panel-bnc",
+   "kind": "controller",
+   "name": "MicroLabBox (top panel BNC variant)",
+   "file": "models/dspace-microlabbox-top-panel-bnc.model.json",
+   "desc": "desc/dspace-microlabbox-top-panel-bnc.json",
+   "size_mm": {
+    "width": 250.0,
+    "height": 127.6,
+    "depth": 310.0
+   },
+   "glb_bytes": 256120,
+   "triangles": 5286,
+   "pieces": 170
+  },
+  {
+   "id": "f28379d-launchpad",
+   "kind": "controller",
+   "name": "F28379D LaunchPad (LAUNCHXL-F28379D)",
+   "file": "models/f28379d-launchpad.model.json",
+   "desc": "desc/f28379d-launchpad.json",
+   "size_mm": {
+    "width": 139.7,
+    "height": 18.1,
+    "depth": 58.4
+   },
+   "glb_bytes": 28344,
+   "triangles": 182,
+   "pieces": 16
+  },
+  {
+   "id": "hil-breakout-board",
+   "kind": "hil-interface-board",
+   "name": "HIL Breakout Board",
+   "file": "models/hil-breakout-board.model.json",
+   "desc": "desc/hil-breakout-board.json",
+   "size_mm": {
+    "width": 263.0,
+    "height": 28.2,
+    "depth": 147.4
+   },
+   "glb_bytes": 62068,
+   "triangles": 852,
+   "pieces": 30
+  },
+  {
+   "id": "hil-ds-interface-type-a",
+   "kind": "hil-interface-board",
+   "name": "HIL dS Interface Type-A",
+   "file": "models/hil-ds-interface-type-a.model.json",
+   "desc": "desc/hil-ds-interface-type-a.json",
+   "size_mm": {
+    "width": 280.7,
+    "height": 30.8,
+    "depth": 92.7
+   },
+   "glb_bytes": 59208,
+   "triangles": 892,
+   "pieces": 32
+  },
+  {
+   "id": "hil-ds-interface-type-b",
+   "kind": "hil-interface-board",
+   "name": "HIL dS Interface Type-B",
+   "file": "models/hil-ds-interface-type-b.model.json",
+   "desc": "desc/hil-ds-interface-type-b.json",
+   "size_mm": {
+    "width": 260.0,
+    "height": 34.6,
+    "depth": 125.0
+   },
+   "glb_bytes": 191480,
+   "triangles": 3950,
+   "pieces": 117
+  },
+  {
+   "id": "hil-ds-interface-type-c",
+   "kind": "hil-interface-board",
+   "name": "HIL dS Interface Type-C",
+   "file": "models/hil-ds-interface-type-c.model.json",
+   "desc": "desc/hil-ds-interface-type-c.json",
+   "size_mm": {
+    "width": 260.0,
+    "height": 34.6,
+    "depth": 125.0
+   },
+   "glb_bytes": 123516,
+   "triangles": 2410,
+   "pieces": 81
+  },
+  {
+   "id": "hil-infineon-triboard-interface",
+   "kind": "hil-interface-board",
+   "name": "HIL Infineon TriBoard Interface",
+   "file": "models/hil-infineon-triboard-interface.model.json",
+   "desc": "desc/hil-infineon-triboard-interface.json",
+   "size_mm": {
+    "width": 262.5,
+    "height": 13.2,
+    "depth": 158.8
+   },
+   "glb_bytes": 56528,
+   "triangles": 1280,
+   "pieces": 27
+  },
+  {
+   "id": "hil-ti-dsp-180-interface",
+   "kind": "hil-interface-board",
+   "name": "HIL TI DSP-180 Interface",
+   "file": "models/hil-ti-dsp-180-interface.model.json",
+   "desc": "desc/hil-ti-dsp-180-interface.json",
+   "size_mm": {
+    "width": 224.0,
+    "height": 15.1,
+    "depth": 86.0
+   },
+   "glb_bytes": 48944,
+   "triangles": 488,
+   "pieces": 22
+  },
+  {
+   "id": "hil-ti-launchpad-interface",
+   "kind": "hil-interface-board",
+   "name": "HIL TI Launchpad Interface",
+   "file": "models/hil-ti-launchpad-interface.model.json",
+   "desc": "desc/hil-ti-launchpad-interface.json",
+   "size_mm": {
+    "width": 263.0,
+    "height": 19.6,
+    "depth": 159.4
+   },
+   "glb_bytes": 96088,
+   "triangles": 1604,
+   "pieces": 53
+  },
+  {
+   "id": "hil-ti-ugrid-launchpad-interface",
+   "kind": "hil-interface-board",
+   "name": "HIL TI uGrid Launchpad Interface",
+   "file": "models/hil-ti-ugrid-launchpad-interface.model.json",
+   "desc": "desc/hil-ti-ugrid-launchpad-interface.json",
+   "size_mm": {
+    "width": 263.0,
+    "height": 13.2,
+    "depth": 159.4
+   },
+   "glb_bytes": 60992,
+   "triangles": 748,
+   "pieces": 32
+  },
+  {
+   "id": "infineon-aurix-triboard",
+   "kind": "controller",
+   "name": "AURIX TC3xx TriBoard",
+   "file": "models/infineon-aurix-triboard.model.json",
+   "desc": "desc/infineon-aurix-triboard.json",
+   "size_mm": {
+    "width": 160.0,
+    "height": 20.1,
+    "depth": 102.0
+   },
+   "glb_bytes": 20992,
+   "triangles": 170,
+   "pieces": 15
+  },
+  {
+   "id": "ti-controlcard-f28379d",
+   "kind": "controller",
+   "name": "F28379D controlCARD (TMDSCNCD28379D)",
+   "file": "models/ti-controlcard-f28379d.model.json",
+   "desc": "desc/ti-controlcard-f28379d.json",
+   "size_mm": {
+    "width": 122.4,
+    "height": 61.5,
+    "depth": 4.6
+   },
+   "glb_bytes": 12084,
+   "triangles": 86,
+   "pieces": 8
+  },
+  {
+   "id": "rack-12u",
+   "kind": "rack",
+   "name": "Rack 12U",
+   "file": "models/rack-12u.model.json",
+   "desc": "desc/rack-12u.json",
+   "size_mm": {
+    "width": 634.6,
+    "height": 830.5,
+    "depth": 634.0
+   },
+   "glb_bytes": 404404,
+   "triangles": 1332,
+   "pieces": 12
+  },
+  {
+   "id": "rack-24u",
+   "kind": "rack",
+   "name": "Rack 24U",
+   "file": "models/rack-24u.model.json",
+   "desc": "desc/rack-24u.json",
+   "size_mm": {
+    "width": 634.6,
+    "height": 1363.9,
+    "depth": 634.0
+   },
+   "glb_bytes": 469792,
+   "triangles": 2292,
+   "pieces": 12
+  },
+  {
+   "id": "rack-42u",
+   "kind": "rack",
+   "name": "Rack 42U",
+   "file": "models/rack-42u.model.json",
+   "desc": "desc/rack-42u.json",
+   "size_mm": {
+    "width": 634.6,
+    "height": 2164.0,
+    "depth": 634.0
+   },
+   "glb_bytes": 511640,
+   "triangles": 3744,
+   "pieces": 12
+  },
+  {
+   "id": "rack-shelf-1u",
+   "kind": "shelf",
+   "name": "Rack Shelf 1U",
+   "file": "models/rack-shelf-1u.model.json",
+   "desc": "desc/rack-shelf-1u.json",
+   "size_mm": {
+    "width": 482.6,
+    "height": 43.6,
+    "depth": 400.0
+   },
+   "glb_bytes": 12272,
+   "triangles": 540,
+   "pieces": 2
+  }
+ ]
+}

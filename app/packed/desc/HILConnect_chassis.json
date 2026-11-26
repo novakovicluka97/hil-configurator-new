@@ -1,0 +1,348 @@
+{
+ "name": "HIL Connect chassis",
+ "manufacturer": "Typhoon HIL",
+ "model_file": "HILConnect_chassis.glb",
+ "cad_file": "HILConnect_chassis.step",
+ "rack_units": 6,
+ "rack_unit_mm": 44.45,
+ "dimensions_mm": {
+  "width_overall": 482.4,
+  "width_body": 448,
+  "height_body": 266,
+  "depth_body": 308.4,
+  "depth_overall": 347.4,
+  "handle_projection_front": 39,
+  "rear_projection_dsub": 6.5,
+  "foot_height": 12
+ },
+ "origin": {
+  "units": "mm in this file; metres in the GLB",
+  "x": "left to right as seen from the front, 0 = middle of the device",
+  "y": "0 = front panel face (plane of the rack ears); body extends to +y; handles to -y; rear face at y = 308.4",
+  "z": "up, 0 = underside of the 6U body; feet hang below 0",
+  "glb_axes": "glTF is Y-up: glb.x = x/1000, glb.y = z/1000, glb.z = -y/1000 (front of the device faces +Z)"
+ },
+ "rack_mounting": {
+  "ear_open_slot_z_mm": [
+   38,
+   228
+  ],
+  "ear_thickness_mm": 3,
+  "ear_slot_note": "open slots cut in from the outer edge, 7 mm wide, 10 mm deep; z measured from the front product render (about +-3 mm)"
+ },
+ "node_groups": {
+  "hide_in_rack": [
+   "Feet"
+  ],
+  "optional_for_lightweight": [
+   "Labels",
+   "Backplane"
+  ],
+  "all": [
+   "Body",
+   "RackEars",
+   "Handles",
+   "Feet",
+   "FrontConnectors",
+   "FrontControls",
+   "BackPorts",
+   "CardCage",
+   "Backplane",
+   "Labels"
+  ]
+ },
+ "swappable_nodes": {
+  "front_model_text": {
+   "node": "Label_Front_Model",
+   "default_text": "Modular HIL Connect",
+   "box_mm": {
+    "x": [
+     -175,
+     -121
+    ],
+    "y": -0.05,
+    "z": [
+     244.5,
+     248.8
+    ]
+   },
+   "note": "One object. Replace it with the configuration's front text (see configurations.json), left-aligned at x = -175, baseline z = 244.5, cap height about 4.3 mm, colour #4A4A4E."
+  }
+ },
+ "slots": {
+  "count": 8,
+  "pitch_mm": 40.64,
+  "order_note": "Slot A is the leftmost slot seen from behind (highest x); H is the rightmost seen from behind (lowest x).",
+  "card_origin_convention": "A card's origin is the centre of the outer face of its front plate, at the plate's bottom edge. The plate faces +y; the board extends toward -y. Place the card with its origin on the slot anchor and no rotation.",
+  "slide_axis": [
+   0,
+   1,
+   0
+  ],
+  "travel_mm": 240,
+  "animation_note": "Insert: start at anchor + travel_mm * slide_axis (card fully out behind the chassis) and move along -slide_axis to the anchor. Remove: the reverse.",
+  "card_envelope_mm": {
+   "x": [
+    -20.15,
+    20.15
+   ],
+   "y": [
+    -228,
+    0
+   ],
+   "z": [
+    0,
+    262
+   ]
+  },
+  "anchors": {
+   "A": {
+    "x": 142.24,
+    "y": 308.4,
+    "z": 2
+   },
+   "B": {
+    "x": 101.6,
+    "y": 308.4,
+    "z": 2
+   },
+   "C": {
+    "x": 60.96,
+    "y": 308.4,
+    "z": 2
+   },
+   "D": {
+    "x": 20.32,
+    "y": 308.4,
+    "z": 2
+   },
+   "E": {
+    "x": -20.32,
+    "y": 308.4,
+    "z": 2
+   },
+   "F": {
+    "x": -60.96,
+    "y": 308.4,
+    "z": 2
+   },
+   "G": {
+    "x": -101.6,
+    "y": 308.4,
+    "z": 2
+   },
+   "H": {
+    "x": -142.24,
+    "y": 308.4,
+    "z": 2
+   }
+  },
+  "anchors_glb_m": {
+   "A": [
+    0.14224,
+    0.002,
+    -0.3084
+   ],
+   "B": [
+    0.1016,
+    0.002,
+    -0.3084
+   ],
+   "C": [
+    0.06096,
+    0.002,
+    -0.3084
+   ],
+   "D": [
+    0.02032,
+    0.002,
+    -0.3084
+   ],
+   "E": [
+    -0.02032,
+    0.002,
+    -0.3084
+   ],
+   "F": [
+    -0.06096,
+    0.002,
+    -0.3084
+   ],
+   "G": [
+    -0.1016,
+    0.002,
+    -0.3084
+   ],
+   "H": [
+    -0.14224,
+    0.002,
+    -0.3084
+   ]
+  },
+  "clearances_mm": {
+   "backplane_connector_face_y": 80,
+   "card_connector_tip_y_when_inserted": 80.4,
+   "guide_rails_z": [
+    [
+     8,
+     16
+    ],
+    [
+     250,
+     258
+    ]
+   ],
+   "board_z_when_inserted": [
+    16.5,
+    249.5
+   ]
+  }
+ },
+ "port_position_note": "center_mm = centre of the port's outer face; y is the outermost point. Positions measured from the straight front and rear renders (about +-3 mm).",
+ "front_ports": [
+  {
+   "name": "Conn_Analog_IO",
+   "label": "Analog I/O (DIN 41612, 96 pin)",
+   "face": "front",
+   "center_mm": {
+    "x": -64.5,
+    "y": -8,
+    "z": 210
+   },
+   "size_mm": {
+    "x": 112,
+    "y": 8,
+    "z": 16
+   }
+  },
+  {
+   "name": "Conn_Digital_IO",
+   "label": "Digital I/O (DIN 41612, 96 pin)",
+   "face": "front",
+   "center_mm": {
+    "x": 65.5,
+    "y": -8,
+    "z": 210
+   },
+   "size_mm": {
+    "x": 112,
+    "y": 8,
+    "z": 16
+   }
+  },
+  {
+   "name": "Status_Light",
+   "label": "Status light",
+   "face": "front",
+   "center_mm": {
+    "x": 128,
+    "y": -2,
+    "z": 247
+   },
+   "size_mm": {
+    "x": 8,
+    "y": 2,
+    "z": 8
+   }
+  },
+  {
+   "name": "Power_Switch",
+   "label": "Power switch (rocker)",
+   "face": "front",
+   "center_mm": {
+    "x": 159,
+    "y": -4,
+    "z": 248
+   },
+   "size_mm": {
+    "x": 30,
+    "y": 4,
+    "z": 15
+   }
+  }
+ ],
+ "back_ports": [
+  {
+   "name": "Port_Mains",
+   "label": "Mains input 90-240V 50/60 Hz, 500 W, 8 A fuse (IEC inlet with fuse drawer)",
+   "face": "rear",
+   "center_mm": {
+    "x": 188.5,
+    "y": 311.9,
+    "z": 36.5
+   },
+   "size_mm": {
+    "x": 43,
+    "y": 3.5,
+    "z": 33
+   }
+  },
+  {
+   "name": "Port_PORT1",
+   "label": "PORT 1 (9-pin D-sub, CAN access; the chassis page says the rear offers mains and CAN connections)",
+   "face": "rear",
+   "center_mm": {
+    "x": -187,
+    "y": 314.9,
+    "z": 35.5
+   },
+   "size_mm": {
+    "x": 30,
+    "y": 6.5,
+    "z": 25
+   }
+  }
+ ],
+ "internal": {
+  "backplane": {
+   "y_face": 70,
+   "x": [
+    -150,
+    150
+   ],
+   "z": [
+    12,
+    254
+   ],
+   "connectors_per_slot": 2,
+   "connector_z_centres": [
+    142,
+    218
+   ]
+  },
+  "fans": {
+   "count": 7,
+   "diameter": 38,
+   "centres_xz": [
+    [
+     -118.5,
+     46
+    ],
+    [
+     -79,
+     70
+    ],
+    [
+     -39.5,
+     46
+    ],
+    [
+     0,
+     70
+    ],
+    [
+     39.5,
+     46
+    ],
+    [
+     79,
+     70
+    ],
+    [
+     118.5,
+     46
+    ]
+   ]
+  }
+ }
+}

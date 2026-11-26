@@ -1,0 +1,16 @@
+{
+ "id": "tesla-silhouette",
+ "kind": "scale-figure",
+ "name": "Nikola Tesla",
+ "image": "tesla-silhouette.png",
+ "image_px": [
+  730,
+  2340
+ ],
+ "height_m": 1.88,
+ "width_m": 0.586,
+ "anchor": "bottom centre of the image stands on the floor",
+ "facing": "left",
+ "source": "Generated silhouette based on public-domain photographs (Wikimedia Commons): Nikola_Tesla_standing_and_holding_wireless_lighted_globe.jpg, Tesla_circa_1890.jpeg",
+ "to_settle": "Legal confirmation of the commercial use of the name and likeness; keep the Wikimedia page links with the project."
+}

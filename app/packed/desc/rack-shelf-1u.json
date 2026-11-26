@@ -1,0 +1,64 @@
+{
+ "name": "Rack Shelf 1U",
+ "manufacturer": "Typhoon HIL",
+ "model_file": "rack-shelf-1u.glb",
+ "cad_file": "rack-shelf-1u.FCStd",
+ "rack_units": 1,
+ "rack_unit_mm": 44.45,
+ "origin": {
+  "units": "mm in this file; metres in the GLB",
+  "x": "0 = middle of the width",
+  "y": "0 = front face of the 3 mm ears (same convention as the HIL devices; the ears rest on the rails at y = 3); tray extends to +y",
+  "z": "0 = lower edge of the unit the shelf is mounted in",
+  "glb_axes": "glTF is Y-up: glb.x = x/1000, glb.y = z/1000, glb.z = -y/1000"
+ },
+ "place_in_rack": "x = 0, y = 0, z = lower edge of its unit (like any rack device)",
+ "dimensions_mm": {
+  "width_overall": 482.6,
+  "tray_width": 440.0,
+  "depth": 400.0,
+  "height_ears": 43.65,
+  "front_lip_height": 10.0,
+  "side_wall_height": 30.0
+ },
+ "rack_mounting": {
+  "ear_hole_pitch_x_mm": 465.1,
+  "ear_hole_z_mm": [
+   6.35,
+   38.1
+  ],
+  "ear_thickness_mm": 3
+ },
+ "anchor": {
+  "x": 0.0,
+  "y": 10.0,
+  "z": 2.0,
+  "meaning": "top of the tray floor, where a desk device's feet stand; y = 10 puts the device front 10 mm behind the ear plane",
+  "place_device": "desk device origin at shelf + (0, anchor.y, anchor.z + device foot_height)"
+ },
+ "usable_area_mm": {
+  "x": [
+   -218.5,
+   218.5
+  ],
+  "y": [
+   4.5,
+   398.5
+  ]
+ },
+ "height_taken": {
+  "rule": "units = ceil((anchor.z + device height_overall) / 44.45)",
+  "HIL404_HIL101": {
+   "device_height_overall_mm": 64,
+   "top_z_mm": 66.0,
+   "rack_units": 2
+  }
+ },
+ "node_groups": [
+  "Tray",
+  "Ears"
+ ],
+ "colours": {
+  "shelf": "#2B2B2D"
+ }
+}

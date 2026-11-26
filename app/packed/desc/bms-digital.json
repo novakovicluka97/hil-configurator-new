@@ -1,0 +1,37 @@
+{
+ "id": "bms-digital",
+ "name": "BMS Digital card",
+ "family": "A",
+ "part_numbers": [
+  "23571"
+ ],
+ "plate_print": "TH 23571",
+ "io_type": "Digital IO",
+ "channels": "16 x isolated voltage input, 16 x relay output",
+ "connectors": [
+  {
+   "ref": "X1",
+   "type": "16-pin pluggable header, 2 x 8 (Weidmueller 1289320000, mating 1277530000)"
+  },
+  {
+   "ref": "X2",
+   "type": "16-pin pluggable header, 2 x 8 (Weidmueller 1289320000, mating 1277530000)"
+  },
+  {
+   "ref": "X3",
+   "type": "16-pin pluggable header, 2 x 8 (Weidmueller 1289320000, mating 1277530000)"
+  },
+  {
+   "ref": "X4",
+   "type": "16-pin pluggable header, 2 x 8 (Weidmueller 1289320000, mating 1277530000)"
+  }
+ ],
+ "plate_source": "page",
+ "note": "Family A layout.",
+ "model_file": "bms-digital.glb",
+ "cad_file": "bms-digital.FCStd",
+ "glb_root_node": "bms_digital",
+ "glb_kB": 89.1,
+ "triangles": 1258,
+ "origin_note": "Centre of the outer face of the front plate, bottom edge; plate faces +y."
+}

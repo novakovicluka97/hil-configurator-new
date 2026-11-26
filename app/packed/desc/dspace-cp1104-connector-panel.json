@@ -1,0 +1,473 @@
+{
+ "id": "dspace-cp1104-connector-panel",
+ "name": "CP1104 connector panel (for DS1104)",
+ "manufacturer": "dSPACE",
+ "kind": "controller",
+ "mounting": "desk",
+ "origin": {
+  "units": "mm in this file; metres in the GLB",
+  "point": "middle of the footprint, at the bottom of the feet (rests on the desk at z = 0)",
+  "x": "left to right as seen from the front",
+  "y": "front face toward -y",
+  "z": "up",
+  "glb_axes": "glTF is Y-up: glb.x = x/1000, glb.y = z/1000, glb.z = -y/1000"
+ },
+ "dimensions_mm": {
+  "box": [
+   300.0,
+   130.0,
+   40.0
+  ]
+ },
+ "ports": [
+  {
+   "name": "BNC_ADC1",
+   "label": "ADC CH1",
+   "type": "BNC",
+   "position_mm": [
+    -130.0,
+    25.0,
+    52.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC_ADC2",
+   "label": "ADC CH2",
+   "type": "BNC",
+   "position_mm": [
+    -115.0,
+    25.0,
+    52.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC_ADC3",
+   "label": "ADC CH3",
+   "type": "BNC",
+   "position_mm": [
+    -100.0,
+    25.0,
+    52.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC_ADC4",
+   "label": "ADC CH4",
+   "type": "BNC",
+   "position_mm": [
+    -85.0,
+    25.0,
+    52.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC_ADC5",
+   "label": "ADC CH5",
+   "type": "BNC",
+   "position_mm": [
+    -70.0,
+    25.0,
+    52.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC_ADC6",
+   "label": "ADC CH6",
+   "type": "BNC",
+   "position_mm": [
+    -55.0,
+    25.0,
+    52.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC_ADC7",
+   "label": "ADC CH7",
+   "type": "BNC",
+   "position_mm": [
+    -40.0,
+    25.0,
+    52.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC_ADC8",
+   "label": "ADC CH8",
+   "type": "BNC",
+   "position_mm": [
+    -25.0,
+    25.0,
+    52.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC_DAC1",
+   "label": "DAC CH1",
+   "type": "BNC",
+   "position_mm": [
+    -130.0,
+    -15.0,
+    52.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC_DAC2",
+   "label": "DAC CH2",
+   "type": "BNC",
+   "position_mm": [
+    -115.0,
+    -15.0,
+    52.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC_DAC3",
+   "label": "DAC CH3",
+   "type": "BNC",
+   "position_mm": [
+    -100.0,
+    -15.0,
+    52.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC_DAC4",
+   "label": "DAC CH4",
+   "type": "BNC",
+   "position_mm": [
+    -85.0,
+    -15.0,
+    52.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC_DAC5",
+   "label": "DAC CH5",
+   "type": "BNC",
+   "position_mm": [
+    -70.0,
+    -15.0,
+    52.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC_DAC6",
+   "label": "DAC CH6",
+   "type": "BNC",
+   "position_mm": [
+    -55.0,
+    -15.0,
+    52.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC_DAC7",
+   "label": "DAC CH7",
+   "type": "BNC",
+   "position_mm": [
+    -40.0,
+    -15.0,
+    52.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC_DAC8",
+   "label": "DAC CH8",
+   "type": "BNC",
+   "position_mm": [
+    -25.0,
+    -15.0,
+    52.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "SubD_DigIO",
+   "label": "Digital I/O",
+   "type": "Sub-D 37",
+   "position_mm": [
+    40.0,
+    35.0,
+    47.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "SubD_SlaveIO",
+   "label": "Slave I/O PWM",
+   "type": "Sub-D 37",
+   "position_mm": [
+    40.0,
+    5.0,
+    47.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "SubD_Enc1",
+   "label": "Inc. Encoder 1",
+   "type": "Sub-D 15",
+   "position_mm": [
+    40.0,
+    -28.0,
+    47.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "SubD_Enc2",
+   "label": "Inc. Encoder 2",
+   "type": "Sub-D 15",
+   "position_mm": [
+    110.0,
+    35.0,
+    47.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "SubD_UART",
+   "label": "UART RS232",
+   "type": "Sub-D 9",
+   "position_mm": [
+    110.0,
+    5.0,
+    47.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "SubD_RS422",
+   "label": "RS422/485",
+   "type": "Sub-D 9",
+   "position_mm": [
+    110.0,
+    -28.0,
+    47.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "Cable_Connector",
+   "label": "to DS1104 (100-pin cable)",
+   "type": "Sub-D 100 (estimated)",
+   "position_mm": [
+    0.0,
+    71.0,
+    20.0
+   ],
+   "facing": [
+    0,
+    1,
+    0
+   ]
+  }
+ ],
+ "markings": [
+  {
+   "name": "top",
+   "face": "top",
+   "picture": "dspace-cp1104-connector-panel_top.png",
+   "plane": {
+    "z": 40.65
+   },
+   "rect_mm": {
+    "x": [
+     -145.0,
+     145.0
+    ],
+    "y": [
+     -60.0,
+     60.0
+    ]
+   },
+   "px_per_mm": 4.0,
+   "note": "image top edge = +Y side of the rect"
+  }
+ ],
+ "note": "Generic shape; no dSPACE logo or artwork. Names are plain text.",
+ "connects_to": [
+  "hil-ds-interface-type-c (BNC + Sub-D cables)",
+  "DS1104 PCI card in a PC (100-pin cable, not modelled)"
+ ],
+ "notes": [
+  "No photo or drawing of the CP1104 in the references (the DS1104 folder shows the PCI card only): size, layout and connector set are generic estimates."
+ ],
+ "sources": [
+  "dSPACE_Microlabbox/dSPACE MicroLabBox DS1104/*.webp (DS1104 card only)",
+  "HIL_dS_Type_C_Interface/Overview.html"
+ ],
+ "model_file": "dspace-cp1104-connector-panel.glb",
+ "cad_file": "dspace-cp1104-connector-panel.FCStd",
+ "bbox_mm": {
+  "xmin": -150.0,
+  "xmax": 150.0,
+  "ymin": -65.0,
+  "ymax": 71.0,
+  "zmin": 0.0,
+  "zmax": 52.6
+ },
+ "node_groups": {
+  "all": [
+   "Body",
+   "Ports",
+   "Feet"
+  ],
+  "glb_root": "dspace_cp1104_connector_panel",
+  "not_exported": [
+   "Markings (top picture; see markings)",
+   "Params"
+  ]
+ },
+ "colours": {
+  "palette_srgb_hex": {
+   "cp_grey": "#C9CCD1",
+   "frame": "#202022",
+   "nickel": "#CCCCC7",
+   "black": "#121214"
+  },
+  "objects_by_colour": {
+   "cp_grey": [
+    "Body_Shell"
+   ],
+   "frame": [
+    "Body_TopPanel"
+   ],
+   "nickel": [
+    "BNC_ADC1",
+    "BNC_ADC2",
+    "BNC_ADC3",
+    "BNC_ADC4",
+    "BNC_ADC5",
+    "BNC_ADC6",
+    "BNC_ADC7",
+    "BNC_ADC8",
+    "BNC_DAC1",
+    "BNC_DAC2",
+    "BNC_DAC3",
+    "BNC_DAC4",
+    "BNC_DAC5",
+    "BNC_DAC6",
+    "BNC_DAC7",
+    "BNC_DAC8",
+    "SubD_DigIO",
+    "SubD_SlaveIO",
+    "SubD_Enc1",
+    "SubD_Enc2",
+    "SubD_UART",
+    "SubD_RS422",
+    "Cable_Connector"
+   ],
+   "black": [
+    "Foot1",
+    "Foot2",
+    "Foot3",
+    "Foot4"
+   ]
+  },
+  "note": "One colour per object. GLB material colours are linear."
+ }
+}

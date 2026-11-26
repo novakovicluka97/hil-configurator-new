@@ -1,0 +1,598 @@
+{
+ "generated_by": "tools/pack_models.py from catalog/products.json (no prices)",
+ "products": [
+  {
+   "id": "130v-rms-ao-card",
+   "name": "130V RMS AO Card",
+   "kind": "hil-connect"
+  },
+  {
+   "id": "16-port-rack-mount-switch",
+   "name": "16-Port Rack Mount Switch",
+   "kind": "third-party"
+  },
+  {
+   "id": "24v-analog-output-card",
+   "name": "24V Analog Output Card",
+   "kind": "hil-connect",
+   "card_id": "24v-analog-output",
+   "model": "24v-analog-output"
+  },
+  {
+   "id": "abb-drivelab-acs880-drawer",
+   "name": "ABB DriveLab ACS880 Drawer",
+   "kind": "hil-compatible",
+   "model": "abb-drivelab-acs880-drawer"
+  },
+  {
+   "id": "abb-drivelab-acs880-hil-compatible-device",
+   "name": "ABB DriveLab ACS880 HIL Compatible Device",
+   "kind": "hil-compatible",
+   "model": "abb-drivelab-acs880-hil-compatible-device"
+  },
+  {
+   "id": "abb-fen-01-ttl-encoder-interface",
+   "name": "ABB FEN-01 TTL Encoder Interface",
+   "kind": "third-party"
+  },
+  {
+   "id": "abb-fen-11-absolute-encoder-interface",
+   "name": "ABB FEN-11 Absolute Encoder Interface",
+   "kind": "third-party"
+  },
+  {
+   "id": "abb-fen-21-resolver-interface",
+   "name": "ABB FEN-21 Resolver Interface",
+   "kind": "third-party"
+  },
+  {
+   "id": "abb-fen-31-htl-encoder-interface",
+   "name": "ABB FEN-31 HTL Encoder Interface",
+   "kind": "third-party"
+  },
+  {
+   "id": "abb-fena-21-two-port-eth-adapter",
+   "name": "ABB FENA-21 Two port ETH Adapter",
+   "kind": "third-party"
+  },
+  {
+   "id": "abb-rex640",
+   "name": "ABB REX640",
+   "kind": "third-party"
+  },
+  {
+   "id": "abb-rex640-local-hmi",
+   "name": "ABB REX640 Local HMI",
+   "kind": "third-party"
+  },
+  {
+   "id": "abb-ucu-series-terminal-control-unit-and-drive-control-panel-with-inu-and-isu",
+   "name": "ABB UCU Series Terminal Control Unit and Drive Control Panel with INU and ISU",
+   "kind": "third-party"
+  },
+  {
+   "id": "additional-ucu-memory-card-for-ddc-application-support",
+   "name": "Additional UCU memory card for DDC application support",
+   "kind": "third-party"
+  },
+  {
+   "id": "ait-hil-controller",
+   "name": "AIT HIL Controller",
+   "kind": "third-party"
+  },
+  {
+   "id": "ait-hil-controller-b2b-package",
+   "name": "AIT HIL Controller - B2B package",
+   "kind": "third-party"
+  },
+  {
+   "id": "analog-input-card",
+   "name": "Analog Input Card",
+   "kind": "hil-connect",
+   "card_id": "analog-input",
+   "model": "analog-input"
+  },
+  {
+   "id": "analog-output-card",
+   "name": "Analog Output Card",
+   "kind": "hil-connect",
+   "card_id": "analog-output",
+   "model": "analog-output"
+  },
+  {
+   "id": "automotive-communications-extender-card",
+   "name": "Automotive Communications Extender Card",
+   "kind": "hil-connect",
+   "card_id": "automotive-communication-extender",
+   "model": "automotive-communication-extender"
+  },
+  {
+   "id": "bms-analog-output-card",
+   "name": "BMS Analog Output Card",
+   "kind": "hil-connect",
+   "card_id": "bms-analog-output",
+   "model": "bms-analog-output"
+  },
+  {
+   "id": "bms-digital-card",
+   "name": "BMS Digital Card",
+   "kind": "hil-connect",
+   "card_id": "bms-digital",
+   "model": "bms-digital"
+  },
+  {
+   "id": "breakout-box-f",
+   "name": "Breakout Box F",
+   "kind": "accessory"
+  },
+  {
+   "id": "can-relay-output-card",
+   "name": "CAN Relay Output Card",
+   "kind": "hil-connect",
+   "card_id": "can-relay-output",
+   "model": "can-relay-output"
+  },
+  {
+   "id": "can-resistor-emulator-card",
+   "name": "CAN Resistor Emulator Card",
+   "kind": "hil-connect",
+   "card_id": "can-resistor-emulator",
+   "model": "can-resistor-emulator"
+  },
+  {
+   "id": "hil-ccs-interface",
+   "name": "HIL CCS Interface",
+   "kind": "accessory"
+  },
+  {
+   "id": "comap-inteligen-1000-genset-controller",
+   "name": "ComAp InteliGen 1000 Genset Controller",
+   "kind": "third-party"
+  },
+  {
+   "id": "current-output-card",
+   "name": "Current Output Card",
+   "kind": "hil-connect",
+   "card_id": "current-output",
+   "model": "current-output"
+  },
+  {
+   "id": "current-output-card-5arms",
+   "name": "Current Output Card (5Arms)",
+   "kind": "hil-connect"
+  },
+  {
+   "id": "current-sensor-emulator-card",
+   "name": "Current Sensor Emulator Card",
+   "kind": "hil-connect"
+  },
+  {
+   "id": "power-supply",
+   "name": "Power Supply",
+   "kind": "third-party"
+  },
+  {
+   "id": "deepsea-8610-mkii-genset-controller",
+   "name": "DeepSea 8610 MKII Genset Controller",
+   "kind": "third-party"
+  },
+  {
+   "id": "digital-input-card",
+   "name": "Digital Input Card",
+   "kind": "hil-connect",
+   "card_id": "digital-input",
+   "model": "digital-input"
+  },
+  {
+   "id": "digital-output-card",
+   "name": "Digital Output Card",
+   "kind": "hil-connect",
+   "card_id": "digital-output",
+   "model": "digital-output"
+  },
+  {
+   "id": "dual-resolver-card",
+   "name": "Dual Resolver Card",
+   "kind": "hil-connect",
+   "card_id": "dual-resolver",
+   "model": "dual-resolver"
+  },
+  {
+   "id": "epc-power-pd-cab-hil-compatible-device",
+   "name": "EPC Power PD/CAB HIL Compatible Device",
+   "kind": "hil-compatible",
+   "model": "epc-power-pd-cab-hil-compatible-device"
+  },
+  {
+   "id": "fiber-optic-input-card",
+   "name": "Fiber Optic Input Card",
+   "kind": "hil-connect",
+   "card_id": "fiber-optic-input",
+   "model": "fiber-optic-input"
+  },
+  {
+   "id": "fiber-optic-output-card",
+   "name": "Fiber Optic Output Card",
+   "kind": "hil-connect",
+   "card_id": "fiber-optic-output",
+   "model": "fiber-optic-output"
+  },
+  {
+   "id": "high-voltage-output-card",
+   "name": "High Voltage Output Card",
+   "kind": "hil-connect",
+   "card_id": "high-voltage",
+   "model": "high-voltage"
+  },
+  {
+   "id": "hil-breakout-board",
+   "name": "HIL Breakout Board",
+   "kind": "accessory",
+   "model": "hil-breakout-board"
+  },
+  {
+   "id": "hil-connect-universal-configuration-with-8-modules",
+   "name": "HIL Connect | Universal Configuration with 8 modules",
+   "kind": "hil-connect"
+  },
+  {
+   "id": "hil-connect-custom",
+   "name": "HIL Connect Custom",
+   "kind": "hil-connect"
+  },
+  {
+   "id": "hil-connect-chassis",
+   "name": "HIL Connect Chassis",
+   "kind": "hil-connect",
+   "model": "HILConnect_chassis"
+  },
+  {
+   "id": "hil-ds-interface-type-a",
+   "name": "HIL dS Interface Type-A",
+   "kind": "accessory",
+   "model": "hil-ds-interface-type-a"
+  },
+  {
+   "id": "hil-ds-interface-type-b",
+   "name": "HIL dS Interface Type-B",
+   "kind": "accessory",
+   "model": "hil-ds-interface-type-b"
+  },
+  {
+   "id": "hil-ds-interface-type-c",
+   "name": "HIL dS Interface Type-C",
+   "kind": "accessory",
+   "model": "hil-ds-interface-type-c"
+  },
+  {
+   "id": "hil-infineon-triboard-interface",
+   "name": "HIL Infineon TriBoard Interface",
+   "kind": "accessory",
+   "model": "hil-infineon-triboard-interface"
+  },
+  {
+   "id": "hil-io-cable-set",
+   "name": "HIL IO Cable set",
+   "kind": "accessory"
+  },
+  {
+   "id": "hil-io-cable-set-0-3m",
+   "name": "HIL IO Cable set 0.3m",
+   "kind": "accessory"
+  },
+  {
+   "id": "hil-io-cable-set-0-5m",
+   "name": "HIL IO Cable set 0.5m",
+   "kind": "accessory"
+  },
+  {
+   "id": "hil-io-cable-set-1m",
+   "name": "HIL IO Cable set 1m",
+   "kind": "accessory"
+  },
+  {
+   "id": "hil-io-cable-set-without-housing-0-3m",
+   "name": "HIL IO Cable set without housing 0.3m",
+   "kind": "accessory"
+  },
+  {
+   "id": "hil-io-cable-set-without-housing-0-5m",
+   "name": "HIL IO Cable set without housing 0.5m",
+   "kind": "accessory"
+  },
+  {
+   "id": "hil-io-cable-set-without-housing-1m",
+   "name": "HIL IO Cable set without housing 1m",
+   "kind": "accessory"
+  },
+  {
+   "id": "hil-ti-dsp-180-interface",
+   "name": "HIL TI DSP-180 Interface",
+   "kind": "accessory",
+   "model": "hil-ti-dsp-180-interface"
+  },
+  {
+   "id": "f28379d-launchpad",
+   "name": "F28379D LaunchPad",
+   "kind": "third-party",
+   "model": "f28379d-launchpad"
+  },
+  {
+   "id": "hil-ti-launchpad-interface",
+   "name": "HIL TI Launchpad Interface",
+   "kind": "accessory",
+   "model": "hil-ti-launchpad-interface"
+  },
+  {
+   "id": "hil-ti-ugrid-launchpad-interface",
+   "name": "HIL TI uGrid Launchpad Interface",
+   "kind": "accessory",
+   "model": "hil-ti-ugrid-launchpad-interface"
+  },
+  {
+   "id": "hil101",
+   "name": "HIL101",
+   "kind": "hil-device",
+   "model": "HIL101"
+  },
+  {
+   "id": "hil4-4th-generation-paralleling-cable-sfp-1m",
+   "name": "HIL4 4th generation paralleling cable (SFP) 1m",
+   "kind": "accessory"
+  },
+  {
+   "id": "hil4-4th-generation-paralleling-cable-sfp-2m",
+   "name": "HIL4 4th generation paralleling cable (SFP) 2m",
+   "kind": "accessory"
+  },
+  {
+   "id": "hil4-calibration-card",
+   "name": "HIL4 Calibration Card",
+   "kind": "accessory"
+  },
+  {
+   "id": "hil404",
+   "name": "HIL404",
+   "kind": "hil-device",
+   "model": "HIL404"
+  },
+  {
+   "id": "hil6-4th-generation-paralleling-cable-qsfp-1m",
+   "name": "HIL6 4th generation paralleling cable (QSFP) 1m",
+   "kind": "accessory"
+  },
+  {
+   "id": "hil6-4th-generation-paralleling-cable-qsfp-2m",
+   "name": "HIL6 4th generation paralleling cable (QSFP) 2m",
+   "kind": "accessory"
+  },
+  {
+   "id": "hil6-calibration-card",
+   "name": "HIL6 Calibration Card",
+   "kind": "accessory"
+  },
+  {
+   "id": "hil606",
+   "name": "HIL606",
+   "kind": "hil-device",
+   "model": "HIL606"
+  },
+  {
+   "id": "mydrive-hil-ic7-frequency-converter",
+   "name": "MyDrive HIL IC7 Frequency Converter",
+   "kind": "hil-compatible"
+  },
+  {
+   "id": "mydrive-hil-ic7-system-module-hil-connect",
+   "name": "MyDrive HIL IC7 System Module HIL Connect",
+   "kind": "hil-compatible"
+  },
+  {
+   "id": "mydrive-hil-ic7-system-module-controller-enclosure",
+   "name": "MyDrive HIL IC7 System Module Controller Enclosure",
+   "kind": "hil-compatible"
+  },
+  {
+   "id": "hv-can-isolation-resistance-card",
+   "name": "HV CAN Isolation Resistance Card",
+   "kind": "hil-connect",
+   "card_id": "hv-can-isolation-resistance-emulator",
+   "model": "hv-can-isolation-resistance-emulator"
+  },
+  {
+   "id": "main-power-control-unit-mpcu",
+   "name": "Main Power Control Unit (MPCU)",
+   "kind": "accessory"
+  },
+  {
+   "id": "power-electronics-gen3-hil-compatible-device",
+   "name": "Power Electronics Gen3 HIL Compatible Device",
+   "kind": "hil-compatible"
+  },
+  {
+   "id": "programmable-power-supply-3-channel",
+   "name": "Programmable Power Supply 3 channel",
+   "kind": "third-party"
+  },
+  {
+   "id": "psu-card-0-5a",
+   "name": "PSU Card 0.5A",
+   "kind": "hil-connect"
+  },
+  {
+   "id": "psu-card-2-5a",
+   "name": "PSU Card 2.5A",
+   "kind": "hil-connect"
+  },
+  {
+   "id": "psu-card-5a",
+   "name": "PSU Card 5A",
+   "kind": "hil-connect"
+  },
+  {
+   "id": "rack-mount-industrial-computer-with-setup",
+   "name": "Rack Mount Industrial Computer (with Setup)",
+   "kind": "third-party"
+  },
+  {
+   "id": "rack-mount-router",
+   "name": "Rack Mount Router",
+   "kind": "third-party"
+  },
+  {
+   "id": "rack-mounted-pc-windows",
+   "name": "Rack Mounted PC (Windows)",
+   "kind": "third-party"
+  },
+  {
+   "id": "remote-io",
+   "name": "Remote IO",
+   "kind": "accessory"
+  },
+  {
+   "id": "sel751-feeder-protection-relay",
+   "name": "SEL751 Feeder Protection Relay",
+   "kind": "third-party"
+  },
+  {
+   "id": "sel735-power-quality-meter",
+   "name": "SEL735 Power Quality Meter",
+   "kind": "third-party"
+  },
+  {
+   "id": "sel851-feeder-protection-relay",
+   "name": "SEL851 Feeder Protection Relay",
+   "kind": "third-party"
+  },
+  {
+   "id": "server-rack-custom",
+   "name": "Server Rack | Custom",
+   "kind": "third-party"
+  },
+  {
+   "id": "server-rack-rsv6-27u-60th",
+   "name": "Server Rack | RSV6/27U-60TH",
+   "kind": "third-party"
+  },
+  {
+   "id": "server-rack-rsv6-27u-80th",
+   "name": "Server Rack | RSV6/27U-80TH",
+   "kind": "third-party"
+  },
+  {
+   "id": "server-rack-rsv6-37u-60th",
+   "name": "Server Rack | RSV6/37U-60TH",
+   "kind": "third-party"
+  },
+  {
+   "id": "server-rack-rsv6-42u-60th",
+   "name": "Server Rack | RSV6/42U-60TH",
+   "kind": "third-party"
+  },
+  {
+   "id": "server-rack-rsv6-42u-80th",
+   "name": "Server Rack | RSV6/42U-80TH",
+   "kind": "third-party"
+  },
+  {
+   "id": "server-rack-rsv8-33u-80th",
+   "name": "Server Rack | RSV8/33U-80TH",
+   "kind": "third-party"
+  },
+  {
+   "id": "server-rack-rsv8-37u-80th",
+   "name": "Server Rack | RSV8/37U-80TH",
+   "kind": "third-party"
+  },
+  {
+   "id": "shunt-emulator-card",
+   "name": "Shunt Emulator Card",
+   "kind": "hil-connect",
+   "card_id": "shunt-emulator",
+   "model": "shunt-emulator"
+  },
+  {
+   "id": "smart-cell-emulator-card",
+   "name": "Smart Cell Emulator Card",
+   "kind": "hil-connect",
+   "card_id": "smart-cell-emulator",
+   "model": "smart-cell-emulator"
+  },
+  {
+   "id": "smart-power-distribution-unit",
+   "name": "Smart Power Distribution Unit",
+   "kind": "third-party"
+  },
+  {
+   "id": "valquest-z-cap-controller",
+   "name": "Valquest Z-cap Controller",
+   "kind": "third-party"
+  },
+  {
+   "id": "woodward-easygen-3500xt-genset-controller",
+   "name": "Woodward easYgen 3500XT Genset Controller",
+   "kind": "third-party"
+  },
+  {
+   "id": "hil-infineon-aurix-interface",
+   "name": "HIL Infineon Aurix Interface",
+   "kind": "accessory"
+  },
+  {
+   "id": "stm-nucleo-64",
+   "name": "STM Nucleo - 64",
+   "kind": "accessory"
+  },
+  {
+   "id": "din41612-gender-changer-set",
+   "name": "DIN41612 Gender Changer Set",
+   "kind": "accessory"
+  },
+  {
+   "id": "hil-ti-launchpad-interface-academic-bundle",
+   "name": "HIL TI Launchpad Interface (Academic Bundle)",
+   "kind": "accessory"
+  },
+  {
+   "id": "stm-nucleo-64-interface-academic-bundle",
+   "name": "STM Nucleo - 64 Interface (Academic Bundle)",
+   "kind": "accessory"
+  },
+  {
+   "id": "additional-ucu-memory-card-for-ogc-application-support",
+   "name": "Additional UCU memory card for OGC application support",
+   "kind": "third-party"
+  },
+  {
+   "id": "additional-ucu-memory-card-for-rru-application-support",
+   "name": "Additional UCU memory card for RRU application support",
+   "kind": "third-party"
+  },
+  {
+   "id": "epc-m-hil-compatible-system",
+   "name": "EPC M HIL Compatible - System",
+   "kind": "hil-compatible"
+  },
+  {
+   "id": "epc-m-hil-compatible-500kva-module",
+   "name": "EPC M HIL Compatible - 500kVA Module",
+   "kind": "hil-compatible"
+  },
+  {
+   "id": "3rd-party-products-and-services",
+   "name": "3rd Party Products and Services",
+   "kind": "third-party"
+  },
+  {
+   "id": "hv-source",
+   "name": "HV Source",
+   "kind": "accessory"
+  },
+  {
+   "id": "hil506-plus",
+   "name": "HIL506+",
+   "kind": "hil-device",
+   "model": "HIL506plus"
+  }
+ ]
+}

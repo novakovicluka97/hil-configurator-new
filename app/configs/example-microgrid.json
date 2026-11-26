@@ -1,0 +1,104 @@
+{
+  "format": "hil-visualizer/configuration",
+  "version": 2,
+  "scene": "rack",
+  "rack": "rack-42u",
+  "cables": {
+    "ioVariant": "with_housing",
+    "rings": [],
+    "routing": "tidy"
+  },
+  "testbedName": "Typhoon HIL Microgrid Testbed",
+  "items": [
+    {
+      "id": "u",
+      "product": "hil-connect-chassis",
+      "unit": 37,
+      "configuration": "universal"
+    },
+    {
+      "id": "a",
+      "product": "hil606",
+      "unit": 34
+    },
+    {
+      "id": "sel",
+      "product": "hil-connect-chassis",
+      "unit": 27,
+      "configuration": "universal",
+      "system": "schweitzer-engineering-laboratories-sel751-hilcompatible",
+      "label": "SEL751 HILCompatible",
+      "frontText": "Schweitzer Engineering HIL Compatible"
+    },
+    {
+      "id": "epc",
+      "product": "epc-power-pd-cab-hil-compatible-device",
+      "unit": 20
+    },
+    {
+      "id": "b",
+      "product": "hil606",
+      "unit": 17
+    },
+    {
+      "id": "dse",
+      "product": "hil-connect-chassis",
+      "unit": 10,
+      "configuration": "universal",
+      "system": "deep-sea-electronics-dse-8610-mkii-hilcompatible",
+      "label": "DSE 8610 MKII HILCompatible",
+      "frontText": "Deep Sea Electronics HIL Compatible"
+    },
+    {
+      "id": "pc",
+      "product": "rack-mount-industrial-computer-with-setup",
+      "unit": 7
+    },
+    {
+      "id": "sw",
+      "product": "16-port-rack-mount-switch",
+      "unit": 6
+    },
+    {
+      "id": "pdu",
+      "product": "smart-power-distribution-unit",
+      "unit": 5
+    }
+  ],
+  "connections": [
+    {
+      "from": "u",
+      "to": "a",
+      "rows": [
+        1
+      ]
+    },
+    {
+      "from": "sel",
+      "to": "a",
+      "rows": [
+        2
+      ]
+    },
+    {
+      "from": "epc",
+      "to": "b",
+      "rows": [
+        1
+      ]
+    },
+    {
+      "from": "dse",
+      "to": "b",
+      "rows": [
+        2
+      ]
+    }
+  ],
+  "parallel": [
+    [
+      "a",
+      "b"
+    ]
+  ]
+}

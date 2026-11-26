@@ -1,0 +1,31 @@
+{
+  "format": "hil-visualizer/configuration",
+  "version": 2,
+  "scene": "rack",
+  "rack": "rack-42u",
+  "testbedName": "Typhoon HIL Microgrid Testbed",
+  "items": [
+    { "id": "i4", "product": "hil-connect-chassis", "unit": 36, "configuration": "universal" },
+    { "id": "i1", "product": "hil606", "unit": 33 },
+    { "id": "i8", "product": "epc-power-pd-cab-hil-compatible-device", "unit": 26 },
+    { "id": "i6", "product": "abb-drivelab-acs880-drawer", "unit": 19 },
+    { "id": "i7", "product": "abb-drivelab-acs880-hil-compatible-device", "unit": 15 },
+    { "id": "i2", "product": "hil606", "unit": 12 },
+    { "id": "i5", "product": "hil-connect-chassis", "unit": 5, "configuration": "bms" },
+    { "id": "i3", "product": "hil506-plus", "unit": 3 },
+    { "id": "i9", "product": "rack-shelf-1u", "unit": 1, "carries": "hil404" }
+  ],
+  "connections": [
+    { "from": "i4", "to": "i1", "rows": [1] },
+    { "from": "i8", "to": "i1", "rows": [2] },
+    { "from": "i5", "to": "i2", "rows": [1] },
+    { "from": "i7", "to": "i2", "rows": [2] }
+  ],
+  "parallel": [
+    [
+      "i1",
+      "i2",
+      "i3"
+    ]
+  ]
+}

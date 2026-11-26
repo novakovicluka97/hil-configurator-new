@@ -1,0 +1,120 @@
+{
+ "id": "infineon-aurix-triboard",
+ "name": "AURIX TC3xx TriBoard",
+ "manufacturer": "Infineon Technologies",
+ "kind": "controller",
+ "origin": {
+  "units": "mm in this file; metres in the GLB",
+  "point": "middle of the four underside connectors, on their mating (bottom) face",
+  "z": "up; component side up",
+  "x": "long axis; Ethernet end at -x",
+  "glb_axes": "glTF is Y-up: glb.x = x/1000, glb.y = z/1000, glb.z = -y/1000"
+ },
+ "dimensions_mm": {
+  "pcb": [
+   160.0,
+   102.0,
+   1.6
+  ],
+  "pcb_centre_offset_x": -8.5,
+  "connector_field": "4 connectors 52.7 mm long at x = +-32.5, y = +-42.7",
+  "mounting_holes": "x = -62.0 / +62.5, y = +-42.7 (on the interface standoffs)"
+ },
+ "seats_on": [
+  "hil-infineon-triboard-interface"
+ ],
+ "mating": {
+  "type": "4 underside connectors onto the interface's FTSH plugs (estimated)",
+  "face_normal": [
+   0,
+   0,
+   -1
+  ]
+ },
+ "markings": [
+  {
+   "name": "top",
+   "face": "top",
+   "picture": "infineon-aurix-triboard_top.png",
+   "plane": {
+    "z": 6.65
+   },
+   "rect_mm": {
+    "x": [
+     -88.5,
+     71.5
+    ],
+    "y": [
+     -51.0,
+     51.0
+    ]
+   },
+   "px_per_mm": 4.0,
+   "note": "image top edge = +Y side of the rect"
+  }
+ ],
+ "note": "Generic shape; no Infineon logo or artwork. Names are plain text. Size estimated from photos.",
+ "sources": [
+  "Infineon_AURIX_TC3xx_controller/tc397xatrb.jpg",
+  "HIL_Infineon_Interface_Cards/2_3-HERO-Infineon-TriCore-TC499-2.png",
+  "connector and hole positions from the interface board drawing"
+ ],
+ "model_file": "infineon-aurix-triboard.glb",
+ "cad_file": "infineon-aurix-triboard.FCStd",
+ "bbox_mm": {
+  "xmin": -88.5,
+  "xmax": 71.5,
+  "ymin": -51.0,
+  "ymax": 51.0,
+  "zmin": 0.0,
+  "zmax": 20.1
+ },
+ "node_groups": {
+  "all": [
+   "Board",
+   "Connectors",
+   "Components"
+  ],
+  "glb_root": "infineon_aurix_triboard",
+  "not_exported": [
+   "Markings (top picture; see markings)",
+   "Params"
+  ]
+ },
+ "colours": {
+  "palette_srgb_hex": {
+   "ifxblue": "#1F4E9A",
+   "black": "#121214",
+   "nickel": "#CCCCC7",
+   "silver": "#B8BABD",
+   "grey": "#6E7075"
+  },
+  "objects_by_colour": {
+   "ifxblue": [
+    "PCB"
+   ],
+   "black": [
+    "Socket_LB",
+    "Socket_LF",
+    "Socket_RB",
+    "Socket_RF",
+    "TopConn_LB",
+    "TopConn_LF",
+    "TopConn_RB",
+    "TopConn_RF",
+    "MCU",
+    "DC_Jack"
+   ],
+   "nickel": [
+    "RJ45"
+   ],
+   "silver": [
+    "USB_C"
+   ],
+   "grey": [
+    "Buttons"
+   ]
+  },
+  "note": "One colour per object. GLB material colours are linear."
+ }
+}

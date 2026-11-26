@@ -1,0 +1,57 @@
+{
+  "description": "Named HIL Connect configurations: one card id (cards/cards.json) per slot of HILConnect_chassis.json. The visualizer assembles them; no assembled model is saved.",
+  "source": "Common HIL Connect configurations.html (Typhoon HIL Hardware Manual 2026.4)",
+  "front_text_node": "Label_Front_Model",
+  "front_text_note": "Replace the chassis node Label_Front_Model with front_text, left-aligned at x = -175 mm, baseline z = 244.5 mm, on the front face (y = -0.05), colour #4A4A4E. Only the Universal text is confirmed (product render); the others follow the same pattern and are assumed.",
+  "default_front_text": "Modular HIL Connect",
+  "configurations": [
+    {
+      "id": "universal",
+      "name": "Universal",
+      "front_text": "Universal HIL Connect",
+      "front_text_source": "brief / product render",
+      "slots": {
+        "A": "high-voltage",
+        "B": "high-voltage",
+        "C": "current-output",
+        "D": "current-output",
+        "E": "analog-input",
+        "F": "analog-output",
+        "G": "digital-input",
+        "H": "digital-output"
+      }
+    },
+    {
+      "id": "e-drive",
+      "name": "e-Drive",
+      "front_text": "e-Drive HIL Connect",
+      "front_text_source": "assumed",
+      "slots": {
+        "A": "automotive-communication-extender",
+        "B": "digital-output",
+        "C": "digital-input",
+        "D": "can-relay-output",
+        "E": "blank-panel",
+        "F": "can-resistor-emulator",
+        "G": "analog-output",
+        "H": "analog-input"
+      }
+    },
+    {
+      "id": "bms",
+      "name": "BMS",
+      "front_text": "BMS HIL Connect",
+      "front_text_source": "assumed",
+      "slots": {
+        "A": "smart-cell-emulator",
+        "B": "smart-cell-emulator",
+        "C": "smart-cell-emulator",
+        "D": "smart-cell-emulator",
+        "E": "smart-cell-emulator",
+        "F": "smart-cell-emulator",
+        "G": "shunt-emulator",
+        "H": "can-resistor-emulator"
+      }
+    }
+  ]
+}

@@ -1,0 +1,696 @@
+{
+ "id": "hil-ds-interface-type-b",
+ "name": "HIL dS Interface Type-B",
+ "manufacturer": "Typhoon HIL",
+ "kind": "hil-interface-board",
+ "sku": "20966",
+ "mounting": "desk",
+ "origin": {
+  "units": "mm in this file; metres in the GLB",
+  "point": "middle of the board, at the bottom of its standoffs (rests on the desk at z = 0)",
+  "x": "left to right as seen from the user",
+  "y": "+y toward the HIL (cable connectors to the HIL), -y toward the user",
+  "z": "up",
+  "glb_axes": "glTF is Y-up: glb.x = x/1000, glb.y = z/1000, glb.z = -y/1000"
+ },
+ "dimensions_mm": {
+  "board_width": 260.0,
+  "board_depth": 125.0,
+  "pcb_thickness": 1.6,
+  "standoff_height": 15.0
+ },
+ "connects_to_hil": {
+  "by": "two 96-pin flat cables (HIL Interface Cable set)",
+  "rule": "draw a cable from port HIL_Analog to the anchor's connectors[0] and from HIL_Digital to connectors[1] (hil_front_row_anchors.json)"
+ },
+ "node_groups_note": "Standoffs: the 15 mm standoffs of the scope of delivery (other lengths 5..45 mm are supplied)",
+ "ports": [
+  {
+   "name": "HIL_Analog",
+   "label": "HIL Analog I/O",
+   "type": "96-pin flat-cable header",
+   "position_mm": [
+    -79.8,
+    55.5,
+    25.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "HIL_Digital",
+   "label": "HIL Digital I/O",
+   "type": "96-pin flat-cable header",
+   "position_mm": [
+    50.2,
+    55.5,
+    25.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC1",
+   "label": "BNC 1",
+   "type": "BNC",
+   "position_mm": [
+    -114.7,
+    35.4,
+    34.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC2",
+   "label": "BNC 2",
+   "type": "BNC",
+   "position_mm": [
+    -96.8,
+    35.4,
+    34.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC3",
+   "label": "BNC 3",
+   "type": "BNC",
+   "position_mm": [
+    -78.9,
+    35.4,
+    34.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC4",
+   "label": "BNC 4",
+   "type": "BNC",
+   "position_mm": [
+    -61.0,
+    35.4,
+    34.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC5",
+   "label": "BNC 5",
+   "type": "BNC",
+   "position_mm": [
+    -43.1,
+    35.4,
+    34.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC6",
+   "label": "BNC 6",
+   "type": "BNC",
+   "position_mm": [
+    -25.2,
+    35.4,
+    34.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC7",
+   "label": "BNC 7",
+   "type": "BNC",
+   "position_mm": [
+    -7.3,
+    35.4,
+    34.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC8",
+   "label": "BNC 8",
+   "type": "BNC",
+   "position_mm": [
+    10.6,
+    35.4,
+    34.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC9",
+   "label": "BNC 9",
+   "type": "BNC",
+   "position_mm": [
+    -114.7,
+    12.6,
+    34.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC10",
+   "label": "BNC 10",
+   "type": "BNC",
+   "position_mm": [
+    -96.8,
+    12.6,
+    34.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC11",
+   "label": "BNC 11",
+   "type": "BNC",
+   "position_mm": [
+    -78.9,
+    12.6,
+    34.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC12",
+   "label": "BNC 12",
+   "type": "BNC",
+   "position_mm": [
+    -61.0,
+    12.6,
+    34.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC13",
+   "label": "BNC 13",
+   "type": "BNC",
+   "position_mm": [
+    -43.1,
+    12.6,
+    34.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC14",
+   "label": "BNC 14",
+   "type": "BNC",
+   "position_mm": [
+    -25.2,
+    12.6,
+    34.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC15",
+   "label": "BNC 15",
+   "type": "BNC",
+   "position_mm": [
+    -7.3,
+    12.6,
+    34.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC16",
+   "label": "BNC 16",
+   "type": "BNC",
+   "position_mm": [
+    10.6,
+    12.6,
+    34.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC17",
+   "label": "BNC 17",
+   "type": "BNC",
+   "position_mm": [
+    -114.7,
+    -10.5,
+    34.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC18",
+   "label": "BNC 18",
+   "type": "BNC",
+   "position_mm": [
+    -96.8,
+    -10.5,
+    34.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC19",
+   "label": "BNC 19",
+   "type": "BNC",
+   "position_mm": [
+    -78.9,
+    -10.5,
+    34.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC20",
+   "label": "BNC 20",
+   "type": "BNC",
+   "position_mm": [
+    -61.0,
+    -10.5,
+    34.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC21",
+   "label": "BNC 21",
+   "type": "BNC",
+   "position_mm": [
+    -43.1,
+    -10.5,
+    34.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC22",
+   "label": "BNC 22",
+   "type": "BNC",
+   "position_mm": [
+    -25.2,
+    -10.5,
+    34.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC23",
+   "label": "BNC 23",
+   "type": "BNC",
+   "position_mm": [
+    -7.3,
+    -10.5,
+    34.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC24",
+   "label": "BNC 24",
+   "type": "BNC",
+   "position_mm": [
+    10.6,
+    -10.5,
+    34.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC25",
+   "label": "BNC 25",
+   "type": "BNC",
+   "position_mm": [
+    -114.7,
+    -33.4,
+    34.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC26",
+   "label": "BNC 26",
+   "type": "BNC",
+   "position_mm": [
+    -96.8,
+    -33.4,
+    34.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC27",
+   "label": "BNC 27",
+   "type": "BNC",
+   "position_mm": [
+    -78.9,
+    -33.4,
+    34.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC28",
+   "label": "BNC 28",
+   "type": "BNC",
+   "position_mm": [
+    -61.0,
+    -33.4,
+    34.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC29",
+   "label": "BNC 29",
+   "type": "BNC",
+   "position_mm": [
+    -43.1,
+    -33.4,
+    34.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC30",
+   "label": "BNC 30",
+   "type": "BNC",
+   "position_mm": [
+    -25.2,
+    -33.4,
+    34.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC31",
+   "label": "BNC 31",
+   "type": "BNC",
+   "position_mm": [
+    -7.3,
+    -33.4,
+    34.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "BNC32",
+   "label": "BNC 32",
+   "type": "BNC",
+   "position_mm": [
+    10.6,
+    -33.4,
+    34.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "SubD_CP31",
+   "label": "DS1103 CP31",
+   "type": "Sub-D 37",
+   "position_mm": [
+    84.6,
+    -7.8,
+    28.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "SubD_CP30",
+   "label": "DS1103 CP30",
+   "type": "Sub-D 50 (3 rows)",
+   "position_mm": [
+    84.6,
+    -28.9,
+    28.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "SubD_MLB_DIO_A",
+   "label": "MicroLabBox Digital I/O A",
+   "type": "Sub-D 50 (3 rows)",
+   "position_mm": [
+    84.6,
+    -52.0,
+    28.6
+   ],
+   "facing": [
+    0,
+    0,
+    1
+   ]
+  }
+ ],
+ "markings": [
+  {
+   "name": "top",
+   "face": "top",
+   "picture": "hil-ds-interface-type-b_top.png",
+   "plane": {
+    "z": 16.65
+   },
+   "rect_mm": {
+    "x": [
+     -130.0,
+     130.0
+    ],
+    "y": [
+     -62.5,
+     62.5
+    ]
+   },
+   "px_per_mm": 4.0,
+   "note": "image top edge = +Y side of the rect"
+  }
+ ],
+ "cables": "32 BNC cables and Sub-D cables to the MicroLabBox top-panel BNC variant, or DS1103 with CP1103",
+ "notes": [
+  "BNC pitch 17.9 mm measured (the drawing labels 18 mm); rows 23 mm apart."
+ ],
+ "sources": [
+  "HIL dS Type B Interface/Mechanical.html (hil_dS_Interface_Type-B_07.png)"
+ ],
+ "model_file": "hil-ds-interface-type-b.glb",
+ "cad_file": "hil-ds-interface-type-b.FCStd",
+ "bbox_mm": {
+  "xmin": -130.0,
+  "xmax": 130.0,
+  "ymin": -62.5,
+  "ymax": 62.5,
+  "zmin": 0.0,
+  "zmax": 34.6
+ },
+ "node_groups": {
+  "all": [
+   "Board",
+   "Ports",
+   "Standoffs"
+  ],
+  "glb_root": "hil_ds_interface_type_b",
+  "not_exported": [
+   "Markings (top picture; see markings)",
+   "Params"
+  ]
+ },
+ "colours": {
+  "palette_srgb_hex": {
+   "pcb_red": "#C8191E",
+   "black": "#121214",
+   "nickel": "#CCCCC7"
+  },
+  "objects_by_colour": {
+   "pcb_red": [
+    "PCB"
+   ],
+   "black": [
+    "HIL_Analog",
+    "HIL_Digital",
+    "SubD_CP31_Body",
+    "SubD_CP30_Body",
+    "SubD_MLB_DIO_A_Body"
+   ],
+   "nickel": [
+    "BNC1",
+    "BNC2",
+    "BNC3",
+    "BNC4",
+    "BNC5",
+    "BNC6",
+    "BNC7",
+    "BNC8",
+    "BNC9",
+    "BNC10",
+    "BNC11",
+    "BNC12",
+    "BNC13",
+    "BNC14",
+    "BNC15",
+    "BNC16",
+    "BNC17",
+    "BNC18",
+    "BNC19",
+    "BNC20",
+    "BNC21",
+    "BNC22",
+    "BNC23",
+    "BNC24",
+    "BNC25",
+    "BNC26",
+    "BNC27",
+    "BNC28",
+    "BNC29",
+    "BNC30",
+    "BNC31",
+    "BNC32",
+    "SubD_CP31",
+    "SubD_CP30",
+    "SubD_MLB_DIO_A",
+    "Standoff1",
+    "Standoff2",
+    "Standoff3",
+    "Standoff4"
+   ]
+  },
+  "note": "One colour per object. GLB material colours are linear."
+ }
+}

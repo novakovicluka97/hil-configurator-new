@@ -1,0 +1,39 @@
+{
+ "id": "analog-output",
+ "name": "Analog Output card",
+ "family": "A",
+ "part_numbers": [
+  "26301",
+  "24569",
+  "23268"
+ ],
+ "plate_print": "TH 26301",
+ "io_type": "Analog output",
+ "channels": "32",
+ "connectors": [
+  {
+   "ref": "X1",
+   "type": "16-pin pluggable header, 2 x 8 (Weidmueller 1289320000, mating 1277530000)"
+  },
+  {
+   "ref": "X2",
+   "type": "16-pin pluggable header, 2 x 8 (Weidmueller 1289320000, mating 1277530000)"
+  },
+  {
+   "ref": "X3",
+   "type": "16-pin pluggable header, 2 x 8 (Weidmueller 1289320000, mating 1277530000)"
+  },
+  {
+   "ref": "X4",
+   "type": "16-pin pluggable header, 2 x 8 (Weidmueller 1289320000, mating 1277530000)"
+  }
+ ],
+ "plate_source": "photo",
+ "note": "hil_connect_01.png (slot F).",
+ "model_file": "analog-output.glb",
+ "cad_file": "analog-output.FCStd",
+ "glb_root_node": "analog_output",
+ "glb_kB": 95.0,
+ "triangles": 1459,
+ "origin_note": "Centre of the outer face of the front plate, bottom edge; plate faces +y."
+}

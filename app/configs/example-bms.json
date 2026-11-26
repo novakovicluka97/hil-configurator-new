@@ -1,0 +1,68 @@
+{
+  "format": "hil-visualizer/configuration",
+  "version": 2,
+  "scene": "rack",
+  "rack": "rack-42u",
+  "cables": {
+    "ioVariant": "with_housing",
+    "rings": [],
+    "routing": "tidy"
+  },
+  "testbedName": "Typhoon HIL BMS Testbed",
+  "items": [
+    {
+      "id": "b1",
+      "product": "hil-connect-chassis",
+      "unit": 37,
+      "configuration": "bms"
+    },
+    {
+      "id": "h",
+      "product": "hil606",
+      "unit": 34
+    },
+    {
+      "id": "b2",
+      "product": "hil-connect-chassis",
+      "unit": 27,
+      "configuration": "bms"
+    },
+    {
+      "id": "psu",
+      "product": "programmable-power-supply-3-channel",
+      "unit": 25
+    },
+    {
+      "id": "pc",
+      "product": "rack-mount-industrial-computer-with-setup",
+      "unit": 23
+    },
+    {
+      "id": "sw",
+      "product": "16-port-rack-mount-switch",
+      "unit": 22
+    },
+    {
+      "id": "pdu",
+      "product": "smart-power-distribution-unit",
+      "unit": 21
+    }
+  ],
+  "connections": [
+    {
+      "from": "b1",
+      "to": "h",
+      "rows": [
+        1
+      ]
+    },
+    {
+      "from": "b2",
+      "to": "h",
+      "rows": [
+        2
+      ]
+    }
+  ],
+  "parallel": []
+}

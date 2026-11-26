@@ -1,0 +1,19 @@
+{
+ "note": "Desk mode: interface boards that pass the HIL front row through (another board can plug into their front). Kept in this project until the FreeCAD description files carry it (see STATUS.md). Units and frames as in the board's description file.",
+ "boards": {
+  "hil-breakout-board": {
+   "pass_through": true,
+   "one_per_row": true,
+   "host_anchor": {
+    "name": "front_J3_J4",
+    "position_mm": [0.0, -147.4, 0.0],
+    "rotation": { "axis": [0, 0, 1], "angle_deg": 0 },
+    "approach_dir": [0, 1, 0],
+    "travel_mm": 80.0,
+    "engagement_mm": 0.0,
+    "connectors": ["J3", "J4"],
+    "source": "midpoint of ports J3 (-64.5, -147.4, 0) and J4 (64.5, -147.4, 0) in ../freecad/Interfaces/hil-breakout-board/hil-breakout-board.json; approach as a HIL front row (hil_front_row_anchors.json); engagement 0 because J3/J4 are modelled as real connectors"
+   }
+  }
+ }
+}

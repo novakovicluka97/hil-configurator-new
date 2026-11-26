@@ -1,0 +1,91 @@
+{
+ "note": "HIL channels each HIL Connect card takes from the backplane (AO, AI, DO, DI). Written 2026-11-18 from the card pages saved under ..\\freecad\\HILConnect\\. The limits themselves stay in rules.json (hil_connect.backplane_channel_limits); tools/pack_models.py joins both into app/packed/hilconnect-channels.json.",
+ "counting_rule": "Per channel type: fixed cards are wired to their own channels and add up. Selectable cards choose their driving channels with switches; among themselves they need separate channels, but they may share channels with the fixed cards. Used = max(sum of fixed, sum of selectable). Cards with no entry, or an empty one, use no HIL channels (CAN- or Ethernet-controlled cards, PSU cards, blank panel) and don't count.",
+ "rule_decided": "Groups rule chosen by the user on 2026-11-18, because simply adding the channels would put the official Universal configuration at 64 of 32 AO.",
+ "cards": {
+  "analog-input": {
+   "AI": 16,
+   "source": "page: 16 analog inputs linked to 16 HIL AI channels"
+  },
+  "analog-output": {
+   "AO": 32,
+   "source": "page: 32 analog outputs linked to 32 HIL AO channels"
+  },
+  "24v-analog-output": {
+   "AO": 32,
+   "source": "assumed: same as the Analog Output card; the page doesn't say"
+  },
+  "bms-analog-output": {
+   "AO": 16,
+   "source": "page: 16 analog outputs controlled by 16 HIL AO channels (the 2 PSU rails use none)"
+  },
+  "bms-digital": {
+   "DI": 16,
+   "DO": 16,
+   "source": "page: 16 inputs on 16 HIL DI channels, 16 relay outputs on 16 HIL DO channels"
+  },
+  "digital-input": {
+   "DI": 32,
+   "source": "page: 32 inputs linked to 32 HIL DI channels"
+  },
+  "digital-output": {
+   "DO": 32,
+   "source": "page: 32 outputs linked to 32 HIL DO channels"
+  },
+  "fiber-optic-input": {
+   "DI": 16,
+   "source": "page: 16 inputs linked to 16 HIL DI channels"
+  },
+  "fiber-optic-output": {
+   "DO": 16,
+   "source": "page: 16 outputs linked to 16 HIL DO channels"
+  },
+  "dual-resolver": {
+   "AI": 16,
+   "source": "assumed: the page says 'up to 16 analog input channels'"
+  },
+  "current-output": {
+   "AO": 8,
+   "selectable": true,
+   "source": "page: 8 outputs linked to 8 HIL AO channels; drive channel selection in groups of 8"
+  },
+  "high-voltage": {
+   "AO": 8,
+   "selectable": true,
+   "source": "page: 8 outputs linked to 8 HIL AO channels; drive channel selection in groups of 8"
+  },
+  "shunt-emulator": {
+   "AO": 2,
+   "selectable": true,
+   "source": "page: 2 outputs; DIP switches select the driving HIL AO channels"
+  },
+  "can-relay-output": {
+   "source": "CAN controlled, no HIL channels"
+  },
+  "can-resistor-emulator": {
+   "source": "CAN controlled, no HIL channels"
+  },
+  "hv-can-resistor-emulator": {
+   "source": "CAN controlled, no HIL channels"
+  },
+  "hv-can-isolation-resistance-emulator": {
+   "source": "CAN controlled, no HIL channels"
+  },
+  "smart-cell-emulator": {
+   "source": "CAN FD controlled, no HIL channels"
+  },
+  "automotive-communication-extender": {
+   "source": "Ethernet controlled, no HIL channels"
+  },
+  "blank-panel": {
+   "source": "no card"
+  }
+ },
+ "limits": {
+  "AO": 32,
+  "AI": 16,
+  "DO": 32,
+  "DI": 32
+ },
+ "limits_rule": "The channels used by the cards in one chassis may not exceed these limits. One card per slot. Empty slots get a blank panel."
+}

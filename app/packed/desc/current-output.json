@@ -1,0 +1,29 @@
+{
+ "id": "current-output",
+ "name": "Current Output card",
+ "family": "B",
+ "part_numbers": [
+  "23270"
+ ],
+ "plate_print": "TH 23270",
+ "io_type": "Current output",
+ "channels": "8",
+ "connectors": [
+  {
+   "ref": "X1",
+   "type": "8-pin pluggable header (Weidmueller 1155640000, mating 1013490000)"
+  },
+  {
+   "ref": "X2",
+   "type": "8-pin pluggable header (Weidmueller 1155640000, mating 1013490000)"
+  }
+ ],
+ "plate_source": "photo",
+ "note": "hil_connect_01.png (slots C, D).",
+ "model_file": "current-output.glb",
+ "cad_file": "current-output.FCStd",
+ "glb_root_node": "current_output",
+ "glb_kB": 80.9,
+ "triangles": 1200,
+ "origin_note": "Centre of the outer face of the front plate, bottom edge; plate faces +y."
+}

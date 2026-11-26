@@ -1,0 +1,18 @@
+{
+ "id": "blank-panel",
+ "name": "Blank Panel",
+ "family": "I",
+ "part_numbers": [],
+ "plate_print": null,
+ "io_type": "None",
+ "channels": "0",
+ "connectors": [],
+ "plate_source": "assumed",
+ "note": "Plate and ejector handles only: no board, no vents, no print.",
+ "model_file": "blank-panel.glb",
+ "cad_file": "blank-panel.FCStd",
+ "glb_root_node": "blank_panel",
+ "glb_kB": 15.4,
+ "triangles": 60,
+ "origin_note": "Centre of the outer face of the front plate, bottom edge; plate faces +y."
+}

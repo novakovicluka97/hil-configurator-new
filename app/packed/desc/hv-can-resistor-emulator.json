@@ -1,0 +1,45 @@
+{
+ "id": "hv-can-resistor-emulator",
+ "name": "HV CAN Resistor Emulator card",
+ "family": "G",
+ "part_numbers": [
+  "25241"
+ ],
+ "plate_print": "TH 25241",
+ "io_type": "Resistor emulator",
+ "channels": "6",
+ "connectors": [
+  {
+   "ref": "X1",
+   "type": "2-pin high-voltage plug"
+  },
+  {
+   "ref": "X2",
+   "type": "2-pin high-voltage plug"
+  },
+  {
+   "ref": "X3",
+   "type": "2-pin high-voltage plug"
+  },
+  {
+   "ref": "X4",
+   "type": "2-pin high-voltage plug"
+  },
+  {
+   "ref": "X5",
+   "type": "2-pin high-voltage plug"
+  },
+  {
+   "ref": "X6",
+   "type": "2-pin high-voltage plug"
+  }
+ ],
+ "plate_source": "assumed",
+ "note": "Six connectors from the page pinout; plug size and spacing assumed; 18 relay blocks on the board.",
+ "model_file": "hv-can-resistor-emulator.glb",
+ "cad_file": "hv-can-resistor-emulator.FCStd",
+ "glb_root_node": "hv_can_resistor_emulator",
+ "glb_kB": 174.6,
+ "triangles": 2104,
+ "origin_note": "Centre of the outer face of the front plate, bottom edge; plate faces +y."
+}

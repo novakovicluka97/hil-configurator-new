@@ -1,0 +1,872 @@
+{
+ "generated_by": "tools/pack_models.py from catalog/products.json, hil-compatibles.json, negotiated-systems.json (no prices)",
+ "products": {
+  "130v-rms-ao-card": {
+   "sku": "24164",
+   "description": "HIL Connect Module, 4 Channels, 130Vrms, 30 mA, Isolated"
+  },
+  "16-port-rack-mount-switch": {
+   "sku": null,
+   "description": "The TP-Link TL-SG1016D is a 16-port Gigabit easy-to-use rack mountable switch that\ndelivers plug-and-play 1 Gbps connectivity. It is powered via a built-in universal AC power\nsupply using a standard IEC C14 inlet."
+  },
+  "24v-analog-output-card": {
+   "sku": "25371",
+   "description": "HIL Connect Module, 32 Channels, 200mA max output"
+  },
+  "abb-drivelab-acs880-drawer": {
+   "sku": "26243",
+   "description": "Drawer with front panel for 2 ABB UCU Controllers and 2 Drive Control Panels. 6U in height. Power supply included."
+  },
+  "abb-drivelab-acs880-hil-compatible-device": {
+   "sku": "25851",
+   "description": "HIL Compatible Device with ABB ACS880 control cards: 2 x BINT cards and 1 x BAMU. 19\" rack mount, 4U in height.\nConnectivity with Typhoon HIL devices via 2 HIL IO cables (a single row of HIL IO).\nIncludes wiring kits for conectivity with UCU."
+  },
+  "abb-fen-01-ttl-encoder-interface": {
+   "sku": "25123",
+   "description": "FEN-01 TTL Encoder Interface for ABB UCU Series Terminal Control Unit."
+  },
+  "abb-fen-11-absolute-encoder-interface": {
+   "sku": "25124",
+   "description": "FEN-11 Absolute Encoder Interface for ABB UCU Series Terminal Control Unit."
+  },
+  "abb-fen-21-resolver-interface": {
+   "sku": "25125",
+   "description": "FEN-21 Resolver Interface for ABB UCU Series Terminal Control Unit."
+  },
+  "abb-fen-31-htl-encoder-interface": {
+   "sku": "25126",
+   "description": "FEN-31 HTL Encoder Interface for ABB UCU Series Terminal Control Unit."
+  },
+  "abb-fena-21-two-port-eth-adapter": {
+   "sku": "21770",
+   "description": "FENA-21 Two port ETH Adapter for ABB UCU Series Terminal Control Unit."
+  },
+  "abb-rex640": {
+   "sku": "25783",
+   "description": "ABB REX640 Protection Relay Controller (REX640B20GC+AIM2+APP3+BIO1+CMP1+COM1+MCT1+PCL5+PSM2+SCT1)"
+  },
+  "abb-rex640-local-hmi": {
+   "sku": null,
+   "description": "ABB REX640 Local HMI"
+  },
+  "abb-ucu-series-terminal-control-unit-and-drive-control-panel-with-inu-and-isu": {
+   "sku": "25524",
+   "description": "A set includes 1 x ABB UCU Series Terminal Control Unit with FENA-21 Two port ETH Adapter and 1 x ABB Drive Control Panel, compatible with the 19\" Drawer for ABB UCU Series Terminal Control Unit.\nThe set includes two (2) UCU memory card to support the following applications: ISU and INU.\nDrawer is not included."
+  },
+  "additional-ucu-memory-card-for-ddc-application-support": {
+   "sku": "25523",
+   "description": "Additional UCU memory card for DDC application support."
+  },
+  "ait-hil-controller": {
+   "sku": "22204",
+   "description": "High-fidelity power converter controller."
+  },
+  "ait-hil-controller-b2b-package": {
+   "sku": "22204",
+   "description": ""
+  },
+  "analog-input-card": {
+   "sku": "24572",
+   "description": "HIL Connect Module. 16 Channels. Low voltage ±10V."
+  },
+  "analog-output-card": {
+   "sku": "24569",
+   "description": "HIL Connect Module. 32 Channels. Low voltage ±10V."
+  },
+  "automotive-communications-extender-card": {
+   "sku": "25689",
+   "description": "HIL Connect Module, Automotive communication extender."
+  },
+  "bms-analog-output-card": {
+   "sku": "23569",
+   "description": "HIL Connect Module, 16 Channel, ±10V, 40 mA, 24V and 5V 3A user psu."
+  },
+  "bms-digital-card": {
+   "sku": "23571",
+   "description": "HIL Connect Module, 16 Relay Output Channels, 16 Isolated DI Channels 3.3-80V."
+  },
+  "breakout-box-f": {
+   "sku": "25419",
+   "description": "Access to 120 channels with capabilities of external operations and fault insertion (3 fault lines) on all channels."
+  },
+  "can-relay-output-card": {
+   "sku": "24579",
+   "description": "HIL Connect Module, CAN Controlled, 32 channels, Relay contacts 250V/2A"
+  },
+  "can-resistor-emulator-card": {
+   "sku": "24642",
+   "description": "HIL Connect Module. CAN Controlled, 8 channels, 0-655.35kΩ, 200V isolation"
+  },
+  "hil-ccs-interface": {
+   "sku": "25147",
+   "description": ""
+  },
+  "comap-inteligen-1000-genset-controller": {
+   "sku": null,
+   "description": "Genset Controller"
+  },
+  "current-output-card": {
+   "sku": "23270",
+   "description": "HIL Connect Module. 8 channels. 2A RMS linear current outputs."
+  },
+  "current-output-card-5arms": {
+   "sku": "25178",
+   "description": "HIL Connect Module, 4 Channels, 5Arms"
+  },
+  "current-sensor-emulator-card": {
+   "sku": "24836",
+   "description": "HIL Connect Module, 8 channels, ±1V output, Isolated"
+  },
+  "power-supply": {
+   "sku": null,
+   "description": ""
+  },
+  "deepsea-8610-mkii-genset-controller": {
+   "sku": "25830",
+   "description": "DeepSea 8610 MKII Genset Controller"
+  },
+  "digital-input-card": {
+   "sku": "24028",
+   "description": "HIL Connect Module. 32 Channels. 3.3V to 24V digital input."
+  },
+  "digital-output-card": {
+   "sku": "24025",
+   "description": "HIL Connect Module. 32 Channels. Push-pull 3.3V, 5V, 15V or 24V digital output."
+  },
+  "dual-resolver-card": {
+   "sku": "25379",
+   "description": "HIL Connect Module, 2 resolver channels (1xAI+2xAO per channel) and 16 analog input channels"
+  },
+  "epc-power-pd-cab-hil-compatible-device": {
+   "sku": "24888",
+   "description": "HIL Compatible Device with two EPC Power controllers. Supports PD500, CAB1000 (2-level and 3-level) product lines.\n19\" rack mount, 6U.\nConnectivity with Typhoon HIL devices via 2 HIL IO cables (a single row of HIL IO)."
+  },
+  "fiber-optic-input-card": {
+   "sku": "24681",
+   "description": "HIL Connect Module, 16 Channel, POF Input, 50Mbaud/s, Connected to HIL DI"
+  },
+  "fiber-optic-output-card": {
+   "sku": "24678",
+   "description": "HIL Connect Module, 16 Channel POF Output, 50Mbaud/s, DO Controlled"
+  },
+  "high-voltage-output-card": {
+   "sku": "23272",
+   "description": "HIL Connect Module. 8 channels. 130V RMS linear voltage outputs. Low power."
+  },
+  "hil-breakout-board": {
+   "sku": "20001",
+   "description": "IO Interface with 192 snap-in terminals for all HIL IO pins, without conditioning."
+  },
+  "hil-connect-universal-configuration-with-8-modules": {
+   "sku": "22126",
+   "description": "Configurable signal conditioning interface with 8 modules. 6U, 19\", 2 HIL IO Connectors. Includes:\n- 2 x High Voltage Card, 8 channels, Analog Output: 130V RMS low power\n- 2 x Current output Card, 8 channels, Analog output: 2A RMS\n- 1 x Analog Input Card, 16 channels, Analog input: +- 10V or +-40 mA\n- 1 x Analog Output Card, 32 channels, Analog output:+- 10V or +-20 mA\n- 1 x Digtial Input Card, 32 channels, digital input: 3.3 V to 24 V logic high\n- 1 x Digital Output Card, 32 channels, digital output: 3.3V, 5V, 15V, 24V"
+  },
+  "hil-connect-custom": {
+   "sku": null,
+   "description": "User defined signal conditioning interface with user defined signal ranges, connectors and mechanics."
+  },
+  "hil-connect-chassis": {
+   "sku": "25702",
+   "description": "Base for a configurable signal conditioning interface. Fits up to 8 modules. 6U, 19\", 2 HIL IO Connectors, CAN Splitter."
+  },
+  "hil-ds-interface-type-a": {
+   "sku": "25544",
+   "description": "Interface for connection of Typhoon HIL emulators and dSPACE MicroLabBox. Front panel variant."
+  },
+  "hil-ds-interface-type-b": {
+   "sku": "20966",
+   "description": "Interface for connection of Typhoon HIL emulators and dSPACE MicroLabBox. Top panel variant."
+  },
+  "hil-ds-interface-type-c": {
+   "sku": "21766",
+   "description": "Interface for connection of Typhoon HIL emulators and dSPACE DS1104."
+  },
+  "hil-infineon-triboard-interface": {
+   "sku": "24055",
+   "description": "Interface for connection of Typhoon HIL emulators and AURIX TC3xx and TC4xx evaluation boards."
+  },
+  "hil-io-cable-set": {
+   "sku": null,
+   "description": "Enter length"
+  },
+  "hil-io-cable-set-0-3m": {
+   "sku": "21143",
+   "description": "Pair (2 pcs) of DIN41612 cables. Suitable for connecting HIL5 and HIL6 series devices with HIL Analog and Digital IO to HIL Connect, various interface boards, and HIL Compatible devices."
+  },
+  "hil-io-cable-set-0-5m": {
+   "sku": "23486",
+   "description": "Pair (2 pcs) of DIN41612 cables. Suitable for connecting HIL5 and HIL6 series devices with HIL Analog and Digital IO to HIL Connect, various interface boards, and HIL Compatible devices."
+  },
+  "hil-io-cable-set-1m": {
+   "sku": "20994",
+   "description": "Pair (2 pcs) of DIN41612 cables. Suitable for connecting HIL5 and HIL6 series devices with HIL Analog and Digital IO to HIL Connect, various interface boards, and HIL Compatible devices."
+  },
+  "hil-io-cable-set-without-housing-0-3m": {
+   "sku": "20932",
+   "description": "Pair (2 pcs) of DIN41612 cables. Suitable for connecting HIL devices with HIL Analog and Digital IO to HIL Connect, various interface boards, and HIL Compatible devices. Recommended for HIL1 and HIL4 series."
+  },
+  "hil-io-cable-set-without-housing-0-5m": {
+   "sku": "21906",
+   "description": "Pair (2 pcs) of DIN41612 cables. Suitable for connecting HIL devices with HIL Analog and Digital IO to HIL Connect, various interface boards, and HIL Compatible devices. Recommended for HIL1 and HIL4 series."
+  },
+  "hil-io-cable-set-without-housing-1m": {
+   "sku": "21630",
+   "description": "Pair (2 pcs) of DIN41612 cables. Suitable for connecting HIL devices with HIL Analog and Digital IO to HIL Connect, various interface boards, and HIL Compatible devices. Recommended for HIL1 and HIL4 series."
+  },
+  "hil-ti-dsp-180-interface": {
+   "sku": "20003",
+   "description": "Interface for connection of Typhoon HIL emulators and C2000 control cards."
+  },
+  "f28379d-launchpad": {
+   "sku": null,
+   "description": ""
+  },
+  "hil-ti-launchpad-interface": {
+   "sku": "20020",
+   "description": "Interface for connection of Typhoon HIL emulators and C2000 series Launchpads."
+  },
+  "hil-ti-ugrid-launchpad-interface": {
+   "sku": "21004",
+   "description": "Interface for connection of Typhoon HIL emulators and C2000 series Launchpads, with multiple slots."
+  },
+  "hil101": {
+   "sku": "24990",
+   "description": "The entry-level desktop real-time device. 4th generation. Perpetual license for HILCore (base tier). Licensed per device. Volume model applies. One year of maintenance included.\nIO Channels: 16 x Analog inputs (AI); 16 x Analog outputs (AO); 32 x Digital inputs (DI); 32 x Digital outputs (DO).\nAnalog IO resolution and signal range: 16-bit, +/- 10V.\nGDS Oversampling resolution: 4.5ns.\nMinimal time-step: 250ns for General electrical system simulation, 50ns for fast DC-DC converters.\nCommunication: Ethernet, CAN, RS232, GPIO, HSSL, JTAG, USB 3.0.\nParalleling: Yes (up to 4 HIL101 devices)."
+  },
+  "hil4-4th-generation-paralleling-cable-sfp-1m": {
+   "sku": "23748",
+   "description": "Paralleling cable (1pc) suitable for paralleling HIL404 devices.\nNOTE: Paralleling 2 devices requires only one cable. When paralleling more than 2 devices the recommended number of cables equals the number of HIL units. Transceivers are included."
+  },
+  "hil4-4th-generation-paralleling-cable-sfp-2m": {
+   "sku": "23749",
+   "description": "Paralleling cable (1pc) suitable for paralleling HIL404 devices.\nNOTE: Paralleling 2 devices requires only one cable. When paralleling more than 2 devices the recommended number of cables equals the number of HIL units. Transceivers are included."
+  },
+  "hil4-calibration-card": {
+   "sku": "20011",
+   "description": "HIL accessory for automatic calibration of HIL 4 series IO."
+  },
+  "hil404": {
+   "sku": "20923",
+   "description": "Desktop real-time device of 4th generation.Perpetual license for HILCore (base tier). Licensed per device. Volume model applies. One year of maintenance included.\nIO Channels: 16 x Analog inputs (AI); 16 x Analog outputs (AO); 32 x Digital inputs (DI); 32 x Digital outputs (DO).\nAnalog IO resolution and signal range: 16 bit, +/- 10V.\nGDS Oversampling resolution: 3.5ns.\nMinimal time-step: 200ns for General electrical system simulation, 25ns for fast DC-DC converters.\nCommunication: Ethernet, CAN, RS232, GPIO, HSSL, JTAG, USB 3.0.\nParalleling: Yes (up to 4 HIL404 devices)."
+  },
+  "hil6-4th-generation-paralleling-cable-qsfp-1m": {
+   "sku": "23752",
+   "description": "Paralleling cable (1pc) suitable for paralleling HIL606 devices.\nNOTE: Paralleling 2 devices requires only one cable. When paralleling more than 2 devices the recommended number of cables equals the number of HIL units. Transceivers are included."
+  },
+  "hil6-4th-generation-paralleling-cable-qsfp-2m": {
+   "sku": "23753",
+   "description": "Paralleling cable (1pc) suitable for paralleling HIL606 devices.\nNOTE: Paralleling 2 devices requires only one cable. When paralleling more than 2 devices the recommended number of cables equals the number of HIL units. Transceivers are included."
+  },
+  "hil6-calibration-card": {
+   "sku": "20012",
+   "description": "HIL accessory for automatic calibration of HIL 6 series IO."
+  },
+  "hil606": {
+   "sku": "21446",
+   "description": "19\" Rackmount real-time device. 4th generation flagship. Perpetual license for HILCore (base tier). Licensed per device. Volume model applies. One year of maintenance included.\nIO Channels: 32 x Analog inputs (AI); 64 x Analog outputs (AO); 64 x Digital inputs (DI); 64 x Digital outputs (DO).\nAnalog IO resolution and signal range: 16 bit, +/- 10V.\nGDS Oversampling resolution: 3.5ns.\nMinimal time-step: 200ns for General electrical system simulation, 25ns for fast DC-DC converters.\nCommunication: Ethernet, EtherCAT (master and slave), CAN, FDCAN, RS232, GPIO, HSSL, JTAG, USB 3.0, SFP, QSFP, IRIG-B.\nParalleling: Yes (up to 16 HIL506+ and HIL606 devices)."
+  },
+  "mydrive-hil-ic7-frequency-converter": {
+   "sku": null,
+   "description": "MyDrive HIL IC7 Frequency Converter (HIL Compatible) Device. 19\" rack mount, 6U.\nConnectivity with Typhoon HIL devices via 2 HIL IO cables (a single row of HIL IO)."
+  },
+  "mydrive-hil-ic7-system-module-hil-connect": {
+   "sku": null,
+   "description": "MyDrive HIL IC7 System Module HIL Connect provides the HIL interface and signal connectivity between the Danfoss iC7 System Module control units and the real-time HIL simulator. The enclosure is a 2U, 19\" rack-mountable unit. It is a mandatory component of the MyDrive HIL IC7 System Drive HIL Compatible, supporting one MyDrive HIL IC7 System Module Control Enclosure."
+  },
+  "mydrive-hil-ic7-system-module-controller-enclosure": {
+   "sku": null,
+   "description": "MyDrive HIL IC7 System Module Control Enclosure provides three fully independent Danfoss iC7 System Module control units for HIL testing. The enclosure is a 6U, 19\" rack-mountable unit. It is a mandatory component of the MyDrive HIL IC7 System Drive HIL Compatible, requiring one MyDrive HIL IC7 System Module HIL Connect for operation."
+  },
+  "hv-can-isolation-resistance-card": {
+   "sku": "24160",
+   "description": "HIL Connect Module, 2 Channels, 0-65MΩ, 1000V Isolation, CAN Controlled"
+  },
+  "main-power-control-unit-mpcu": {
+   "sku": "26131",
+   "description": ""
+  },
+  "power-electronics-gen3-hil-compatible-device": {
+   "sku": "25849",
+   "description": "HIL Compatible Device of PE Gen3 inverters with Central control board and 2 inverter control modules.\n19\" rack mount, 6U. Supports HEMK/PCSK products.\nConnectivity with Typhoon HIL devices via 4 HIL IO cables (two rows of HIL IO).\nRequires PE approval."
+  },
+  "programmable-power-supply-3-channel": {
+   "sku": null,
+   "description": "N6702C Low-Profile Modular Power System Mainframe, 1200W, 4 Slots\nKeysight N6754A\n2x Keysight N6744B"
+  },
+  "psu-card-0-5a": {
+   "sku": null,
+   "description": "HIL Connect Module, 4 Channel, 0-30V, 0.5A, AO Controlled"
+  },
+  "psu-card-2-5a": {
+   "sku": "23880",
+   "description": "HIL Connect Module, 2 Channels, 0-24V, 2.5A, AO Controlled"
+  },
+  "psu-card-5a": {
+   "sku": "23841",
+   "description": "HIL Connect Module, 1 Channel,0-24V, 5A, AO Controlled"
+  },
+  "rack-mount-industrial-computer-with-setup": {
+   "sku": null,
+   "description": "Custom-built Industrial PC is housed in a 2U aluminum rackmount industrial case and is\nbased on an AMD Ryzen 7 9700X processor paired with 32 GB of DDR5 memory, delivering\nhigh performance and reliability for demanding applications.\nThe computer configuration can be modified according to the customer's needs.\nCharacteristics:\n• Case: 2U Aluminum Rackmount Industrial Case\n• CPU: AMD Ryzen 7 9700X\n• CPU Cooler: Be Quiet! Pure Rock LP BK034\n• Motherboard: ASUS TUF GAMING B650M-PLUS\n• Memory: Kingston DDR5 2×16 GB\n• Storage: Kingston FURY 500 GB M.2 SSD\n• Power Supply: Chieftec CTG-750C (750 W)\n• Operating System: Windows 11 Professional\n• Dimensions: 482(W) x 350(D) x 89(H) mm"
+  },
+  "rack-mount-router": {
+   "sku": null,
+   "description": "The MikroTik RB4011iGS+RM is a powerful, rack-mountable, and compact router with ten 1\nGbps Ethernet ports, powered by a quad-core Cortex-A15 CPU and 1 GB of RAM. It features\nPoE output on port 10 and comes in a solid matte-black metal enclosure for a professional\nlook. The unit is powered via a 24 V AC/DC power adapter with a C14 inlet, which we include\nto ensure full compatibility with the power distribution system inside the cabinet"
+  },
+  "rack-mounted-pc-windows": {
+   "sku": null,
+   "description": "Processor (CPU):\nProcessor compatible with current‑generation platform, minimum 6 physical cores with simultaneous multithreading, suitable for productivity, development, and professional workloads.\nMotherboard (MB):\nMicro‑ATX motherboard compatible with the selected processor platform, supporting DDR5 memory, NVMe M.2 storage, and standard expansion and connectivity options.\nMemory (RAM):\n32 GB DDR5 system memory (2 × 16 GB), dual‑channel configuration, ensuring stable multitasking and future scalability.\nStorage (SSD):\n1 TB NVMe M.2 solid‑state drive with high‑speed PCIe interface for fast system startup and application performance.\nPower Supply (PSU):\n600 W ATX power supply unit, 80 PLUS certified, 230 V EU standard, designed for reliable and energy‑efficient operation.\nChassis (Case):\nDesktop PC chassis compatible with Micro‑ATX components, suitable for standard office or workstation environments.\nOperating System (OS):\nMicrosoft Windows 11 Professional, 64‑bit."
+  },
+  "remote-io": {
+   "sku": "23811",
+   "description": "19\" rack-mount. 2U. Ethernet controlled. Update rate: 1ms. IO mapping mimics HIL 604/606 devices: 64 Analog Outputs. 32 Analog Inputs. 64 Digital Outputs. 64 Digital Inputs."
+  },
+  "sel751-feeder-protection-relay": {
+   "sku": "20726",
+   "description": "SEL-751 Feeder Protection Relay"
+  },
+  "sel735-power-quality-meter": {
+   "sku": "7440",
+   "description": "SEL-735 Power Quality Meter"
+  },
+  "sel851-feeder-protection-relay": {
+   "sku": null,
+   "description": "SEL-851 Feeder Protection Relay"
+  },
+  "server-rack-custom": {
+   "sku": null,
+   "description": "19\" Custom Rack Cabinet\nColor |Typhoon red\nLead time l 60-90 days"
+  },
+  "server-rack-rsv6-27u-60th": {
+   "sku": "26113",
+   "description": "19\" Rack Cabinet \n63.4x63.4x150cm |110kg| 27U\nIncludes standard PDU  \nColor|Typhoon red  \nLead time l 45 days"
+  },
+  "server-rack-rsv6-27u-80th": {
+   "sku": "26113",
+   "description": "19\" Rack Cabinet\n63.4x83.4x150cm |120kg| 27U\nColor|Typhoon red\nLead time l 45 days"
+  },
+  "server-rack-rsv6-37u-60th": {
+   "sku": "26046",
+   "description": "19\" Rack Cabinet \n63.4x63.4x194.4 cm |128kg| 37U\nIncludes standard PDU \nColor|Typhoon red  \nLead time l 45 days if not on stock"
+  },
+  "server-rack-rsv6-42u-60th": {
+   "sku": "26045",
+   "description": "19\" Rack Cabinet \n63.4x63.4x216.4cm |144kg| 42U \nIncludes standard PDU \nColor|Typhoon red  \nLead time l 45 days if not on stock"
+  },
+  "server-rack-rsv6-42u-80th": {
+   "sku": "26103",
+   "description": "19\" Rack Cabinet.\n63.4x83.4x216.4cm |160kg| 42U\nColor|Typhoon red\nLead time l 45 days"
+  },
+  "server-rack-rsv8-33u-80th": {
+   "sku": "25430",
+   "description": "19\" Rack Cabinet\n83.4x83.4x176.4cm |160kg| 33U\nColor|Typhoon red\nLead time l 45 days"
+  },
+  "server-rack-rsv8-37u-80th": {
+   "sku": "25998",
+   "description": "19\" Rack Cabinet\n83.4x83.4x194.4cm |178kg| 37U\nColor|Typhoon red\nLead time l 45 days if not on stock"
+  },
+  "shunt-emulator-card": {
+   "sku": "26097",
+   "description": "HIL Connect Module, 2 Channels, ±250mV, isolated"
+  },
+  "smart-cell-emulator-card": {
+   "sku": "26109",
+   "description": "HIL Connect Module. 4 channels, 0-8V ±1A, Open Wire, Short Circuit,Reverse Polarity Fault Insertion, CAN FD Controlled"
+  },
+  "smart-power-distribution-unit": {
+   "sku": "25058",
+   "description": "The CyberPower PDU41005 is an 8-outlet, 1U rackmount switched power distribution unit\n(PDU) that provides 100V-240V 20A output. It distributes power to 8 IEC-320 C13 receptacles\nfrom a single IEC-320 C20 plug with unfiltered electrical pass-through. The switched outlet\nreceptacles can be managed individually or collectively over the network, via RJ45 Ethernet\nport, using the CyberPower Management Console, a web browser, the Typhoon HIL Control\nCenter software, or locally by using the multifunction LC"
+  },
+  "valquest-z-cap-controller": {
+   "sku": null,
+   "description": "\"Zero Voltage Closing\" (ZVC) Capacitor Switch Control"
+  },
+  "woodward-easygen-3500xt-genset-controller": {
+   "sku": "20934",
+   "description": "Woodward easYgen 3500XT Genset Controller"
+  },
+  "hil-infineon-aurix-interface": {
+   "sku": "23251",
+   "description": "HIL Infineon Aurix Interface is an interface board, designed to enable a seamless interface between AURIX TC3xx and TC4xx evaluation boards from Infineon and any of the HIL4 and HIL6 series devices."
+  },
+  "stm-nucleo-64": {
+   "sku": "26014",
+   "description": "Interface for connection of Typhoon HIL emulators and STM Nucleo-64 series controller."
+  },
+  "din41612-gender-changer-set": {
+   "sku": "25911",
+   "description": "Converts 96-pin ribbon cables from female to male.\nTogether with separately ordered 96-pin ribbon cables, it enables flexible cable-based connections between HIL accessories and HIL devices (instead of direct mating)."
+  },
+  "hil-ti-launchpad-interface-academic-bundle": {
+   "sku": "20020",
+   "description": "Academic bundle price: available only when purchased together with a Typhoon HIL simulator.\nInterface for connection of Typhoon HIL emulators and C2000 series Launchpads."
+  },
+  "stm-nucleo-64-interface-academic-bundle": {
+   "sku": "26014",
+   "description": "Academic bundle price: available only when purchased together with a Typhoon HIL simulator.\nInterface for connection of Typhoon HIL emulators and STM Nucleo-64 series controller."
+  },
+  "additional-ucu-memory-card-for-ogc-application-support": {
+   "sku": null,
+   "description": "Additional UCU memory card for OGC application support."
+  },
+  "additional-ucu-memory-card-for-rru-application-support": {
+   "sku": null,
+   "description": "Additional UCU memory card for RRU application support."
+  },
+  "epc-m-hil-compatible-system": {
+   "sku": null,
+   "description": "HIL Compatible Device with EPC M System controllers. 19\" rack mount, 2U in height."
+  },
+  "epc-m-hil-compatible-500kva-module": {
+   "sku": null,
+   "description": "HIL Compatible Device with EPC M Inverter controllers. 19\" rack mount, 3U in height. Connectivity with Typhoon HIL devices via 2 HIL IO cables (a single row of HIL IO)."
+  },
+  "3rd-party-products-and-services": {
+   "sku": null,
+   "description": "This is a place holder for General 3rd party products sold than are not explicelty in our price list. Specific description to be written based on sold goods."
+  },
+  "hv-source": {
+   "sku": "26689",
+   "description": "Linear source, output ±1500 V, 10 mA, galvanically isolated.\nCommunication: CAN; Control modes: Remote (CAN), Manual (front-panel), External (±10 V analog, BNC)."
+  },
+  "hil506-plus": {
+   "sku": "26841",
+   "description": "19\" Rackmount real-time device of 4th generation. Perpetual license for HILCore (base tier). Licensed per device. Volume model applies. One year of maintenance included.\nIO Channels: 16 x Analog inputs (AI); 32 x Analog outputs (AO); 8 analog outputs with 140 MSPS update rate; 32 x Digital inputs (DI); 32 x Digital outputs (DO),\nAnalog IO resolution and signal range: 16 bit, +/- 10V.\nGDS Oversampling resolution: 3.5ns.\nMinimal time-step: 200ns for General electrical system simulation, 25ns for fast DC-DC converters. Communication: Ethernet, EtherCAT (master and slave), CAN, FDCAN, RS232, GPIO, HSSL, JTAG, USB 3.0, SFP, QSFP, IRIG-B.\nParalleling: Yes (up to 16 HIL506+ and HIL606 devices)."
+  }
+ },
+ "compatibles": {
+  "epc-power-pd-cab-hil-compatible-device": {
+   "id": "epc-power-epc-hilcompatible",
+   "name": "EPC HILCompatible",
+   "manufacturer": "EPC Power",
+   "applications": [
+    "Grid Converter"
+   ],
+   "hil_devices": [
+    "HIL506+",
+    "HIL602+",
+    "HIL604",
+    "HIL606"
+   ],
+   "io_requirements": "Single Row of IOs",
+   "additional_requirements": [
+    "Manufacturer Approval Required"
+   ],
+   "web_page": "https://www.typhoon-hil.com/epc-hil-compatible/",
+   "negotiated": false
+  },
+  "abb-drivelab-acs880-drawer": {
+   "id": "abb-abb-drivelab-acs880",
+   "name": "ABB DriveLab ACS880",
+   "manufacturer": "ABB",
+   "applications": [
+    "DC-DC Converter",
+    "Drive",
+    "Grid Converter"
+   ],
+   "hil_devices": [
+    "HIL506+",
+    "HIL604",
+    "HIL606"
+   ],
+   "io_requirements": "Single Row of IOs",
+   "additional_requirements": [
+    "Manufacturer Approval Required"
+   ],
+   "web_page": "https://www.typhoon-hil.com/drivelab-acs880-hil-compatible/",
+   "negotiated": false
+  },
+  "abb-drivelab-acs880-hil-compatible-device": {
+   "id": "abb-abb-drivelab-acs880",
+   "name": "ABB DriveLab ACS880",
+   "manufacturer": "ABB",
+   "applications": [
+    "DC-DC Converter",
+    "Drive",
+    "Grid Converter"
+   ],
+   "hil_devices": [
+    "HIL506+",
+    "HIL604",
+    "HIL606"
+   ],
+   "io_requirements": "Single Row of IOs",
+   "additional_requirements": [
+    "Manufacturer Approval Required"
+   ],
+   "web_page": "https://www.typhoon-hil.com/drivelab-acs880-hil-compatible/",
+   "negotiated": false
+  },
+  "power-electronics-gen3-hil-compatible-device": {
+   "id": "power-electronics-geniii-hilcompatible",
+   "name": "GenIII HILCompatible",
+   "manufacturer": "Power Electronics",
+   "applications": [
+    "Grid Converter"
+   ],
+   "hil_devices": [
+    "HIL604",
+    "HIL606"
+   ],
+   "io_requirements": "Two Rows of IOs",
+   "additional_requirements": [
+    "Manufacturer Approval Required"
+   ],
+   "web_page": null,
+   "negotiated": false
+  },
+  "mydrive-hil-ic7-frequency-converter": {
+   "id": "danfoss-danfoss-mydrive-hil-ic7-frequency-converter",
+   "name": "Danfoss MyDrive HIL IC7 Frequency Converter",
+   "manufacturer": "Danfoss",
+   "applications": [
+    "Drive"
+   ],
+   "hil_devices": [
+    "HIL402",
+    "HIL404",
+    "HIL604",
+    "HIL606"
+   ],
+   "io_requirements": "Single Row of IOs",
+   "additional_requirements": [
+    "Manufacturer Approval Required"
+   ],
+   "web_page": null,
+   "negotiated": false
+  },
+  "mydrive-hil-ic7-system-module-controller-enclosure": {
+   "id": "danfoss-danfoss-mydrive-hil-ic7-system-drive",
+   "name": "Danfoss MyDrive HIL IC7 System Drive",
+   "manufacturer": "Danfoss",
+   "applications": [
+    "Grid Converter",
+    "Drive"
+   ],
+   "hil_devices": [
+    "HIL506+",
+    "HIL606"
+   ],
+   "io_requirements": "Single row",
+   "additional_requirements": [
+    "Manufacturer Approval Required"
+   ],
+   "web_page": null,
+   "negotiated": false
+  },
+  "mydrive-hil-ic7-system-module-hil-connect": {
+   "id": "danfoss-danfoss-mydrive-hil-ic7-system-drive",
+   "name": "Danfoss MyDrive HIL IC7 System Drive",
+   "manufacturer": "Danfoss",
+   "applications": [
+    "Grid Converter",
+    "Drive"
+   ],
+   "hil_devices": [
+    "HIL506+",
+    "HIL606"
+   ],
+   "io_requirements": "Single row",
+   "additional_requirements": [
+    "Manufacturer Approval Required"
+   ],
+   "web_page": null,
+   "negotiated": false
+  }
+ },
+ "systems": {
+  "abb-abb-ref615-hilcompatible": {
+   "id": "abb-abb-ref615-hilcompatible",
+   "name": "ABB REF615 HILCompatible",
+   "manufacturer": "ABB",
+   "applications": [
+    "Protection"
+   ],
+   "hil_devices": [
+    "HIL506+",
+    "HIL602+",
+    "HIL604",
+    "HIL606"
+   ],
+   "io_requirements": "-",
+   "additional_requirements": [
+    "HIL Connect with Universal Configuration Required"
+   ],
+   "web_page": null,
+   "negotiated": true,
+   "controller": null
+  },
+  "abb-abb-rer615-hilcompatible": {
+   "id": "abb-abb-rer615-hilcompatible",
+   "name": "ABB RER615 HILCompatible",
+   "manufacturer": "ABB",
+   "applications": [
+    "Protection"
+   ],
+   "hil_devices": [
+    "HIL506+",
+    "HIL602+",
+    "HIL604",
+    "HIL606"
+   ],
+   "io_requirements": "-",
+   "additional_requirements": [
+    "HIL Connect with Universal Configuration Required"
+   ],
+   "web_page": null,
+   "negotiated": true,
+   "controller": null
+  },
+  "deif-deif-ppm-3-dg-hilcompatible": {
+   "id": "deif-deif-ppm-3-dg-hilcompatible",
+   "name": "DEIF PPM 3 DG HILCompatible",
+   "manufacturer": "DEIF",
+   "applications": [
+    "Genset"
+   ],
+   "hil_devices": [
+    "HIL506+",
+    "HIL602+",
+    "HIL604",
+    "HIL606"
+   ],
+   "io_requirements": "-",
+   "additional_requirements": [
+    "HIL Connect with Universal Configuration Required"
+   ],
+   "web_page": null,
+   "negotiated": true,
+   "controller": null
+  },
+  "deif-deif-ppm-3-btb-hilcompatible": {
+   "id": "deif-deif-ppm-3-btb-hilcompatible",
+   "name": "DEIF PPM 3 BTB HILCompatible",
+   "manufacturer": "DEIF",
+   "applications": [
+    "Genset",
+    "Protection"
+   ],
+   "hil_devices": [
+    "HIL506+",
+    "HIL602+",
+    "HIL604",
+    "HIL606"
+   ],
+   "io_requirements": "-",
+   "additional_requirements": [
+    "HIL Connect with Universal Configuration Required"
+   ],
+   "web_page": null,
+   "negotiated": true,
+   "controller": null
+  },
+  "woodward-woodward-easygen-3500xt-hilcompatible": {
+   "id": "woodward-woodward-easygen-3500xt-hilcompatible",
+   "name": "Woodward easyGen 3500XT HILCompatible",
+   "manufacturer": "Woodward",
+   "applications": [
+    "Genset"
+   ],
+   "hil_devices": [
+    "HIL506+",
+    "HIL602+",
+    "HIL604",
+    "HIL606"
+   ],
+   "io_requirements": "-",
+   "additional_requirements": [
+    "HIL Connect with Universal Configuration Required"
+   ],
+   "web_page": null,
+   "negotiated": true,
+   "controller": "woodward-easygen-3500xt-genset-controller"
+  },
+  "caterpillar-caterpillar-emcp4-4-hilcompatible": {
+   "id": "caterpillar-caterpillar-emcp4-4-hilcompatible",
+   "name": "Caterpillar EMCP4.4 HILCompatible",
+   "manufacturer": "Caterpillar",
+   "applications": [
+    "Genset"
+   ],
+   "hil_devices": [
+    "HIL506+",
+    "HIL602+",
+    "HIL604",
+    "HIL606"
+   ],
+   "io_requirements": "-",
+   "additional_requirements": [
+    "HIL Connect with Universal Configuration Required"
+   ],
+   "web_page": null,
+   "negotiated": true,
+   "controller": null
+  },
+  "schweitzer-engineering-laboratories-sel751-hilcompatible": {
+   "id": "schweitzer-engineering-laboratories-sel751-hilcompatible",
+   "name": "SEL751 HILCompatible",
+   "manufacturer": "Schweitzer Engineering Laboratories",
+   "applications": [
+    "Protection"
+   ],
+   "hil_devices": [
+    "HIL506+",
+    "HIL602+",
+    "HIL604",
+    "HIL606"
+   ],
+   "io_requirements": "-",
+   "additional_requirements": [
+    "HIL Connect with Universal Configuration Required"
+   ],
+   "web_page": null,
+   "negotiated": true,
+   "controller": "sel751-feeder-protection-relay"
+  },
+  "schweitzer-engineering-laboratories-sel851-hilcompatible": {
+   "id": "schweitzer-engineering-laboratories-sel851-hilcompatible",
+   "name": "SEL851 HILCompatible",
+   "manufacturer": "Schweitzer Engineering Laboratories",
+   "applications": [
+    "Protection"
+   ],
+   "hil_devices": [
+    "HIL506+",
+    "HIL602+",
+    "HIL604",
+    "HIL606"
+   ],
+   "io_requirements": "-",
+   "additional_requirements": [
+    "HIL Connect with Universal Configuration Required"
+   ],
+   "web_page": null,
+   "negotiated": true,
+   "controller": "sel851-feeder-protection-relay"
+  },
+  "schweitzer-engineering-laboratories-sel735-hilcompatible": {
+   "id": "schweitzer-engineering-laboratories-sel735-hilcompatible",
+   "name": "SEL735 HILCompatible",
+   "manufacturer": "Schweitzer Engineering Laboratories",
+   "applications": [
+    "Protection"
+   ],
+   "hil_devices": [
+    "HIL506+",
+    "HIL602+",
+    "HIL604",
+    "HIL606"
+   ],
+   "io_requirements": "-",
+   "additional_requirements": [
+    "HIL Connect with Universal Configuration Required"
+   ],
+   "web_page": null,
+   "negotiated": true,
+   "controller": "sel735-power-quality-meter"
+  },
+  "deep-sea-electronics-dse-8610-mkii-hilcompatible": {
+   "id": "deep-sea-electronics-dse-8610-mkii-hilcompatible",
+   "name": "DSE 8610 MKII HILCompatible",
+   "manufacturer": "Deep Sea Electronics",
+   "applications": [
+    "Genset"
+   ],
+   "hil_devices": [
+    "HIL506+",
+    "HIL602+",
+    "HIL604",
+    "HIL606"
+   ],
+   "io_requirements": "-",
+   "additional_requirements": [
+    "HIL Connect with Universal Configuration Required"
+   ],
+   "web_page": null,
+   "negotiated": true,
+   "controller": "deepsea-8610-mkii-genset-controller"
+  },
+  "abb-abb-rex640-hilcompatible": {
+   "id": "abb-abb-rex640-hilcompatible",
+   "name": "ABB REX640 HILCompatible",
+   "manufacturer": "ABB",
+   "applications": [
+    "Protection"
+   ],
+   "hil_devices": [
+    "HIL506+",
+    "HIL602+",
+    "HIL604",
+    "HIL606"
+   ],
+   "io_requirements": "-",
+   "additional_requirements": [
+    "HIL Connect with Universal Configuration Required"
+   ],
+   "web_page": null,
+   "negotiated": true,
+   "controller": "abb-rex640"
+  },
+  "eaton-eaton-cbc-8000-hil-compatible": {
+   "id": "eaton-eaton-cbc-8000-hil-compatible",
+   "name": "Eaton CBC 8000 HIL Compatible",
+   "manufacturer": "Eaton",
+   "applications": [],
+   "hil_devices": [
+    "HIL506+",
+    "HIL602+",
+    "HIL604",
+    "HIL606"
+   ],
+   "io_requirements": "-",
+   "additional_requirements": [
+    "HIL Connect with Universal Configuration Required"
+   ],
+   "web_page": null,
+   "negotiated": true,
+   "controller": null
+  },
+  "schweitzer-engineering-laboratories-sel700g-hilcompatible": {
+   "id": "schweitzer-engineering-laboratories-sel700g-hilcompatible",
+   "name": "SEL700G HILCompatible",
+   "manufacturer": "Schweitzer Engineering Laboratories",
+   "applications": [
+    "Protection"
+   ],
+   "hil_devices": [
+    "HIL506+",
+    "HIL602+",
+    "HIL604",
+    "HIL606"
+   ],
+   "io_requirements": "-",
+   "additional_requirements": [
+    "HIL Connect with Universal Configuration Required"
+   ],
+   "web_page": null,
+   "negotiated": true,
+   "controller": null
+  },
+  "abb-abb-rex615-hil-compatible": {
+   "id": "abb-abb-rex615-hil-compatible",
+   "name": "ABB REX615 HIL Compatible",
+   "manufacturer": "ABB",
+   "applications": [
+    "Protection"
+   ],
+   "hil_devices": [
+    "HIL506+",
+    "HIL602+",
+    "HIL604",
+    "HIL606"
+   ],
+   "io_requirements": "-",
+   "additional_requirements": [
+    "HIL Connect with Universal Configuration Required"
+   ],
+   "web_page": null,
+   "negotiated": true,
+   "controller": null
+  }
+ }
+}

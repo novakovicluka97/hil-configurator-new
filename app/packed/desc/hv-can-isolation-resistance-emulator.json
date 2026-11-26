@@ -1,0 +1,37 @@
+{
+ "id": "hv-can-isolation-resistance-emulator",
+ "name": "HV CAN Isolation Resistance Emulator Card",
+ "family": "H",
+ "part_numbers": [
+  "25244"
+ ],
+ "plate_print": "TH 25244",
+ "io_type": "Resistor emulator",
+ "channels": "2",
+ "connectors": [
+  {
+   "ref": "X1",
+   "type": "4 mm red safety socket"
+  },
+  {
+   "ref": "X2",
+   "type": "4 mm red safety socket"
+  },
+  {
+   "ref": "X3",
+   "type": "4 mm red safety socket"
+  },
+  {
+   "ref": "X4",
+   "type": "4 mm red safety socket"
+  }
+ ],
+ "plate_source": "assumed",
+ "note": "Four connectors from the page pinout; red safety sockets per the family brief; 12 relay blocks on the board.",
+ "model_file": "hv-can-isolation-resistance-emulator.glb",
+ "cad_file": "hv-can-isolation-resistance-emulator.FCStd",
+ "glb_root_node": "hv_can_isolation_resistance_emulator",
+ "glb_kB": 212.6,
+ "triangles": 3944,
+ "origin_note": "Centre of the outer face of the front plate, bottom edge; plate faces +y."
+}

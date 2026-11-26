@@ -1,0 +1,37 @@
+{
+ "id": "24v-analog-output",
+ "name": "24V Analog Output card",
+ "family": "A",
+ "part_numbers": [
+  "25371"
+ ],
+ "plate_print": "TH 25371",
+ "io_type": "Analog output",
+ "channels": "32",
+ "connectors": [
+  {
+   "ref": "X1",
+   "type": "16-pin pluggable header, 2 x 8 (Weidmueller 1289320000, mating 1277530000)"
+  },
+  {
+   "ref": "X2",
+   "type": "16-pin pluggable header, 2 x 8 (Weidmueller 1289320000, mating 1277530000)"
+  },
+  {
+   "ref": "X3",
+   "type": "16-pin pluggable header, 2 x 8 (Weidmueller 1289320000, mating 1277530000)"
+  },
+  {
+   "ref": "X4",
+   "type": "16-pin pluggable header, 2 x 8 (Weidmueller 1289320000, mating 1277530000)"
+  }
+ ],
+ "plate_source": "photo",
+ "note": "Plug positions measured on 24v_analog_output_card_01.png; used for every family A card.",
+ "model_file": "24v-analog-output.glb",
+ "cad_file": "24v-analog-output.FCStd",
+ "glb_root_node": "24v_analog_output",
+ "glb_kB": 96.0,
+ "triangles": 1444,
+ "origin_note": "Centre of the outer face of the front plate, bottom edge; plate faces +y."
+}
