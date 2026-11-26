@@ -51,6 +51,17 @@ nav.main>div:hover .mega{display:block}
 .frame iframe{display:block;width:100%;border:0;height:calc(100vh - var(--header));height:calc(100dvh - var(--header));min-height:480px}
 .page-title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
+/* Draft notice: shown on every load, dims the page until the visitor confirms. */
+dialog.draft{max-width:min(520px,calc(100vw - 32px));border:0;border-top:6px solid var(--red);padding:32px 32px 28px;
+  font-family:var(--font);color:var(--ink);box-shadow:0 24px 60px rgba(0,0,0,.3)}
+dialog.draft::backdrop{background:rgba(0,0,0,.6)}
+dialog.draft h2{margin:0 0 12px;font-size:24px;line-height:1.25}
+dialog.draft p{margin:0 0 24px;color:var(--grey)}
+dialog.draft button{background:var(--red);color:#fff;border:0;padding:12px 28px;font:inherit;font-weight:700;
+  text-transform:uppercase;letter-spacing:.02em;cursor:pointer}
+dialog.draft button:hover{background:#c40a13}
+dialog.draft button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+
 
 
 @media (max-width:1100px){
@@ -97,6 +108,18 @@ nav.main>div:hover .mega{display:block}
   </div>
 </main>
 
+<dialog class="draft" id="draft" aria-labelledby="draft-title">
+  <h2 id="draft-title">This is a draft</h2>
+  <p>This page is only a draft of what the new HIL Configurator page could look like. It is in no way a finished or final version.</p>
+  <form method="dialog"><button autofocus>I understand</button></form>
+</dialog>
+
+<script>
+  // Draft notice: open on load; only the button closes it (Esc is blocked).
+  const draft = document.getElementById('draft');
+  draft.addEventListener('cancel', (e) => e.preventDefault());
+  draft.showModal();
+</script>
 
 <script>
   // Configurator address: ?app=<url> overrides; on localhost the local dev server; else the meta tag.
