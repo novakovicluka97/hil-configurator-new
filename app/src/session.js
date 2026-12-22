@@ -1,9 +1,12 @@
-// Who is using the configurator, and calls to the app's server (/api).
-// A visitor who has not signed in is "external": the customer view, no prices.
+// Who is using the app, and calls to the app's server (/api).
+// Two doors:
+//   the configurator page: every visitor is "external". It never signs anyone in and never sends a sign-in pass.
+//   the admin page (/admin, marked <html data-door="admin">): admins sign in with email and password.
 const KEY = 'hilcfg.session';
+const ADMIN_DOOR = document.documentElement.dataset.door === 'admin';
 export const ROLES = {
   external: { label: 'Customer view', prices: false },
-  internal: { label: 'Internal', prices: true },
+  internal: { label: 'Internal', prices: true },   // the staff view: comes back with prices in version 2
   admin: { label: 'Admin', prices: true },
 };
 
@@ -22,7 +25,8 @@ function read() {
   return null;
 }
 
-const saved = read();
+// Only the admin page reads a saved sign-in. An admin who opens the configurator page is a visitor like anyone else.
+const saved = ADMIN_DOOR ? read() : null;
 export const session = {
   token: saved?.token ?? null,
   email: saved?.email ?? null,
@@ -41,25 +45,18 @@ export async function api(path, { method = 'GET', body } = {}) {
   try { r = await fetch(`api/${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }); }
   catch { throw Object.assign(new Error("Can't reach the server. Check your connection."), { status: 0 }); }
   const data = await r.json().catch(() => ({}));
-  if (r.status === 401 && session.token) { signOut(false); }   // token expired: back to the customer view
+  if (r.status === 401 && session.token) { signOut(); }   // the sign-in ran out: back to the sign-in screen
   if (!r.ok) throw Object.assign(new Error(data.error ?? `Request failed (${r.status}).`), { status: r.status });
   return data;
 }
 
-export async function signIn(email) {
-  const s = await api('login', { method: 'POST', body: { email } });
+export async function signIn(email, password) {
+  const s = await api('login', { method: 'POST', body: { email, password } });
   try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {}
   location.reload();
 }
 
-export function signOut(reload = true) {
+export function signOut() {
   try { localStorage.removeItem(KEY); } catch {}
-  if (reload) location.reload();
-}
-
-/** Tell the page around us (the Typhoon website) who is signed in. */
-export function announce() {
-  if (parent === window || !document.referrer) return;
-  // only to the page that embeds us (production: www.typhoon-hil.com)
-  parent.postMessage({ type: 'hilcfg:session', role: session.role, email: session.email }, new URL(document.referrer).origin);
+  location.reload();
 }

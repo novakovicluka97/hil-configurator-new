@@ -19,8 +19,7 @@ import { describeItem, describeCard } from './details.js';
 import { InfoPanel } from './infopanel.js';
 import { DeskMode, DESK_VIEW } from './desk.js';
 import { deskExtras } from './deskmodel.js';
-import { session, site, announce } from './session.js';
-import { AccountUI } from './account.js';
+import { session, site } from './session.js';
 import { QuoteForm } from './quote.js';
 
 // Edition: the configurator page carries <meta name="hil-edition" content="configurator"> and is the
@@ -28,8 +27,8 @@ import { QuoteForm } from './quote.js';
 const CONFIGURATOR = document.querySelector('meta[name="hil-edition"]')?.content === 'configurator';
 const CUR_KEY = 'hil-visualizer.currency', ACAD_KEY = 'hil-visualizer.academic';
 let prices = null, priceView = null, currency = 'EUR', academic = false;
-// Website: every role gets the price list's shape (parts list, "on request" lines), but only
-// roles that may see prices get numbers, and only they see prices in the panels.
+// Website: everyone gets the price list's shape (parts list, "on request" lines). Numbers show only
+// where the server allows them. On this page nobody is signed in, so there are none (version 1).
 const SHOW = session.seesPrices;
 const pricing = () => (prices && SHOW ? { prices, currency, academic } : null);
 let quote = null;
@@ -508,8 +507,6 @@ async function start() {
   };
   hilite = highlightBox('#c4161c');
   viewer.scene.add(hilite);
-  new AccountUI({ lib: () => lib, adapter });
-  announce();
   loading.textContent = 'Loading the catalogue…';
   await document.fonts.load('700 20px Barlow').catch(() => {});
   lib = await Library.create(adapter);

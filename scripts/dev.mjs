@@ -20,6 +20,7 @@ function serveStatic(dir, req, res) {
   const file = path.join(dir, p);
   if (!file.startsWith(dir + path.sep) || path.basename(file).startsWith('.') || p === '/package.json') { res.writeHead(404).end('Not found'); return; }
   fs.readFile(file, (err, buf) => {
+    if (err?.code === 'EISDIR') { res.writeHead(301, { Location: p + '/' }).end(); return; }   // /admin -> /admin/, as Apache does
     if (err) { res.writeHead(404).end('Not found'); return; }
     res.writeHead(200, { 'Content-Type': TYPES[path.extname(file).toLowerCase()] ?? 'application/octet-stream', 'Cache-Control': 'no-cache' });
     res.end(buf);

@@ -2,16 +2,11 @@
 // Shared helpers for the PHP server routes (Typhoon's Apache server).
 // Files starting with "_" are not routes: .htaccess blocks them from the web.
 //
-// Mockup login: three fixed emails, no password. The server signs a short token with
-// HILCFG_SESSION_SECRET; every protected route checks it. In production this is replaced
-// by company sign-in (SSO).
+// Sign-in: admins only, with email and password. The accounts live in the settings file as
+// email => password hash; no email or password is in the code. After sign-in the server signs a
+// short token and every protected route checks it. In production this is replaced by company sign-in (SSO).
 declare(strict_types=1);
 
-const USERS = [
-  'luka.admin@typhoon-hil.com' => 'admin',
-  'luka.internal@typhoon-hil.com' => 'internal',
-  'luka.external@typhoon-hil.com' => 'external',
-];
 const TOKEN_HOURS = 12;
 const MAX_BODY_BYTES = 1_000_000;
 
@@ -29,7 +24,7 @@ set_error_handler(function (int $no, string $msg, string $file, int $line): bool
  * One setting from the settings file. The file lives outside the web folder when the server
  * allows it (../../private/hilcfg-config.php), else next to this file as _config.php.
  */
-function config(string $key, ?string $default = null): string {
+function settings(): array {
   static $cfg = null;
   if ($cfg === null) {
     $cfg = [];
@@ -37,9 +32,19 @@ function config(string $key, ?string $default = null): string {
       if (@is_file($file)) { $cfg = require $file; break; }
     }
   }
-  $v = (string) ($cfg[$key] ?? $default ?? '');
-  if ($v === '') throw fail(500, "Server is missing $key.");
+  return $cfg;
+}
+
+function config(string $key, ?string $default = null): string {
+  $v = settings()[$key] ?? $default ?? '';
+  if (!is_string($v) || $v === '') throw fail(500, "Server is missing $key.");
   return $v;
+}
+
+/** The admin accounts: lower-case email => password hash (made by scripts/deploy-typhoon.mjs). */
+function admins(): array {
+  $a = settings()['HILCFG_ADMINS'] ?? [];
+  return is_array($a) ? $a : [];
 }
 
 /** Whether this site shows prices at all. Off unless the settings file says HILCFG_PRICES = 'on'. */
@@ -98,7 +103,16 @@ function clip(mixed $v, int $max): ?string {
   return $s === '' ? null : $s;
 }
 
-// ---------- tokens ----------
+// ---------- passwords and tokens ----------
+
+/** A stored hash reads "pbkdf2-sha256$<rounds>$<salt>$<hash>", salt and hash in base64url. */
+function password_ok(string $password, string $stored): bool {
+  $p = explode('$', $stored);
+  if (count($p) !== 4 || $p[0] !== 'pbkdf2-sha256' || (int) $p[1] < 1) return false;
+  $want = b64url_decode($p[3]);
+  if ($want === '') return false;
+  return hash_equals($want, hash_pbkdf2('sha256', $password, b64url_decode($p[2]), (int) $p[1], strlen($want), true));
+}
 
 function b64url(string $s): string { return rtrim(strtr(base64_encode($s), '+/', '-_'), '='); }
 
@@ -106,18 +120,20 @@ function b64url_decode(string $s): string {
   return (string) base64_decode(strtr($s, '-_', '+/') . str_repeat('=', (4 - strlen($s) % 4) % 4), true);
 }
 
-function sign(string $data): string {
-  return b64url(hash_hmac('sha256', $data, config('HILCFG_SESSION_SECRET'), true));
+/** $passwordHash is part of the key, so a token stops working when that admin's password changes. */
+function sign(string $data, string $passwordHash): string {
+  return b64url(hash_hmac('sha256', $data, config('HILCFG_SESSION_SECRET') . '|' . $passwordHash, true));
 }
 
 function now_ms(): int { return (int) floor(microtime(true) * 1000); }
 
-function make_token(string $email, string $role): string {
-  $body = b64url(json_encode(['email' => $email, 'role' => $role, 'exp' => now_ms() + TOKEN_HOURS * 3600_000]));
-  return $body . '.' . sign($body);
+/** A token for an admin account that exists. */
+function make_token(string $email): string {
+  $body = b64url(json_encode(['email' => $email, 'exp' => now_ms() + TOKEN_HOURS * 3600_000]));
+  return $body . '.' . sign($body, admins()[$email]);
 }
 
-/** The signed-in viewer, or role "external" for a visitor without a (valid) token. */
+/** The signed-in admin, or role "external" for a visitor without a (valid) token. */
 function viewer(): array {
   $anon = ['role' => 'external', 'email' => null];
   $h = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
@@ -125,11 +141,13 @@ function viewer(): array {
   $parts = explode('.', substr($h, 7));
   $body = $parts[0];
   $sig = $parts[1] ?? '';
-  if ($body === '' || $sig === '' || !hash_equals(sign($body), $sig)) return $anon;
+  if ($body === '' || $sig === '') return $anon;
   $p = json_decode(b64url_decode($body), true);
-  if (!is_array($p) || !is_string($p['email'] ?? null) || !is_string($p['role'] ?? null)) return $anon;
-  if (($p['exp'] ?? 0) < now_ms() || (USERS[$p['email']] ?? null) !== $p['role']) return $anon;
-  return ['role' => $p['role'], 'email' => $p['email']];
+  $email = is_array($p) && is_string($p['email'] ?? null) ? $p['email'] : '';
+  $hash = admins()[$email] ?? null;   // the email is only trusted once the signature below fits
+  if (!is_string($hash) || !hash_equals(sign($body, $hash), $sig)) return $anon;
+  if (!is_int($p['exp'] ?? null) || $p['exp'] < now_ms()) return $anon;
+  return ['role' => 'admin', 'email' => $email];
 }
 
 function require_role(array $roles): array {

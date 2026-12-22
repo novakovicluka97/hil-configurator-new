@@ -1,0 +1,19 @@
+<!doctype html>
+<!-- The admin door. data-door="admin" tells the app this page may sign in; the configurator page never does. -->
+<html lang="en" data-door="admin">
+<head>
+<meta charset="utf-8">
+<!-- Everything below loads from the app's main folder, one level up. -->
+<base href="../">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>HIL Configurator admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="admin/admin.css">
+</head>
+<body>
+<main id="admin" style="height:100%"></main>
+<script type="module" src="src/adminpage.js"></script>
+</body>
+</html>

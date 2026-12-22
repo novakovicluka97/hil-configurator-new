@@ -1,9 +1,9 @@
-// Admin panel (admin role only; the server checks the role on every call).
+// Admin panel: the whole admin page (/admin) after sign-in. The server checks the admin's pass on every call.
 //   Products and prices: rename a product, change its description, hide it, edit list and academic prices.
 //   Add a product, Team and roles: preview screens of the full build (shown, not saved yet).
 //   Quote requests: what customers sent with "Request a Quote".
-// Saved edits apply to everyone on their next page load; closing the panel reloads this page.
-import { api, site } from './session.js';
+// Saved edits apply to every visitor on their next page load.
+import { api, site, session, signOut } from './session.js';
 
 const PRICES = site.prices === true;   // a site without prices shows no price fields and saves none
 const CUR = ['EUR', 'USD', 'CHF'];
@@ -17,27 +17,25 @@ const h = (tag, attrs = {}, ...kids) => {
 const when = (iso) => iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
 
 export class AdminPanel {
-  constructor({ lib, adapter }) {
+  /** lib: { products: Map of catalogue rows }. root: the element the page is drawn into. */
+  constructor({ lib, adapter, root }) {
     this.lib = lib; this.adapter = adapter;
-    this.changed = false;
     this.tab = 'products';
     this.body = h('div', { className: 'adm-body' });
     this.status = h('span', { className: 'adm-status', role: 'status' });
     const tab = (id, label) => h('button', { type: 'button', className: 'adm-tab', onclick: () => this.show(id) }, label);
     this.tabs = { products: tab('products', PRICES ? 'Products and prices' : 'Products'), add: tab('add', 'Add a product'), team: tab('team', 'Team and roles'),
       quotes: tab('quotes', 'Quote requests') };
-    this.dlg = h('dialog', { className: 'adm', 'aria-label': 'Admin panel' },
-      h('div', { className: 'adm-head' },
-        h('h2', {}, 'Admin panel'),
+    root.replaceChildren(h('div', { className: 'adm' },
+      h('header', { className: 'adm-head' },
+        h('h1', {}, 'HIL Configurator admin'),
         h('nav', { className: 'adm-tabs' }, ...Object.values(this.tabs)),
         this.status,
-        h('button', { type: 'button', className: 'btn', onclick: () => this.dlg.close() }, 'Close')),
-      this.body);
-    this.dlg.addEventListener('close', () => { if (this.changed) location.reload(); });
-    document.body.append(this.dlg);
+        h('span', { className: 'adm-who', title: session.email }, session.email),
+        h('button', { type: 'button', className: 'btn', onclick: () => signOut() }, 'Sign out')),
+      this.body));
+    this.show(this.tab);
   }
-
-  open() { this.dlg.showModal(); this.show(this.tab); }
 
   show(tab) {
     this.tab = tab;
@@ -113,8 +111,7 @@ export class AdminPanel {
         const res = await api('admin/products', { method: 'POST', body: { id: r.id, name: name.value, description: desc.value, visible: vis.checked,
           ...(PRICES ? { list: vals(list), academic: acad ? vals(acad) : null } : {}) } });
         msg.textContent = `Saved by ${res.updated_by}, ${when(res.updated_at)}`;
-        this.changed = true;
-        this.status.textContent = 'Changes saved. This page reloads when you close the panel.';
+        this.status.textContent = 'Changes saved. Visitors see them on their next page load.';
       } catch (e) { msg.textContent = e.message; save.disabled = false; }
     });
     return card;
@@ -186,8 +183,8 @@ export class AdminPanel {
   team() {
     const ROLE = { admin: 'Admin', internal: 'Internal' };
     const people = [
-      { email: 'luka.admin@typhoon-hil.com', role: 'admin', by: 'set up at launch', seen: 'today' },
-      { email: 'luka.internal@typhoon-hil.com', role: 'internal', by: 'company account', seen: 'today' },
+      { email: session.email, role: 'admin', by: 'set up at launch', seen: 'today' },
+      { email: 'name.surname@typhoon-hil.com', role: 'internal', by: 'company account', seen: 'example' },
     ];
     const tbody = h('tbody');
     const msg = h('span', { className: 'adm-msg', role: 'status' });
@@ -225,7 +222,7 @@ export class AdminPanel {
   async quotes() {
     this.body.replaceChildren(h('p', { className: 'hint' }, 'Loading quote requests…'));
     const rows = await api('admin/quotes');
-    if (!rows.length) { this.body.replaceChildren(h('p', { className: 'hint' }, 'No quote requests yet. Send one with "Request a Quote" in the customer view.')); return; }
+    if (!rows.length) { this.body.replaceChildren(h('p', { className: 'hint' }, 'No quote requests yet. Send one with "Request a Quote" on the configurator page.')); return; }
     const items = (q) => (q.parts ?? []).reduce((n, g) => n + g.lines.filter(l => !l.included).reduce((a, l) => a + l.qty, 0), 0);
     this.body.replaceChildren(
       h('p', { className: 'hint' }, 'In production these also go to HubSpot, next to the leads Marketing already works with.'),
@@ -234,7 +231,7 @@ export class AdminPanel {
           h('strong', {}, q.name), h('span', {}, q.company ?? ''), h('a', { href: `mailto:${q.email}` }, q.email),
           h('span', { className: 'hint' }, `${items(q)} items · ${q.pricing} · ${when(q.created_at)}`)),
         q.message ? h('p', { className: 'adm-qmsg' }, q.message) : null,
-        h('p', { className: 'hint' }, `Application area: ${q.vertical ?? '–'} · Country: ${q.country ?? '–'} · Sent as: ${q.viewer_role} · Currency: ${q.currency ?? '–'}`),
+        h('p', { className: 'hint' }, `Application area: ${q.vertical ?? '–'} · Country: ${q.country ?? '–'} · Currency: ${q.currency ?? '–'}`),
         h('table', { className: 'parts' },
           h('thead', {}, h('tr', {}, h('th', {}, 'Part no.'), h('th', {}, 'Name'), h('th', {}, 'Qty'))),
           h('tbody', {}, ...(q.parts ?? []).flatMap(g => [

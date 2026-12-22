@@ -35,8 +35,6 @@ nav.main>div:hover a.top svg{transform:rotate(180deg)}
 .tools{display:flex;gap:26px;align-items:center;font-size:20px}
 .tools button{background:none;border:0;padding:6px;cursor:pointer;color:var(--ink);display:flex;align-items:center;gap:8px;font:inherit;position:relative}
 .tools svg{width:26px;height:26px}
-.tools .dot{position:absolute;top:2px;right:0;width:10px;height:10px;border-radius:50%;background:var(--red);border:2px solid #fff;display:none}
-.tools .signed .dot{display:block}
 
 .mega{position:absolute;left:0;right:0;top:var(--header);background:#fff;box-shadow:0 12px 24px rgba(0,0,0,.08);display:none}
 nav.main>div:hover .mega{display:block}
@@ -94,7 +92,6 @@ dialog.draft button:focus-visible{outline:3px solid var(--ink);outline-offset:3p
     <div class="tools">
       <button type="button" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10.5" cy="10.5" r="7"/><path d="M16 16l6 6"/></svg></button>
       <button type="button" aria-label="Language">EN <svg viewBox="0 0 12 12" style="width:13px;height:13px"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
-      <button type="button" id="account" aria-label="Sign in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 22c.8-4.6 4.2-7 8.5-7s7.7 2.4 8.5 7"/></svg><span class="dot"></span></button>
     </div>
   </div>
 </header>
@@ -128,21 +125,6 @@ dialog.draft button:focus-visible{outline:3px solid var(--ink);outline-offset:3p
   const appUrl = q || (local ? `http://${location.hostname}:8765/` : document.querySelector('meta[name="configurator-url"]').content);
   const frame = document.getElementById('configurator');
   frame.src = appUrl;
-  const appOrigin = new URL(appUrl).origin;
-
-  // Person icon: opens the configurator's sign-in (production: the company sign-in).
-  const acc = document.getElementById('account');
-  acc.addEventListener('click', () => {
-    frame.parentElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    frame.contentWindow.postMessage({ type: 'hilcfg:open-login' }, appOrigin);
-  });
-  // The configurator tells us who is signed in.
-  addEventListener('message', (e) => {
-    if (e.origin !== appOrigin || e.data?.type !== 'hilcfg:session') return;
-    const signed = e.data.role !== 'external' || !!e.data.email;
-    acc.classList.toggle('signed', signed);
-    acc.title = signed ? `Signed in: ${e.data.email} (${e.data.role})` : 'Typhoon staff sign-in';
-  });
 </script>
 </body>
 </html>

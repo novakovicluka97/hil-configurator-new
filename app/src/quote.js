@@ -1,6 +1,6 @@
 // "Request a Quote": a short form that sends the current setup (parts without prices) to the server.
 // In production the server also forwards it to HubSpot, where Marketing already handles leads.
-import { api, session } from './session.js';
+import { api } from './session.js';
 
 const h = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag);
@@ -60,7 +60,6 @@ export class QuoteForm {
     this.form.querySelector('#q-summary').textContent =
       `Your setup: ${n} item${n === 1 ? '' : 's'}, ${r.academic ? 'academic' : 'commercial'} use. We send the full parts list with your request.`;
     const F = this.form.elements;
-    if (session.email && !F.email.value) F.email.value = session.email;
     this.form.hidden = false; this.done.hidden = true;
     this.form.querySelector('#q-err').hidden = true;
     this.dlg.showModal();
