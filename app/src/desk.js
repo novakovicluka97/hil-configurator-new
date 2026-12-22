@@ -33,6 +33,7 @@ const PARTS = { X0: 0.64, MARGIN: 0.025, GAP: 0.022, EDGE: 0.02 };   // mat from
 const SWITCH = { x: -1.02, z: -0.14, w: 0.17, h: 0.032, d: 0.1 };      // small generic network switch (scenery, unpriced)
 const STANDOFF = 0.012;                           // a plug-in board on a cable stands on standoffs of this height
 export const DESK_VIEW = {
+  fitAspect: 1.4,           // the desk is wide: on a narrower screen the camera steps back (viewer.reset)
   position: new THREE.Vector3(0.75, 2.45, 4.7),
   target: new THREE.Vector3(-0.42, 0.62, -0.02),
   snapTarget: (view) => new THREE.Vector3(view === 'top' ? 0 : -0.3, 0.8, 0),

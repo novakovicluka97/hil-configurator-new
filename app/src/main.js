@@ -460,7 +460,12 @@ async function setMode(mode, draft = null, rackItem = null) {
     viewer.setStock(HC_VIEW);
     if (!rackItem) hash('#hil-connect');
   }
+  if (loaded && firstVisit(mode)) guide(mode);
 }
+
+/** The guide of one mode. The rack guide lets the visitor try the mode switch, so it returns to the rack before each step. */
+let loaded = false;
+function guide(mode) { return startGuide(mode, mode === 'rack' ? () => (state.mode === 'rack' ? null : setMode('rack')) : null); }
 
 function configure(id) {
   const item = state.layout.items.find(i => i.id === id);
@@ -473,7 +478,7 @@ function wireControls() {
   });
   for (const b of document.querySelectorAll('#door button')) b.addEventListener('click', () => setDoor(b.dataset.door));
   for (const b of document.querySelectorAll('#views button')) b.addEventListener('click', () => viewer.snap(b.dataset.view));
-  $('#guide').addEventListener('click', () => startGuide(() => state.mode === 'rack' ? null : setMode('rack')));
+  $('#guide').addEventListener('click', () => guide(state.mode));
   for (const b of document.querySelectorAll('#mode button')) b.addEventListener('click', () => {
     if (b.dataset.mode !== state.mode) setMode(b.dataset.mode).catch(fail);
   });
@@ -620,7 +625,8 @@ async function start() {
   else if (location.hash === '#hil-connect') await setMode('hilconnect');
   else if (location.hash === '#desk') await setMode('desk');
   loading.hidden = true;
-  if (state.mode === 'rack' && firstVisit()) startGuide();
+  loaded = true;
+  if (firstVisit(state.mode)) guide(state.mode);
   window.hilViewer = { viewer, state, lib, editor, desk, stats: () => viewer.stats(), select, selectCable, setDoor, setMode, hc, savePdf };
 }
 

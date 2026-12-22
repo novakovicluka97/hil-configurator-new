@@ -1,20 +1,42 @@
-// The first-visit guide: ten steps, each one lights up one control and says what it does.
-// Uses driver.js (MIT), loaded only when the guide runs. The rest of the page is dimmed and blurred.
+// The first-visit guides: each step lights up one control and says what it does. One guide per mode
+// (rack, desk, HIL Connect); each starts by itself the first time its mode is opened.
+// Uses driver.js (MIT), loaded only when a guide runs. The rest of the page is dimmed and blurred.
+// The lit-up control stays usable, so the visitor can try what the step says. Only the X closes a guide.
 const VER = '1.14.0', CDN = `https://cdn.jsdelivr.net/npm/driver.js@${VER}/dist/`;
-const SEEN = 'hil-visualizer.guide-seen';
+const SEEN = (name) => `hil-visualizer.guide-seen${name === 'rack' ? '' : '.' + name}`;
+const PHONE = matchMedia('(max-width:760px)');
 
-const STEPS = [
-  [null, 'Welcome', 'Build your HIL test bench in 3D and ask for a quote. This guide shows you how, in 10 short steps.'],
-  ['#view', 'The 3D view', 'Drag to turn the rack. Scroll to zoom. Right-drag to move the picture. Click a device or a cable to select it.', 'over'],
-  ['#cube', 'View cube', 'Click a side of the cube to look from the front, the back, a side or the top.', 'left'],
-  ['#mode', 'Rack, Desk or HIL Connect', 'Pick what you build: a full rack, a small setup on a desk, or your own HIL Connect.', 'left'],
-  ['#tour-add', 'Add a product', 'Search or filter the list. Click a product, then choose a free place for it in the rack.', 'left'],
-  ['#ed-custom-hc', 'Custom HIL Connect', 'Need your own mix of cards? Build a HIL Connect slot by slot, then add it to the rack.', 'left'],
-  ['#tour-map', 'Your rack, top to bottom', 'Click a unit to select it. Then move it up or down, set it up, or remove it.', 'left'],
-  ['#cab-routing', 'Cables', 'Cables are drawn for you. Here you choose how they run. The cable products you need are listed below.', 'left'],
-  ['#tour-rack', 'Start over, examples, save', 'Undo a step, load an example rack, or save your rack. Rack height and door are just below.', 'left'],
-  ['#rfq', 'Request a Quote', 'Done building? Send the setup to Typhoon HIL. You also get a PDF with pictures and the parts list.', 'top'],
-];
+// [control, title, text, side on a wide screen, options]. look: only shown, not usable (it would leave the guide).
+// corner: the control fills the screen, so the text sits in its corner. phone: a smaller control to light up on a phone.
+const GUIDES = {
+  rack: [
+    [null, 'Welcome', 'Build your HIL test bench in 3D and ask for a quote. This guide shows you how, in 10 short steps.'],
+    ['#view', 'The 3D view', 'Try it now: drag to turn the rack, scroll or pinch to zoom. Click a device or a cable to select it.', 'over', { corner: true }],
+    ['#cube', 'View cube', 'Click a side of the cube to look from the front, the back, a side or the top.', 'left'],
+    ['#mode', 'Rack, Desk or HIL Connect', 'Pick what you build: a full rack, a small setup on a desk, or your own HIL Connect.', 'left'],
+    ['#tour-add', 'Add a product', 'Search or filter the list. Click a product, then choose a free place for it in the rack.', 'left'],
+    ['#ed-custom-hc', 'Custom HIL Connect', 'Need your own mix of cards? This button lets you build a HIL Connect slot by slot.', 'left', { look: true }],
+    ['#tour-map', 'Your rack, top to bottom', 'Click a unit to select it. Then move it up or down, set it up, or remove it.', 'left'],
+    ['#cab-routing', 'Cables', 'Cables are drawn for you. Here you choose how they run. The cable products you need are listed below.', 'left'],
+    ['#tour-rack', 'Start over, examples, save', 'Undo a step, load an example rack, or save your rack. Rack height and door are just below.', 'left'],
+    ['#rfq', 'Request a Quote', 'Done building? This button sends the setup to Typhoon HIL. You also get a PDF with pictures and the parts list.', 'top', { look: true }],
+  ],
+  desk: [
+    ['#view', 'Your desk setup', 'A small setup on a lab desk. Drag to turn it, scroll or pinch to zoom.', 'over', { corner: true }],
+    ['#tour-desk-hil', 'HIL devices', 'Pick the HIL device and how many you need, from one to four.', 'left'],
+    ['#desk-rows', 'Rows, top to bottom', 'Each device has two rows. Choose the row you want to fill.', 'left'],
+    ['#desk-parts', 'Parts', 'Click a board to put it on the chosen row. A controller sits on its board.', 'left'],
+    ['#rfq', 'Request a Quote', 'Done? This button sends the setup to Typhoon HIL.', 'top', { look: true }],
+  ],
+  hilconnect: [
+    ['#view', 'Your HIL Connect', 'You see it from behind, where the cards go in. Drag to turn it.', 'over', { corner: true }],
+    ['#hc-presets', 'Start from', 'Begin with a ready mix of cards, or with an empty one.', 'left'],
+    ['#hc-slots', 'Slots', 'Pick the slot you want to fill or change.', 'left'],
+    ['#hc-picker', 'Cards', 'Then pick the card for that slot.', 'left'],
+    ['#hc-meter', 'Channels', 'Shows how many HIL channels your cards use, and the limit.', 'left'],
+    ['#tour-hc-done', 'Put it in the rack', 'When it is ready, these buttons place it in your rack.', 'left', { look: true }],
+  ],
+};
 
 let loading = null;
 function load() {
@@ -47,24 +69,51 @@ function blurAround(pad) {
   return () => { run = false; panes.forEach(p => p.remove()); };
 }
 
+/** Phone: the text is a sheet at the bottom of the screen, so the lit-up control goes to the top of it. */
+function toTop(el) {
+  if (!el || el.id === 'driver-dummy-element') return;
+  const y = el.closest('.stage') ? 0 : el.getBoundingClientRect().top + scrollY - 14;
+  scrollTo({ top: Math.max(0, y) });
+}
+const touchWords = (t) => t.replace('scroll or pinch', 'pinch').replace(/Click/g, 'Tap').replace(/click/g, 'tap');
+
 let open = false;
-/** Run the guide. `before` puts the page in the state the steps describe (rack mode). */
-export async function startGuide(before) {
-  if (open) return;
+/**
+ * Run the guide of one mode. `ensure` puts the page back in that mode; it runs before the
+ * guide starts and before every step, because a step may let the visitor switch modes.
+ */
+export async function startGuide(name, ensure = null) {
+  const list = GUIDES[name];
+  if (open || !list) return;
   open = true;
   try {
     const driver = await load();
-    await before?.();
-    const PAD = 6, unblur = blurAround(PAD);
-    driver({
-      showProgress: true, progressText: '{{current}} of {{total}}', stagePadding: PAD, stageRadius: 4,
-      overlayColor: '#14161a', overlayOpacity: 0.45, popoverClass: 'hil-tour', disableActiveInteraction: true,
-      nextBtnText: 'Next', prevBtnText: 'Back', doneBtnText: 'Start building',
-      steps: STEPS.map(([element, title, description, side]) => ({ ...(element ? { element } : {}), popover: { title, description, ...(side ? { side, align: 'center' } : {}) } })),
-      onDestroyed: () => { open = false; unblur(); document.querySelector('.panel')?.scrollTo({ top: 0 }); try { localStorage.setItem(SEEN, '1'); } catch {} },
-    }).drive();
+    await ensure?.();
+    const PAD = 6, unblur = blurAround(PAD), phone = PHONE.matches;
+    const steps = list.map(([element, title, description, side, o = {}]) => ({
+      ...(element ? { element: (phone && o.phone) || element } : {}),
+      disableActiveInteraction: !!o.look,
+      ...(phone ? { scrollIntoView: false } : {}),          // on a phone the guide scrolls by itself, see toTop
+      popover: { title, description: phone ? touchWords(description) : description, ...(side ? { side, align: 'center' } : {}), popoverClass: `hil-tour${o.corner ? ' hil-tour-corner' : ''}` },
+    }));
+    const d = driver({
+      steps, showProgress: true, progressText: '{{current}} of {{total}}', stagePadding: PAD, stageRadius: 4,
+      overlayColor: '#14161a', overlayOpacity: 0.45, popoverClass: 'hil-tour',
+      overlayClickBehavior: 'none', allowKeyboardControl: false,          // only the X closes the guide
+      nextBtnText: 'Next', prevBtnText: 'Back', doneBtnText: list.length > 6 ? 'Start building' : 'Got it',
+      onHighlightStarted: (el) => { if (phone) toTop(el); },
+      onNextClick: async () => { await ensure?.(); d.moveNext(); },
+      onPrevClick: async () => { await ensure?.(); d.movePrevious(); },
+      onDestroyed: () => {
+        open = false; unblur();
+        document.querySelector('.panel')?.scrollTo({ top: 0 });
+        if (phone) scrollTo({ top: 0 });
+        try { localStorage.setItem(SEEN(name), '1'); } catch {}
+      },
+    });
+    d.drive();
   } catch (e) { open = false; console.warn('The guide could not start:', e); }
 }
 
-/** First visit: the guide starts by itself. Afterwards only from the "Guide" button. */
-export function firstVisit() { try { return localStorage.getItem(SEEN) !== '1'; } catch { return false; } }
+/** First time in this mode: its guide starts by itself. Afterwards only from the "Guide" button. */
+export function firstVisit(name) { try { return localStorage.getItem(SEEN(name)) !== '1'; } catch { return false; } }

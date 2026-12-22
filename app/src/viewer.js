@@ -75,7 +75,15 @@ export class Viewer {
 
   setBackground(color) { this.scene.background = new THREE.Color(color); this.scene.fog = new THREE.Fog(color, 8, 18); }
 
-  reset(animate = true) { this._go(this.stock.position.clone(), this.stock.target.clone(), animate); }
+  reset(animate = true) {
+    const s = this.stock, target = s.target.clone(), off = s.position.clone().sub(target);
+    // a wide scene (fitAspect: the narrowest screen shape it fills) on a narrower screen: step back until its width fits again
+    if (s.fitAspect) {
+      const half = (deg) => Math.tan(THREE.MathUtils.degToRad(deg / 2));
+      off.multiplyScalar(Math.max(1, (s.fitAspect * half(38)) / (this.camera.aspect * half(this.camera.fov))));
+    }
+    this._go(target.clone().add(off), target, animate);
+  }
 
   /** Switch to another mode's stock view (and its snap framing). */
   setStock(stock, animate = true) { this.stock = stock; this.reset(animate); }

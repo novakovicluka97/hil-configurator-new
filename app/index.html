@@ -328,6 +328,17 @@ dialog.tdlg.qdlg{width:min(1040px,calc(100vw - 24px));padding:52px 46px 44px}
 .driver-popover.hil-tour .driver-popover-footer button{font:600 .88rem/1 var(--ty-font);text-shadow:none;border-radius:0;padding:9px 14px;border:1px solid #cfcfcf;background:#fff;color:#222}
 .driver-popover.hil-tour .driver-popover-footer .driver-popover-next-btn{background:var(--ty-red);border-color:var(--ty-red);color:#fff}
 .driver-popover.hil-tour .driver-popover-footer .driver-popover-next-btn:hover{background:#c50a13}
+.driver-popover.hil-tour .driver-popover-close-btn{width:40px;height:40px;font-size:22px;color:#555}
+#tour-pick{display:flex;flex-direction:column;gap:8px}
+/* a step about the whole 3D view: the text sits in the lower left corner, so the view stays free to try */
+.driver-popover.hil-tour-corner{left:16px!important;right:auto!important;top:auto!important;bottom:60px!important}
+.driver-popover.hil-tour-corner .driver-popover-arrow{display:none}
+/* phone: the text is a sheet at the bottom of the screen; the lit-up control is scrolled to the top */
+@media (max-width:760px){
+  .driver-popover.hil-tour{left:10px!important;right:10px!important;top:auto!important;bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;max-width:none;width:auto;min-width:0;box-shadow:0 6px 30px rgba(0,0,0,.35)}
+  .driver-popover.hil-tour .driver-popover-arrow{display:none}
+  .driver-popover.hil-tour .driver-popover-footer button{padding:12px 18px;font-size:.95rem}
+}
 @media (max-width:640px){dialog.tdlg.qdlg{padding:48px 20px 28px}.rfq-grid{grid-template-columns:1fr}.rfq-f{margin-bottom:20px}}
 </style>
 <script type="importmap">
@@ -375,9 +386,11 @@ dialog.tdlg.qdlg{width:min(1040px,calc(100vw - 24px));padding:52px 46px 44px}
     </section>
     <div id="ed-msg" class="note" role="alert" hidden></div>
     <section id="tour-add">
+      <div id="tour-pick">
       <button class="btn" type="button" id="ed-custom-hc">+ Build a custom HIL Connect</button>
       <input id="ed-search" type="search" placeholder="Search products" aria-label="Search products" autocomplete="off">
       <div class="chips" id="ed-cats" role="group" aria-label="Category"></div>
+      </div>
       <ul id="ed-products" class="prod-list"></ul>
     </section>
     <section id="tour-map">
@@ -493,12 +506,8 @@ dialog.tdlg.qdlg{width:min(1040px,calc(100vw - 24px));padding:52px 46px 44px}
     </div>
 
     <div id="desk-panel" class="sub-panel" hidden>
-      <header>
-        <h1>Desk</h1>
-        <p class="sub">One to four HIL devices on a lab desk. Choose a row (or a device), then click a board; controllers seat on their board.</p>
-      </header>
       <div id="desk-price-slot"></div>
-      <section>
+      <section id="tour-desk-hil">
         <div class="label">HIL devices</div>
         <div class="seg wrap" role="group" aria-label="HIL device model on the desk" id="desk-hil"></div>
         <div class="row stack-row">
@@ -537,13 +546,12 @@ dialog.tdlg.qdlg{width:min(1040px,calc(100vw - 24px));padding:52px 46px 44px}
       <header>
         <h1 id="hc-title">HIL Connect</h1>
         <p id="hc-price" class="price-line" hidden></p>
-        <p class="sub">Seen from behind. Pick a slot, then a card.</p>
       </header>
+      <div id="tour-hc-done">
       <section id="hc-addbar" class="rackbar">
         <label class="field"><span>Name in the rack</span>
           <input id="hc-label" maxlength="40" placeholder="e.g. Customer test bench IO" autocomplete="off"></label>
         <button class="btn primary" type="button" id="hc-add">Add this HIL Connect to the rack</button>
-        <p class="hint">Goes into the lowest free 6U space; move it from there.</p>
       </section>
       <section id="hc-rackbar" class="rackbar" hidden>
         <p id="hc-rackwhere"></p>
@@ -552,6 +560,7 @@ dialog.tdlg.qdlg{width:min(1040px,calc(100vw - 24px));padding:52px 46px 44px}
           <button class="btn" type="button" id="hc-back">Discard changes</button>
         </div>
       </section>
+      </div>
       <section>
         <div class="label" id="lbl-presets">Start from</div>
         <div class="seg" role="group" aria-labelledby="lbl-presets" id="hc-presets">
