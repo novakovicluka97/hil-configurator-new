@@ -21,6 +21,7 @@ import { DeskMode, DESK_VIEW } from './desk.js';
 import { deskExtras } from './deskmodel.js';
 import { session, site } from './session.js';
 import { QuoteForm } from './quote.js';
+import { saveQuotePdf, setupLink, setupFromHash, isSetupHash } from './quotepdf.js';
 
 // Edition: the configurator page carries <meta name="hil-edition" content="configurator"> and is the
 // only one published with list prices (priced/prices.json). The viewer never loads them.
@@ -110,6 +111,65 @@ async function buildScene() {
   renderPrices();
   // switch port rule: say it where the user is looking, unless a message is already showing
   if (plan.network?.message && $('#ed-msg').hidden) editor.message(plan.network.message, 'warn');
+}
+
+/** The setup as the quote request and the PDF's link carry it. */
+const currentSetup = () => (state.mode === 'desk' ? { scene: 'desk', ...desk.cfg } : state.config);
+
+/**
+ * Two pictures of the setup for the PDF: light background whatever the page's theme, nothing selected.
+ * Rack: front and back. Desk: the usual view and from above (its back is only the pegboard).
+ */
+function pictures() {
+  const light = { ...themeColors(), bg: '#ffffff', floor: '#eceef1', label: '#3d454f' };
+  const marks = [hilite, ...endHilites, desk?.hilite].filter(o => o?.visible);
+  try {
+    viewer.setBackground(light.bg);
+    scenery.setTheme(light);
+    if (state.mode === 'desk') desk.setTheme(light);
+    for (const o of marks) o.visible = false;
+    const s = viewer.stock;
+    const from = (view, dir) => { const t = s.snapTarget(view); return viewer.shot(t.clone().addScaledVector(t.clone().set(...dir).normalize(), s.snapDist(view) * 0.86), t); };   // a little closer than on screen
+    if (state.mode === 'desk') {
+      const top = s.snapTarget('top');
+      return [{ label: 'Your desk', ...viewer.shot(s.target.clone().lerp(s.position, 0.6), s.target, 1680, 700) },   // closer than on screen
+        { label: 'From above', ...viewer.shot(top.clone().addScaledVector(top.clone().set(0, 1, 0.0001).normalize(), 2.7), top, 1680, 700) }];
+    }
+    return [{ label: 'Front', ...from('front', [0.14, 0.1, 1]) }, { label: 'Back', ...from('back', [-0.14, 0.1, -1]) }];
+  } finally {
+    for (const o of marks) o.visible = true;
+    applyTheme();
+  }
+}
+
+/** Save the setup as a PDF. `visitor`: details from the quote form, when a request was sent. */
+async function savePdf(visitor = null) {
+  await building;
+  if (!state.parts) throw new Error('The parts list is not ready yet.');
+  const desk_ = state.mode === 'desk';
+  return saveQuotePdf({ title: desk_ ? '' : state.config.testbedName, kind: desk_ ? 'Desk setup' : 'Rack setup', academic,
+    parts: state.parts, pictures: pictures(), visitor, link: await setupLink(currentSetup()) });
+}
+
+/** Open the setup that the page address carries (the link printed in a PDF). */
+async function openLink() {
+  const cfg = await setupFromHash(location.hash);
+  try {
+    if (!cfg) throw new Error('unreadable');
+    if (cfg.scene === 'desk') {
+      if (state.mode !== 'desk') await setMode('desk');
+      await desk.commit(cfg, ['Setup opened from your link.', 'ok']);
+    } else {
+      if (state.mode !== 'rack') await setMode('rack');
+      const problems = editor.load(cfg);
+      if (!problems.length) editor.message('Setup opened from your link.');
+    }
+  } catch (e) {
+    console.warn('Setup link not opened:', e);
+    editor.message('This link could not be read, so nothing was changed.', 'warn');
+  }
+  // the long link leaves the address bar; what stays is the mode, as everywhere else
+  history.replaceState(null, '', location.pathname + location.search + (state.mode === 'desk' ? '#desk' : state.mode === 'hilconnect' ? '#hil-connect' : ''));
 }
 
 /** Running total and parts list (configurator only). */
@@ -469,6 +529,7 @@ function wireControls() {
   hc.onSaved = () => editor.refreshSaved();
   hc.onBack = () => { const id = hc.rackItem?.id ?? null; setMode('rack').then(() => select(id)).catch(fail); };
   addEventListener('hashchange', () => {
+    if (isSetupHash(location.hash)) { openLink().catch(fail); return; }
     const want = location.hash === '#hil-connect' ? 'hilconnect' : location.hash === '#desk' ? 'desk' : 'rack';
     if (want !== state.mode) setMode(want).catch(fail);
   });
@@ -515,8 +576,8 @@ async function start() {
   if (CONFIGURATOR) {
     prices = await adapter.loadPrices();
     try { const c = localStorage.getItem(CUR_KEY); if (prices.currencies.includes(c)) currency = c; } catch {}
-    quote = new QuoteForm({ getRequest: () => ({ parts: state.parts, config: state.mode === 'desk' ? { scene: 'desk', ...desk.cfg } : state.config, academic, currency }) });
-    priceView = new PriceView({ onCurrency: setCurrency, onAcademic: setAcademic, showPrices: SHOW, sitePrices: site.prices === true, saveFile: adapter.saveFile, onQuote: () => quote.open() });
+    quote = new QuoteForm({ getRequest: () => ({ parts: state.parts, config: currentSetup(), academic, currency }), onPdf: savePdf });
+    priceView = new PriceView({ onCurrency: setCurrency, onAcademic: setAcademic, showPrices: SHOW, sitePrices: site.prices === true, saveFile: adapter.saveFile, onQuote: () => quote.open(), onPdf: () => savePdf(quote.sent) });
     // first visit: the page's default (academic for this version); afterwards the viewer's own choice
     academic = document.querySelector('meta[name="hil-pricing-default"]')?.content === 'academic';
     try { const a = localStorage.getItem(ACAD_KEY); if (a != null) academic = a === '1'; } catch {}
@@ -557,10 +618,11 @@ async function start() {
   editor.load(await adapter.loadJSON(SAMPLE));
   editor.refreshSaved();
   await building;
-  if (location.hash === '#hil-connect') await setMode('hilconnect');
+  if (isSetupHash(location.hash)) await openLink();
+  else if (location.hash === '#hil-connect') await setMode('hilconnect');
   else if (location.hash === '#desk') await setMode('desk');
   loading.hidden = true;
-  window.hilViewer = { viewer, state, lib, editor, desk, stats: () => viewer.stats(), select, selectCable, setDoor, setMode, hc };
+  window.hilViewer = { viewer, state, lib, editor, desk, stats: () => viewer.stats(), select, selectCable, setDoor, setMode, hc, savePdf };
 }
 
 start().catch(fail);

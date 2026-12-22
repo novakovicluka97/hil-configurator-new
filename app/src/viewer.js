@@ -153,6 +153,27 @@ export class Viewer {
     this.last = now;
   }
 
+  /**
+   * A still picture of the scene from `pos`, looking at `target`: {url (JPEG data URL), w, h}.
+   * Drawn at its own size in one go, then the view on screen is put back before the browser paints.
+   */
+  shot(pos, target, w = 1200, h = 1000) {
+    const R = this.renderer, size = R.getSize(new THREE.Vector2()), ratio = R.getPixelRatio();
+    const cam = this.camera.clone();
+    cam.fov = 38; cam.aspect = w / h;
+    cam.position.copy(pos); cam.lookAt(target); cam.updateProjectionMatrix();
+    let url;
+    try {
+      R.setPixelRatio(1); R.setSize(w, h, false);
+      R.clear(); R.render(this.scene, cam);
+      url = R.domElement.toDataURL('image/jpeg', 0.88);
+    } finally {
+      R.setPixelRatio(ratio); R.setSize(size.x, size.y, false);
+      R.clear(); R.render(this.scene, this.camera);
+    }
+    return { url, w, h };
+  }
+
   /** Draw calls of the main scene and recent frame timing. */
   stats() {
     const f = this.frames.slice(1), n = f.length || 1;

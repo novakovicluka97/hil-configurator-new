@@ -10,7 +10,7 @@ const DATE = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-GB', {
 
 export class PriceView {
   /** sitePrices false: the site has no prices at all, so nothing on screen talks about them. */
-  constructor({ onCurrency, onAcademic, showPrices = true, sitePrices = true, saveFile = null, onQuote = null }) {
+  constructor({ onCurrency, onAcademic, showPrices = true, sitePrices = true, saveFile = null, onQuote = null, onPdf = null }) {
     this.list = null;
     this.showPrices = showPrices;
     this.sitePrices = sitePrices;
@@ -21,6 +21,9 @@ export class PriceView {
     $('#parts-csv').addEventListener('click', () => this.saveCSV());
     $('#price-quote').addEventListener('click', () => onQuote?.());
     $('#rfq').addEventListener('click', () => onQuote?.());
+    $('#parts-pdf').hidden = !onPdf;
+    $('#parts-pdf').addEventListener('click', () => this.savePdf());
+    this.onPdf = onPdf;
     this.onQuote = onQuote;
     this.saveFile = saveFile;
     $('#parts-copy').hidden = !showPrices;
@@ -94,6 +97,16 @@ export class PriceView {
       msg.replaceChildren('Copying is blocked here; the list is selected below, press Ctrl+C.', ta);
       ta.select();
     }
+  }
+
+  /** The setup as a PDF: pictures and this parts list, never prices. */
+  async savePdf() {
+    const msg = $('#parts-msg'), btn = $('#parts-pdf');
+    if (!this.onPdf || !this.list) return;
+    btn.disabled = true; msg.textContent = 'Making the PDF…';
+    try { await this.onPdf(); msg.textContent = 'PDF saved. Look in your downloads.'; }
+    catch (e) { msg.textContent = `The PDF could not be made (${e?.message ?? e}).`; }
+    finally { btn.disabled = false; }
   }
 
   async saveCSV() {
