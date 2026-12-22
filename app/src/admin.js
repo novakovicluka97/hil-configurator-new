@@ -231,7 +231,7 @@ export class AdminPanel {
           h('strong', {}, q.name), h('span', {}, q.company ?? ''), h('a', { href: `mailto:${q.email}` }, q.email),
           h('span', { className: 'hint' }, `${items(q)} items · ${q.pricing} · ${when(q.created_at)}`)),
         q.message ? h('p', { className: 'adm-qmsg' }, q.message) : null,
-        h('p', { className: 'hint' }, `Application area: ${q.vertical ?? '–'} · Country: ${q.country ?? '–'} · Currency: ${q.currency ?? '–'}`),
+        h('p', { className: 'hint' }, `Market vertical: ${q.vertical ?? '–'} · Job function: ${q.job_function ?? '–'} · Country: ${q.country ?? '–'}`),
         h('table', { className: 'parts' },
           h('thead', {}, h('tr', {}, h('th', {}, 'Part no.'), h('th', {}, 'Name'), h('th', {}, 'Qty'))),
           h('tbody', {}, ...(q.parts ?? []).flatMap(g => [

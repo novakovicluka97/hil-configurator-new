@@ -3,6 +3,9 @@
 // The PDF library (jsPDF) is loaded only when the first PDF is asked for.
 
 const JSPDF = 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js';
+// Arimo: an open font shaped like Helvetica / Arial, with Central European, Cyrillic, Greek and Vietnamese letters.
+const FONT_AT = 'https://cdn.jsdelivr.net/npm/@expo-google-fonts/arimo@0.4.3/';
+const FONT_FILES = { normal: '400Regular/Arimo_400Regular.ttf', bold: '700Bold/Arimo_700Bold.ttf' };
 const RED = [233, 12, 23], INK = [34, 34, 34], GREY = [110, 116, 122], LINE = [214, 218, 222], BAND = [242, 243, 245];
 const PAGE = { w: 210, h: 297, m: 15 };   // A4, millimetres
 const PT = 0.3528;                        // one point of font size in millimetres
@@ -19,15 +22,36 @@ function jsPDF() {
   return lib;
 }
 
+let fontFiles = null;
+/** The font files as jsPDF wants them: [[style, file name, base64], ...]. */
+function wideFont() {
+  fontFiles ??= Promise.all(Object.entries(FONT_FILES).map(async ([style, file]) => {
+    const r = await fetch(FONT_AT + file);
+    if (!r.ok) throw new Error(`font ${r.status}`);
+    const bytes = new Uint8Array(await r.arrayBuffer());
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return [style, file.split('/').pop(), btoa(bin)];
+  })).catch((e) => { fontFiles = null; throw e; });
+  return fontFiles;
+}
+
 /**
- * The PDF's built-in fonts know Western European letters only. Other Latin letters lose their
- * accents (ć -> c); anything else becomes "?".
+ * The PDF's built-in font knows Western European letters only. A text with other letters
+ * (Novaković, Müller is fine, Ђорђе is not) switches the whole PDF to the wide font above.
+ * Only when that font cannot be loaded do letters lose their accents (ć -> c) or become "?".
  */
-const SWAP = { 'đ': 'dj', 'Đ': 'Dj', 'ł': 'l', 'Ł': 'L', 'ı': 'i', '→': '->', '←': '<-', '–': '-', '—': '-', '−': '-', '‘': "'", '’': "'", '“': '"', '”': '"', '„': '"', '«': '"', '»': '"', '‚': "'", '…': '...', '•': '-' };
-function plain(text) {
+const SWAP = { 'đ': 'dj', 'Đ': 'Dj', 'ł': 'l', 'Ł': 'L', 'ı': 'i', '–': '-', '—': '-', '−': '-', '‘': "'", '’': "'", '“': '"', '”': '"', '„': '"', '«': '"', '»': '"', '‚': "'", '…': '...', '•': '-' };
+const MARKS = '–—−‘’“”„‚…•';   // punctuation the built-in font can stand in for
+const ARROWS = { '→': '->', '←': '<-' };
+const isWide = (text) => [...String(text ?? '')].some(ch => ch.charCodeAt(0) > 0xff && !MARKS.includes(ch) && !ARROWS[ch]);
+/** For the wide font: everything stays, except arrows and control characters. */
+const whole = (text) => [...String(text ?? '')].map(ch => ARROWS[ch] ?? (ch < ' ' ? ' ' : ch)).join('');
+function narrow(text) {
   let out = '';
   for (const ch of String(text ?? '')) {
     if (SWAP[ch]) { out += SWAP[ch]; continue; }
+    if (ARROWS[ch]) { out += ARROWS[ch]; continue; }
     if (ch.charCodeAt(0) <= 0xff) { out += ch >= ' ' ? ch : ' '; continue; }
     const base = ch.normalize('NFKD').replace(/[̀-ͯ]/g, '');
     out += base && [...base].every(c => c.charCodeAt(0) <= 0xff) ? base : '?';
@@ -51,7 +75,17 @@ export async function saveQuotePdf(o) {
   const PDF = await jsPDF();
   const doc = new PDF({ unit: 'mm', format: 'a4', compress: true });
   const { w: W, h: H, m: M } = PAGE, inner = W - 2 * M, bottom = H - 20;
-  const font = (size, style = 'normal', color = INK) => { doc.setFont('helvetica', style); doc.setFontSize(size); doc.setTextColor(...color); };
+  // every text that goes in; one letter outside Western European switches the PDF to the wide font
+  const texts = [o.title, o.visitor?.name, o.visitor?.company, o.visitor?.country,
+    ...o.parts.groups.flatMap(g => [g.name, ...g.lines.flatMap(l => [l.part, l.name, l.note, ...(l.made ?? []).flatMap(m => [m.part, m.name])])])];
+  let family = 'helvetica', plain = narrow;
+  if (texts.some(isWide)) {
+    try {
+      for (const [style, file, data] of await wideFont()) { doc.addFileToVFS(file, data); doc.addFont(file, 'Arimo', style); }
+      family = 'Arimo'; plain = whole;
+    } catch (e) { console.warn('PDF: the wide font was not loaded, accents are dropped.', e); }
+  }
+  const font = (size, style = 'normal', color = INK) => { doc.setFont(family, style); doc.setFontSize(size); doc.setTextColor(...color); };
   let y = M;
 
   // ---- head ----

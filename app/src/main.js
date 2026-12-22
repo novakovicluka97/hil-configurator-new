@@ -129,7 +129,7 @@ function pictures() {
     if (state.mode === 'desk') desk.setTheme(light);
     for (const o of marks) o.visible = false;
     const s = viewer.stock;
-    const from = (view, dir) => { const t = s.snapTarget(view); return viewer.shot(t.clone().addScaledVector(t.clone().set(...dir).normalize(), s.snapDist(view) * 0.86), t); };   // a little closer than on screen
+    const from = (view, dir) => { const t = s.snapTarget(view); return viewer.shot(t.clone().addScaledVector(t.clone().set(...dir).normalize(), s.snapDist(view) * 0.92), t); };   // a little closer than on screen
     if (state.mode === 'desk') {
       const top = s.snapTarget('top');
       return [{ label: 'Your desk', ...viewer.shot(s.target.clone().lerp(s.position, 0.6), s.target, 1680, 700) },   // closer than on screen

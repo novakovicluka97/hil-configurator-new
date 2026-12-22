@@ -296,6 +296,30 @@ dialog.tdlg::backdrop{background:rgba(20,22,25,.55)}
 .tbtn.ghost{background:#fff;color:#222;border-color:#cfcfcf}
 .tbtn.wide{width:100%;text-transform:uppercase;letter-spacing:.06em}
 .tf select{font:inherit;font-size:.95rem;color:#222;background:#fff;border:1px solid #cfcfcf;border-radius:2px;padding:9px 10px;min-height:40px}
+/* Request a Quote: the look of the form on typhoon-hil.com/hil-configurator */
+dialog.tdlg.qdlg{width:min(1040px,calc(100vw - 24px));padding:52px 46px 44px}
+.rfq-x{position:absolute;top:10px;right:12px;font-family:Arial,sans-serif;font-size:2rem;font-weight:400;line-height:1;background:none;border:0;cursor:pointer;color:#333;padding:6px 10px}
+.rfq-form{display:flex;flex-direction:column}
+.rfq-grid{display:grid;grid-template-columns:1fr 1fr;column-gap:22px}
+.rfq-f{display:flex;flex-direction:column;margin:0 0 30px;min-width:0}
+.rfq-l{font-size:15px;letter-spacing:.6px;line-height:26px;color:#333;margin-bottom:4px}
+.rfq-star{color:var(--ty-red)}
+.rfq-note{font-size:13px;letter-spacing:.52px;color:var(--ty-grey);margin:0 0 6px}
+.rfq-f input,.rfq-f select{box-sizing:border-box;font:inherit;font-size:16px;line-height:20px;color:#000;background:#fff;border:1px solid #e3e5e6;border-radius:2px;padding:12px 15px 10px;width:100%;min-height:46px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.rfq-f select{appearance:none;-webkit-appearance:none;padding-right:44px;cursor:pointer;
+  background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9'%3E%3Cpath d='M1 1.5l6 6 6-6' fill='none' stroke='%23333' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 16px center/13px}
+.rfq-f input:focus,.rfq-f select:focus{outline:2px solid var(--ty-red);outline-offset:-1px;border-color:var(--ty-red)}
+.rfq-legal{margin:4px 0 22px;font-size:16px;line-height:1.45;color:var(--ty-grey)}
+.rfq-legal a{color:var(--ty-red)}
+.rfq-consent{display:flex;align-items:flex-start;gap:10px;font-size:16px;letter-spacing:.6px;color:var(--ty-grey);margin:0 0 34px 4px;cursor:pointer}
+.rfq-consent input{width:18px;height:18px;margin:2px 0 0;flex:none;accent-color:var(--ty-red)}
+.rfq-form .tdlg-err{margin:-14px 0 20px}
+.rfq-submit{font:inherit;font-weight:600;font-size:16px;color:#fff;background:var(--ty-red);border:2px solid var(--ty-red);border-radius:0;padding:14px 66px 12px;cursor:pointer}
+.rfq-submit:hover{background:#c50a13;border-color:#c50a13}
+.rfq-submit:disabled{opacity:.6;cursor:default}
+.rfq-done{display:flex;flex-direction:column;gap:14px}
+.rfq-done[hidden],.rfq-form[hidden]{display:none}
+@media (max-width:640px){dialog.tdlg.qdlg{padding:48px 20px 28px}.rfq-grid{grid-template-columns:1fr}.rfq-f{margin-bottom:20px}}
 </style>
 <script type="importmap">
 { "imports": {

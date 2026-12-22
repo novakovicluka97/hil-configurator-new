@@ -1,4 +1,5 @@
-// "Request a Quote": a short form that sends the current setup (parts without prices) to the server.
+// "Request a Quote": the same form as on typhoon-hil.com/hil-configurator (the HubSpot form there):
+// same fields, same choices, same wording. It sends the current setup (parts without prices) to the server.
 // In production the server also forwards it to HubSpot, where Marketing already handles leads.
 import { api } from './session.js';
 
@@ -15,9 +16,18 @@ function cleanParts(list) {
   return list.groups.map(g => ({ group: g.name, lines: g.lines.map(l => ({ part: l.part || null, name: l.name, qty: l.qty, ...(l.included ? { included: true } : {}) })) }));
 }
 
-/** Application areas: each one has its own Typhoon HIL sales contact. */
-export const VERTICALS = ['Power electronics', 'E-mobility and automotive', 'Microgrids and power systems', 'Renewables and storage',
-  'Aerospace and defense', 'Motor drives', 'Academia and research', 'Other'];
+// The choices of the website's form, in its order and spelling.
+export const JOBS = ['Director', 'Senior Executive', 'Manager', 'Engineer', 'Full Professor', 'Assistant/Associate Professor', 'Researcher', 'Student', 'PhD Student', 'Other'];
+export const VERTICALS = ['Academia', 'e-Mobility', 'Grid Modernization', 'Industrial Applications'];
+const COUNTRIES = `Afghanistan|Albania|Algeria|Andorra|Angola|Antigua and Barbuda|Argentina|Armenia|Australia|Austria|Azerbaijan|Bahamas|Bahrain|Bangladesh|Barbados|Belarus|Belgium|Belize|Benin|Bhutan|Bolivia|Bosnia Herzegovina|Botswana|Brazil|Brunei|Bulgaria|Burkina Faso|Burundi|Cambodia|Cameroon|Canada|Cape Verde|Central African Rep|Chad|Chile|China|Colombia|Comoros|Congo|Congo {Democratic Rep}|Costa Rica|Croatia|Cuba|Cyprus|Czech Republic|Denmark|Djibouti|Dominica|Dominican Republic|East Timor|Ecuador|Egypt|El Salvador|Equatorial Guinea|Eritrea|Estonia|Ethiopia|Fiji|Finland|France|Gabon|Gambia|Georgia|Germany|Ghana|Greece|Grenada|Guatemala|Guinea|Guinea-Bissau|Guyana|Haiti|Honduras|Hungary|Hong Kong|Iceland|India|Indonesia|Iran|Iraq|Ireland {Republic}|Israel|Italy|Ivory Coast|Jamaica|Japan|Jordan|Kazakhstan|Kenya|Kiribati|Korea North|Kosovo|Kuwait|Kyrgyzstan|Laos|Latvia|Lebanon|Lesotho|Liberia|Libya|Liechtenstein|Lithuania|Luxembourg|Macedonia|Madagascar|Malawi|Malaysia|Maldives|Mali|Malta|Marshall Islands|Mauritania|Mauritius|Mexico|Micronesia|Moldova|Monaco|Mongolia|Montenegro|Morocco|Mozambique|Myanmar, (Burma)|Namibia|Nauru|Nepal|Netherlands|New Zealand|Nicaragua|Niger|Nigeria|Norway|Oman|Pakistan|Palau|Panama|Papua New Guinea|Paraguay|Peru|Philippines|Poland|Portugal|Qatar|Romania|Russian Federation|Rwanda|St Kitts & Nevis|Saint Lucia|Saint Vincent & the Grenadines|Samoa|San Marino|Sao Tome & Principe|Saudi Arabia|Senegal|Serbia|Seychelles|Sierra Leone|Singapore|Slovakia|Slovenia|Solomon Islands|Somalia|South Africa|South Sudan|Spain|Sri Lanka|Sudan|Suriname|Swaziland|Sweden|Switzerland|Syria|South Korea|Taiwan|Tajikistan|Tanzania|Thailand|Togo|Tonga|Trinidad & Tobago|Tunisia|Turkey|Turkmenistan|Tuvalu|Uganda|Ukraine|United Arab Emirates|United Kingdom|United States|Uruguay|Uzbekistan|Vanuatu|Vatican City|Venezuela|Viet Nam|Yemen|Zambia|Zimbabwe|United States Minor Outlying Islands|Puerto Rico|Macau`.split('|');
+const PRIVACY = 'https://www.typhoon-hil.com/typhoon-hil-privacy-policy/';
+
+const star = () => h('span', { className: 'rfq-star', 'aria-hidden': 'true' }, '*');
+const field = (label, input, note = null) => h('label', { className: 'rfq-f' },
+  h('span', { className: 'rfq-l' }, label, star()), note ? h('span', { className: 'rfq-note' }, note) : null, input);
+const text = (name, extra = {}) => h('input', { name, required: true, ...extra });
+const select = (name, options) => h('select', { name, required: true },
+  h('option', { value: '' }, 'Please Select'), ...options.map(o => h('option', { value: o }, o)));
 
 export class QuoteForm {
   /** onPdf(visitor): saves the setup as a PDF; `sent` keeps the details of the last request for it. */
@@ -25,53 +35,51 @@ export class QuoteForm {
     this.getRequest = getRequest;
     this.onPdf = onPdf;
     this.sent = null;
-    const field = (label, input) => h('label', { className: 'tf' }, h('span', {}, label), input);
-    this.form = h('form', { className: 'tdlg-body', method: 'dialog' },
-      h('p', { className: 'tdlg-lead', id: 'q-summary' }),
-      h('div', { className: 'tgrid' },
-        field('Full name *', h('input', { name: 'name', required: true, autocomplete: 'name', maxLength: 120 })),
-        field('Work email *', h('input', { name: 'email', type: 'email', required: true, autocomplete: 'email', maxLength: 200 })),
-        field('Company or university', h('input', { name: 'company', autocomplete: 'organization', maxLength: 200 })),
-        field('Country', h('input', { name: 'country', autocomplete: 'country-name', maxLength: 80 })),
+    this.form = h('form', { className: 'rfq-form', method: 'dialog' },
+      h('div', { className: 'rfq-grid' },
+        field('First Name', text('firstname', { autocomplete: 'given-name', maxLength: 60 })),
+        field('Last Name', text('lastname', { autocomplete: 'family-name', maxLength: 60 })),
+        field('Work Email', text('email', { type: 'email', autocomplete: 'email', maxLength: 200 })),
+        field('Company Name', text('company', { autocomplete: 'organization', maxLength: 200 })),
+        field('Country', select('country', COUNTRIES)),
+        field('Primary Job Function', select('job', JOBS)),
       ),
-      field('Application area', h('select', { name: 'vertical' }, h('option', { value: '' }, 'Choose one (optional)'),
-        ...VERTICALS.map(v => h('option', { value: v }, v)))),
-      field('What will you test? (optional)', h('textarea', { name: 'message', rows: 3, maxLength: 4000 })),
+      field('Company Market Vertical', select('vertical', VERTICALS), '* For academic customers, please select “Academia”.'),
+      h('p', { className: 'rfq-legal' },
+        'Typhoon HIL is committed to protecting and respecting your privacy. You can unsubscribe from these communications at any time. For more information please review our ',
+        h('a', { href: PRIVACY, target: '_blank', rel: 'noopener' }, 'Privacy Policy'), '.'),
+      h('label', { className: 'rfq-consent' }, h('input', { type: 'checkbox', name: 'consent', required: true }),
+        h('span', {}, 'I agree to receive other communications from Typhoon HIL.', star())),
       h('p', { className: 'tdlg-err', id: 'q-err', role: 'alert', hidden: true }),
-      h('div', { className: 'tdlg-actions' },
-        h('button', { type: 'button', className: 'tbtn ghost', id: 'q-cancel' }, 'Cancel'),
-        h('button', { type: 'submit', className: 'tbtn', id: 'q-send' }, 'Send request')),
+      h('div', {}, h('button', { type: 'submit', className: 'rfq-submit', id: 'q-send' }, 'Submit')),
     );
-    this.done = h('div', { className: 'tdlg-body', hidden: true },
+    this.done = h('div', { className: 'rfq-done', hidden: true },
       h('p', { className: 'tdlg-lead' }, 'Thank you. Your request is with Typhoon HIL.'),
       h('p', {}, 'A Typhoon HIL engineer will check your setup and reply by email.'),
       h('p', { className: 'tdlg-err', id: 'q-pdf-msg', role: 'status', hidden: true }),
       h('div', { className: 'tdlg-actions' },
         h('button', { type: 'button', className: 'tbtn ghost', id: 'q-pdf', hidden: !onPdf }, 'Download PDF'),
         h('button', { type: 'button', className: 'tbtn', id: 'q-close' }, 'Close')));
-    this.dlg = h('dialog', { className: 'tdlg', 'aria-labelledby': 'q-title' },
-      h('div', { className: 'tdlg-head' }, h('h2', { id: 'q-title' }, 'Request a Quote'),
-        h('button', { type: 'button', className: 'tdlg-x', 'aria-label': 'Close' }, '×')),
+    this.dlg = h('dialog', { className: 'tdlg qdlg', 'aria-label': 'Request a Quote' },
+      h('button', { type: 'button', className: 'rfq-x', 'aria-label': 'Close' }, '×'),
       this.form, this.done);
     document.body.append(this.dlg);
-    this.dlg.querySelector('.tdlg-x').addEventListener('click', () => this.dlg.close());
-    this.form.querySelector('#q-cancel').addEventListener('click', () => this.dlg.close());
+    this.dlg.querySelector('.rfq-x').addEventListener('click', () => this.dlg.close());
     this.done.querySelector('#q-close').addEventListener('click', () => this.dlg.close());
     this.done.querySelector('#q-pdf').addEventListener('click', () => this.pdf());
     this.form.addEventListener('submit', (e) => { e.preventDefault(); this.send(); });
   }
 
   open() {
-    const r = this.getRequest();
-    const n = r.parts ? r.parts.groups.reduce((a, g) => a + g.lines.filter(l => !l.included).reduce((s, l) => s + l.qty, 0), 0) : 0;
-    this.form.querySelector('#q-summary').textContent =
-      `Your setup: ${n} item${n === 1 ? '' : 's'}, ${r.academic ? 'academic' : 'commercial'} use. We send the full parts list with your request.`;
-    const F = this.form.elements;
+    const r = this.getRequest(), F = this.form.elements;
+    // the page's "Academic use" switch and the form's vertical say the same thing
+    if (r.academic && !F.vertical.value) F.vertical.value = 'Academia';
     this.form.hidden = false; this.done.hidden = true;
     this.form.querySelector('#q-err').hidden = true;
     this.done.querySelector('#q-pdf-msg').hidden = true;
     this.dlg.showModal();
-    F.namedItem('name').focus();
+    this.dlg.scrollTop = 0;
+    F.firstname.focus();
   }
 
   async send() {
@@ -80,15 +88,16 @@ export class QuoteForm {
     btn.disabled = true; btn.textContent = 'Sending…'; err.hidden = true;
     try {
       await api('quote', { method: 'POST', body: {
-        name: f.namedItem('name').value, email: f.email.value, company: f.company.value, country: f.country.value, message: f.message.value, vertical: f.vertical.value,
+        firstname: f.firstname.value, lastname: f.lastname.value, email: f.email.value, company: f.company.value,
+        country: f.country.value, job: f.job.value, vertical: f.vertical.value, consent: f.consent.checked,
         pricing: r.academic ? 'academic' : 'commercial', currency: r.currency, parts: cleanParts(r.parts), config: r.config,
       } });
-      this.sent = { name: f.namedItem('name').value, company: f.company.value, country: f.country.value };
+      this.sent = { name: `${f.firstname.value} ${f.lastname.value}`.trim(), company: f.company.value, country: f.country.value };
       form.reset();
       form.hidden = true; this.done.hidden = false;
     } catch (e) {
       err.textContent = e.message; err.hidden = false;
-    } finally { btn.disabled = false; btn.textContent = 'Send request'; }
+    } finally { btn.disabled = false; btn.textContent = 'Submit'; }
   }
 
   /** The setup as a PDF, with the details just sent. */
