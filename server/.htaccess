@@ -1,0 +1,11 @@
+# Apache settings for the whole site folder. Uploaded as /public/.htaccess.
+
+<IfModule mod_headers.c>
+  # Browsers ask every time whether a file changed, so a new upload shows at once.
+  # "private" is needed: with plain "no-cache", Cloudflare tells browsers to keep scripts for a month.
+  Header unset Expires
+  Header set Cache-Control "private, no-cache"
+
+  # Only Typhoon's own pages may show the app in a frame.
+  Header always set Content-Security-Policy "frame-ancestors 'self' https://typhoon-hil.com https://*.typhoon-hil.com"
+</IfModule>

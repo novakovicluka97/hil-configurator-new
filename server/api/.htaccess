@@ -1,0 +1,20 @@
+# Apache settings for the PHP server routes. This file is uploaded with them.
+
+# Hand the sign-in token (the Authorization header) to PHP. Without this line Apache drops it
+# and every signed-in visitor looks signed out.
+CGIPassAuth On
+
+# Routes have no ".php" in the address: /api/login runs login.php, /api/admin/products runs admin/products.php.
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME}.php -f
+RewriteRule ^([a-z0-9/-]+)$ $1.php [L]
+
+# Answers from the server part are never kept by browsers or Cloudflare.
+<IfModule mod_headers.c>
+  Header set Cache-Control "no-store"
+</IfModule>
+
+# Helper and settings files (names starting with "_") are never served.
+<FilesMatch "^_">
+  Require all denied
+</FilesMatch>

@@ -9,9 +9,12 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const DATE = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
 export class PriceView {
-  constructor({ onCurrency, onAcademic, showPrices = true, saveFile = null, onQuote = null }) {
+  /** sitePrices false: the site has no prices at all, so nothing on screen talks about them. */
+  constructor({ onCurrency, onAcademic, showPrices = true, sitePrices = true, saveFile = null, onQuote = null }) {
     this.list = null;
     this.showPrices = showPrices;
+    this.sitePrices = sitePrices;
+    document.querySelector('.academic-toggle span').textContent = sitePrices ? 'Academic pricing' : 'Academic use';
     $('#price-academic').addEventListener('change', (e) => onAcademic(e.target.checked));
     for (const b of document.querySelectorAll('#currency button')) b.addEventListener('click', () => onCurrency(b.dataset.cur));
     $('#parts-copy').addEventListener('click', () => this.copy());
@@ -31,7 +34,7 @@ export class PriceView {
     const show = this.showPrices;
     for (const b of document.querySelectorAll('#currency button')) b.setAttribute('aria-pressed', String(b.dataset.cur === list.currency));
     const count = list.groups.reduce((n, g) => n + g.lines.filter(l => !l.included).reduce((a, l) => a + l.qty, 0), 0);
-    $('#price-total').textContent = show ? totalText(list) : `${count} item${count === 1 ? '' : 's'} · price on request`;
+    $('#price-total').textContent = show ? totalText(list) : `${count} item${count === 1 ? '' : 's'}${this.sitePrices ? ' · price on request' : ''}`;
     $('#price-note').textContent = show
       ? `${list.academic ? 'Academic list prices' : 'List prices'} of ${DATE(list.date)}. Internal. Not an offer.`
       : 'Send this setup to Typhoon HIL. An engineer checks it and replies with your quote.';

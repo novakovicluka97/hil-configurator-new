@@ -7,6 +7,13 @@ export const ROLES = {
   admin: { label: 'Admin', prices: true },
 };
 
+/**
+ * What this site offers, decided by the server before anything is drawn.
+ * prices: false means no prices for anyone, staff included (version 1). If the server cannot be asked, stay on the safe side.
+ */
+export const site = (await fetch('api/site', { headers: { Accept: 'application/json' } })
+  .then((r) => (r.ok ? r.json() : null)).catch(() => null)) ?? { prices: false };
+
 function read() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null');
@@ -21,7 +28,7 @@ export const session = {
   email: saved?.email ?? null,
   role: saved?.role ?? 'external',
   get signedIn() { return !!this.token; },
-  get seesPrices() { return ROLES[this.role].prices; },
+  get seesPrices() { return site.prices === true && ROLES[this.role].prices; },
   get isAdmin() { return this.role === 'admin'; },
 };
 

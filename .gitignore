@@ -5,15 +5,12 @@
 !/app/
 !/wp-mock/
 !/scripts/
-!/supabase/
+!/server/
 
-# Real prices and Supabase CLI state stay local.
-/supabase/seed/
-/supabase/supabase/
-.temp/
+# The PHP settings file holds the database password and the token secret.
+_config.php
 
 .env
 .env.*
 node_modules/
-.vercel/
 ~$*

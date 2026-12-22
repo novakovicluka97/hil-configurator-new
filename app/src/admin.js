@@ -3,8 +3,9 @@
 //   Add a product, Team and roles: preview screens of the full build (shown, not saved yet).
 //   Quote requests: what customers sent with "Request a Quote".
 // Saved edits apply to everyone on their next page load; closing the panel reloads this page.
-import { api } from './session.js';
+import { api, site } from './session.js';
 
+const PRICES = site.prices === true;   // a site without prices shows no price fields and saves none
 const CUR = ['EUR', 'USD', 'CHF'];
 const KINDS = { 'hil-device': 'HIL devices', 'hil-connect': 'HIL Connect cards', 'hil-compatible': 'HIL compatibles', 'third-party': 'Third-party', accessory: 'Accessories', other: 'Other' };
 const h = (tag, attrs = {}, ...kids) => {
@@ -23,7 +24,7 @@ export class AdminPanel {
     this.body = h('div', { className: 'adm-body' });
     this.status = h('span', { className: 'adm-status', role: 'status' });
     const tab = (id, label) => h('button', { type: 'button', className: 'adm-tab', onclick: () => this.show(id) }, label);
-    this.tabs = { products: tab('products', 'Products and prices'), add: tab('add', 'Add a product'), team: tab('team', 'Team and roles'),
+    this.tabs = { products: tab('products', PRICES ? 'Products and prices' : 'Products'), add: tab('add', 'Add a product'), team: tab('team', 'Team and roles'),
       quotes: tab('quotes', 'Quote requests') };
     this.dlg = h('dialog', { className: 'adm', 'aria-label': 'Admin panel' },
       h('div', { className: 'adm-head' },
@@ -76,7 +77,8 @@ export class AdminPanel {
     onlyEdited.addEventListener('change', render);
     this.body.replaceChildren(
       h('div', { className: 'adm-tools' }, search, kind, h('label', { className: 'adm-check' }, onlyEdited, h('span', {}, 'Only edited')), count),
-      h('p', { className: 'hint' }, 'Empty name or description keeps the catalogue text. An empty price means "on request". Saved changes go live for everyone on their next page load.'),
+      h('p', { className: 'hint' }, PRICES ? 'Empty name or description keeps the catalogue text. An empty price means "on request". Saved changes go live for everyone on their next page load.'
+        : 'Empty name or description keeps the catalogue text. Saved changes go live for everyone on their next page load.'),
       list);
     render();
   }
@@ -97,9 +99,9 @@ export class AdminPanel {
       h('div', { className: 'adm-fields' },
         h('label', { className: 'tf' }, h('span', {}, 'Name shown'), name),
         h('label', { className: 'tf' }, h('span', {}, 'Description'), desc)),
-      h('div', { className: 'adm-prices' },
+      PRICES ? h('div', { className: 'adm-prices' },
         h('div', { className: 'adm-money' }, h('span', {}, 'List'), ...CUR.map(c => h('label', {}, h('em', {}, c), list[c]))),
-        acad ? h('div', { className: 'adm-money' }, h('span', {}, 'Academic'), ...CUR.map(c => h('label', {}, h('em', {}, c), acad[c]))) : null),
+        acad ? h('div', { className: 'adm-money' }, h('span', {}, 'Academic'), ...CUR.map(c => h('label', {}, h('em', {}, c), acad[c]))) : null) : null,
       h('div', { className: 'adm-act' }, h('label', { className: 'adm-check' }, vis, h('span', {}, 'Visible')), save, msg));
     const dirty = () => { save.disabled = false; msg.textContent = 'Not saved'; };
     for (const e of [name, desc, ...Object.values(list), ...(acad ? Object.values(acad) : [])]) e.addEventListener('input', dirty);
@@ -109,7 +111,7 @@ export class AdminPanel {
       save.disabled = true; msg.textContent = 'Saving…';
       try {
         const res = await api('admin/products', { method: 'POST', body: { id: r.id, name: name.value, description: desc.value, visible: vis.checked,
-          list: vals(list), academic: acad ? vals(acad) : null } });
+          ...(PRICES ? { list: vals(list), academic: acad ? vals(acad) : null } : {}) } });
         msg.textContent = `Saved by ${res.updated_by}, ${when(res.updated_at)}`;
         this.changed = true;
         this.status.textContent = 'Changes saved. This page reloads when you close the panel.';

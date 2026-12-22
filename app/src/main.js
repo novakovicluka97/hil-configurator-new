@@ -19,7 +19,7 @@ import { describeItem, describeCard } from './details.js';
 import { InfoPanel } from './infopanel.js';
 import { DeskMode, DESK_VIEW } from './desk.js';
 import { deskExtras } from './deskmodel.js';
-import { session, announce } from './session.js';
+import { session, site, announce } from './session.js';
 import { AccountUI } from './account.js';
 import { QuoteForm } from './quote.js';
 
@@ -519,7 +519,7 @@ async function start() {
     prices = await adapter.loadPrices();
     try { const c = localStorage.getItem(CUR_KEY); if (prices.currencies.includes(c)) currency = c; } catch {}
     quote = new QuoteForm({ getRequest: () => ({ parts: state.parts, config: state.mode === 'desk' ? { scene: 'desk', ...desk.cfg } : state.config, academic, currency }) });
-    priceView = new PriceView({ onCurrency: setCurrency, onAcademic: setAcademic, showPrices: SHOW, saveFile: adapter.saveFile, onQuote: () => quote.open() });
+    priceView = new PriceView({ onCurrency: setCurrency, onAcademic: setAcademic, showPrices: SHOW, sitePrices: site.prices === true, saveFile: adapter.saveFile, onQuote: () => quote.open() });
     // first visit: the page's default (academic for this version); afterwards the viewer's own choice
     academic = document.querySelector('meta[name="hil-pricing-default"]')?.content === 'academic';
     try { const a = localStorage.getItem(ACAD_KEY); if (a != null) academic = a === '1'; } catch {}

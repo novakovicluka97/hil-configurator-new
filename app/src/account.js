@@ -1,12 +1,14 @@
 // Account bar (top of the right panel) and the Typhoon HIL sign-in screen.
 // Mockup sign-in: email only. Production: "Sign in with Microsoft" for @typhoon-hil.com accounts.
-import { session, signIn, signOut, ROLES } from './session.js';
+import { session, site, signIn, signOut, ROLES } from './session.js';
 
 const LOGO = 'https://www.typhoon-hil.com/wp-content/uploads/2024/12/typhoon-hil-logo.svg';
+// What each demo account gets. A site without prices (site.prices false) does not mention them.
+const P = site.prices === true;
 const DEMO = [
-  ['luka.admin@typhoon-hil.com', 'Admin', 'edit products, prices, see quote requests'],
-  ['luka.internal@typhoon-hil.com', 'Internal', 'customer view plus list prices'],
-  ['luka.external@typhoon-hil.com', 'External', 'customer view, no prices'],
+  ['luka.admin@typhoon-hil.com', 'Admin', P ? 'edit products, prices, see quote requests' : 'edit products, see quote requests'],
+  ['luka.internal@typhoon-hil.com', 'Internal', P ? 'customer view plus list prices' : 'staff view'],
+  ['luka.external@typhoon-hil.com', 'External', P ? 'customer view, no prices' : 'customer view'],
 ];
 
 const h = (tag, attrs = {}, ...kids) => {
@@ -75,7 +77,7 @@ export class AccountUI {
       h('button', { type: 'button', className: 'tdlg-x', 'aria-label': 'Close', onclick: () => this.login.close() }, '×'),
       h('div', { className: 'login-brand' }, h('img', { src: LOGO, alt: 'Typhoon HIL', width: 64, height: 64 })),
       h('h2', {}, 'Sign in'),
-      h('p', { className: 'login-sub' }, 'Typhoon HIL staff see list prices and internal tools.'),
+      h('p', { className: 'login-sub' }, P ? 'Typhoon HIL staff see list prices and internal tools.' : 'Typhoon HIL staff sign in here for internal tools.'),
       form);
     document.body.append(this.login);
     this.email = email;
