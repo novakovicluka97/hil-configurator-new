@@ -101,13 +101,16 @@ try {
 }
 
 // 5. Does the site answer as it should?
-const login = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"email":"nobody@example.com","password":"wrong"}' };
+// The wrong password is random on purpose: Cloudflare answers 403 itself when it sees a well-known weak password
+// (such as "wrong"), and the request then never reaches the server.
+const login = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'nobody@example.com', password: crypto.randomUUID() }) };
 const checks = [
   ['', 200, 'the page'],
   ['src/main.js', 200, 'the app code'],
   ['admin/', 200, 'the admin page'],
   ['api/login', 401, 'sign-in refuses a wrong password', login],
   ['api/admin/quotes', 401, 'admin data needs sign-in'],
+  ['api/admin/team', 401, 'the team list needs sign-in'],
   ...GONE.map((p) => [p, 404, 'removed file is gone']),
   ['api/site', 200, 'server part answers'],
   ['api/catalog', 200, 'database reachable'],

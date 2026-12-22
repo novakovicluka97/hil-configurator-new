@@ -165,6 +165,10 @@ input[type=search]{font:inherit;color:var(--fg);background:var(--bg);border:1px 
 .prod[aria-disabled="true"]{color:var(--muted)}
 .prod .why{grid-column:1/-1;font-size:.8rem;color:var(--muted);font-style:italic}
 .prod .hint{grid-column:1/-1;font-size:.8rem;color:var(--muted)}
+.prod-act{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--chip);padding:4px 6px 8px}
+.prod-act .hint{flex-basis:100%;font-size:.8rem;color:var(--muted)}
+.prod-note{padding:4px 6px 6px;font-size:.85rem;font-weight:600;color:var(--accent)}
+.prod-note.warn{font-weight:400;color:var(--warn-fg);background:var(--warn-bg)}
 .pending{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--chip);border-left:3px solid var(--accent);border-radius:4px;padding:8px 10px;font-size:.9rem}
 .rack-map{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .rack-map li{display:grid;grid-template-columns:5.2em minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid var(--line);min-height:32px;padding:0 2px}

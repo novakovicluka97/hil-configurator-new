@@ -2,9 +2,10 @@
 // Shared helpers for the PHP server routes (Typhoon's Apache server).
 // Files starting with "_" are not routes: .htaccess blocks them from the web.
 //
-// Sign-in: admins only, with email and password. The accounts live in the settings file as
-// email => password hash; no email or password is in the code. After sign-in the server signs a
-// short token and every protected route checks it. In production this is replaced by company sign-in (SSO).
+// Sign-in: admins only, with email and password. No email or password is in the code. Accounts come from
+// two places, both as email => password hash: the settings file (set up at upload) and the table
+// hilcfg_admins (people added in the admin panel's Team tab). After sign-in the server signs a short
+// token and every protected route checks it. In production this is replaced by company sign-in (SSO).
 declare(strict_types=1);
 
 const TOKEN_HOURS = 12;
@@ -41,10 +42,25 @@ function config(string $key, ?string $default = null): string {
   return $v;
 }
 
-/** The admin accounts: lower-case email => password hash (made by scripts/deploy-typhoon.mjs). */
+/** The admin accounts set up at upload: lower-case email => password hash (made by scripts/deploy-typhoon.mjs). */
 function admins(): array {
   $a = settings()['HILCFG_ADMINS'] ?? [];
   return is_array($a) ? $a : [];
+}
+
+/** The password hash of an admin account, or null. The settings file wins over the Team tab's table. */
+function admin_hash(string $email): ?string {
+  static $seen = [];
+  if ($email === '' || strlen($email) > 200) return null;
+  if (!array_key_exists($email, $seen)) {
+    $h = admins()[$email] ?? null;
+    if (!is_string($h)) {
+      $row = db_run('SELECT pass_hash FROM hilcfg_admins WHERE email = ?', [$email])->fetch();
+      $h = $row ? (string) $row['pass_hash'] : null;
+    }
+    $seen[$email] = $h;
+  }
+  return $seen[$email];
 }
 
 /** Whether this site shows prices at all. Off unless the settings file says HILCFG_PRICES = 'on'. */
@@ -114,6 +130,13 @@ function password_ok(string $password, string $stored): bool {
   return hash_equals($want, hash_pbkdf2('sha256', $password, b64url_decode($p[2]), (int) $p[1], strlen($want), true));
 }
 
+/** A new stored hash for a password, with its own random salt. */
+function password_hash_new(string $password): string {
+  $rounds = 600000;
+  $salt = random_bytes(16);
+  return 'pbkdf2-sha256$' . $rounds . '$' . b64url($salt) . '$' . b64url(hash_pbkdf2('sha256', $password, $salt, $rounds, 32, true));
+}
+
 function b64url(string $s): string { return rtrim(strtr(base64_encode($s), '+/', '-_'), '='); }
 
 function b64url_decode(string $s): string {
@@ -127,10 +150,10 @@ function sign(string $data, string $passwordHash): string {
 
 function now_ms(): int { return (int) floor(microtime(true) * 1000); }
 
-/** A token for an admin account that exists. */
-function make_token(string $email): string {
+/** A token for an admin account. $hash: that account's password hash, when the caller has just changed it. */
+function make_token(string $email, ?string $hash = null): string {
   $body = b64url(json_encode(['email' => $email, 'exp' => now_ms() + TOKEN_HOURS * 3600_000]));
-  return $body . '.' . sign($body, admins()[$email]);
+  return $body . '.' . sign($body, $hash ?? admin_hash($email) ?? throw fail(401, 'Please sign in.'));
 }
 
 /** The signed-in admin, or role "external" for a visitor without a (valid) token. */
@@ -144,8 +167,8 @@ function viewer(): array {
   if ($body === '' || $sig === '') return $anon;
   $p = json_decode(b64url_decode($body), true);
   $email = is_array($p) && is_string($p['email'] ?? null) ? $p['email'] : '';
-  $hash = admins()[$email] ?? null;   // the email is only trusted once the signature below fits
-  if (!is_string($hash) || !hash_equals(sign($body, $hash), $sig)) return $anon;
+  $hash = admin_hash($email);   // the email is only trusted once the signature below fits
+  if ($hash === null || !hash_equals(sign($body, $hash), $sig)) return $anon;
   if (!is_int($p['exp'] ?? null) || $p['exp'] < now_ms()) return $anon;
   return ['role' => 'admin', 'email' => $email];
 }

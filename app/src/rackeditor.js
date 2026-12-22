@@ -24,6 +24,7 @@ export class RackEditor {
     Object.assign(this, o);
     this.past = []; this.future = [];
     this.pending = null;            // product entry waiting for a place
+    this.rowNote = null;            // {key, text, warn}: a short answer shown under one product in the list
     this.cat = 'all'; this.query = '';
     this.savedHc = [];
     this._wire();
@@ -148,8 +149,22 @@ export class RackEditor {
       if (e.why || e.hint) b.append(el('span', e.why ? 'why' : 'hint', e.why ?? e.hint));
       b.addEventListener('click', () => this.pick(e));
       li.append(b);
+      // The next step sits right under the tapped product: on a phone, and in the guide, the rack map is out of reach.
+      if (this.pending?.key === e.key) {
+        const act = el('div', 'prod-act');
+        act.append(btn('Add to rack', () => this.place(), 'btn small primary'), btn('Cancel', () => this.pick(e)),
+          el('span', 'hint', 'Goes in the lowest free space. Or pick a space in the list below.'));
+        li.append(act);
+      }
+      if (this.rowNote?.key === e.key) li.append(el('div', `prod-note${this.rowNote.warn ? ' warn' : ''}`, this.rowNote.text));
       return li;
     }));
+    // keep the tapped product and its buttons inside the list's own scroll window
+    const open = ul.querySelector('.prod-act, .prod-note')?.parentElement;
+    if (open) {
+      const over = open.getBoundingClientRect().bottom - ul.getBoundingClientRect().bottom;
+      if (over > 0) ul.scrollTop += over;
+    }
     if (!list.length) ul.append(el('li', 'empty', 'No products match.'));
     for (const c of document.querySelectorAll('#ed-cats button')) c.setAttribute('aria-pressed', String(c.dataset.cat === this.cat));
   }
@@ -159,8 +174,16 @@ export class RackEditor {
     if (e.why) { this.message(`${e.name}: ${e.why}.`, 'warn'); return; }
     this.pending = this.pending?.key === e.key ? null : e;
     this.message('');
-    this.renderProducts();
+    this.note(null);
     this.render();
+  }
+
+  /** A short answer under one product in the list ("Added at U3", or why it did not fit). It leaves by itself. */
+  note(key, text = '', warn = false) {
+    clearTimeout(this._noteTimer);
+    this.rowNote = key ? { key, text, warn } : null;
+    if (key) this._noteTimer = setTimeout(() => { this.rowNote = null; this.renderProducts(); }, warn ? 8000 : 4000);
+    this.renderProducts();
   }
 
   /** Place the pending product at `unit` (null: lowest free place). */
@@ -171,17 +194,19 @@ export class RackEditor {
     if (unit == null) {
       unit = M.lowestFree(this.lib, cfg, e.cand);
       if (unit == null) {
-        const why = M.checkPlace(this.lib, { ...cfg, items: [] }, { ...e.cand, unit: 1 });
-        this.message(why ?? `There is no free space of ${M.itemUnits(this.lib, e.cand)}U in this rack.`, 'warn');
+        const why = M.checkPlace(this.lib, { ...cfg, items: [] }, { ...e.cand, unit: 1 })
+          ?? `There is no free space of ${M.itemUnits(this.lib, e.cand)}U in this rack.`;
+        this.message(why, 'warn');
+        this.note(e.key, why, true);
         return;
       }
     }
     const r = M.addItem(this.lib, cfg, { ...e.cand, unit });
     if (this.commit(r, `${e.name} placed at U${unit}.`)) {
       this.pending = null;
-      this.renderProducts();
+      this.note(e.key, `✓ Added at U${unit}`);
       this.onSelect(r.id);
-    }
+    } else this.note(e.key, r?.error ?? 'That change is not possible.', true);
   }
 
   // ---------- rack map, selection, connections ----------

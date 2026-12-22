@@ -56,6 +56,12 @@ export async function signIn(email, password) {
   location.reload();
 }
 
+/** Keep a fresh pass from the server (after an admin changes their own password). */
+export function keepToken(token) {
+  session.token = token;
+  try { localStorage.setItem(KEY, JSON.stringify({ token, email: session.email, role: session.role })); } catch {}
+}
+
 export function signOut() {
   try { localStorage.removeItem(KEY); } catch {}
   location.reload();

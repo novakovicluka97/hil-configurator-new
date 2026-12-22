@@ -1,12 +1,14 @@
 // Admin panel: the whole admin page (/admin) after sign-in. The server checks the admin's pass on every call.
 //   Products and prices: rename a product, change its description, hide it, edit list and academic prices.
-//   Add a product, Team and roles: preview screens of the full build (shown, not saved yet).
+//   Add a product: a new product, drawn as a plain rack box or with the 3D model of a HIL compatible.
+//   Team and roles: who may sign in here. Add a person, give a new password, remove a person.
 //   Quote requests: what customers sent with "Request a Quote".
 // Saved edits apply to every visitor on their next page load.
-import { api, site, session, signOut } from './session.js';
+import { api, site, session, signOut, keepToken } from './session.js';
 
 const PRICES = site.prices === true;   // a site without prices shows no price fields and saves none
 const CUR = ['EUR', 'USD', 'CHF'];
+const BOX_COLOURS = ['graphite', 'steel', 'white'], BOX_MAX_UNITS = 12, PASSWORD_MIN = 12;   // the server checks the same limits
 const KINDS = { 'hil-device': 'HIL devices', 'hil-connect': 'HIL Connect cards', 'hil-compatible': 'HIL compatibles', 'third-party': 'Third-party', accessory: 'Accessories', other: 'Other' };
 const h = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag);
@@ -57,7 +59,8 @@ export class AdminPanel {
     for (const id of price.keys()) if (!this.lib.products.has(id)) rows.push({ id, kind: 'other', name: id });
     rows.sort((a, b) => Object.keys(KINDS).indexOf(a.kind) - Object.keys(KINDS).indexOf(b.kind) || a.name.localeCompare(b.name));
 
-    const search = h('input', { type: 'search', placeholder: 'Search by name or id', 'aria-label': 'Search products' });
+    const search = h('input', { type: 'search', placeholder: 'Search by name or id', 'aria-label': 'Search products', value: this.find ?? '' });
+    this.find = null;   // set by "Add a product", so the new product is the one on screen
     const kind = h('select', { 'aria-label': 'Product group' }, h('option', { value: '' }, 'All groups'),
       ...Object.entries(KINDS).map(([k, v]) => h('option', { value: k }, v)));
     const onlyEdited = h('input', { type: 'checkbox' });
@@ -86,6 +89,9 @@ export class AdminPanel {
     const name = h('input', { value: o?.name ?? '', placeholder: r.name, maxLength: 200, 'aria-label': `Name of ${r.name}` });
     const desc = h('textarea', { value: o?.description ?? '', placeholder: O.descriptions.get(r.id) || 'No description in the catalogue', rows: 2, maxLength: 4000, 'aria-label': `Description of ${r.name}` });
     const vis = h('input', { type: 'checkbox', checked: o ? o.visible !== false : true });
+    const added = !!o?.look;   // a product an admin added: it has a part number field and can be deleted
+    const sku = added ? h('input', { value: o.sku ?? '', maxLength: 60, 'aria-label': `Part number of ${r.name}` }) : null;
+    const del = added ? h('button', { type: 'button', className: 'btn small adm-danger' }, 'Delete') : null;
     const moneyInputs = (vals, label) => Object.fromEntries(CUR.map(c => [c, h('input', { type: 'number', min: 0, step: 'any', inputMode: 'decimal',
       value: vals?.[c] ?? '', placeholder: 'on request', 'aria-label': `${label} ${c} for ${r.name}` })]));
     const list = moneyInputs(p?.list, 'List price');
@@ -93,22 +99,38 @@ export class AdminPanel {
     const save = h('button', { type: 'button', className: 'btn small primary', disabled: true }, 'Save');
     const msg = h('span', { className: 'hint adm-msg' }, p?.updated_by?.includes('@') || o ? `Last edit: ${o?.updated_by ?? p.updated_by}, ${when(o?.updated_at ?? p.updated_at)}` : '');
     const card = h('div', { className: 'adm-row' + (o?.visible === false ? ' is-hidden' : '') },
-      h('div', { className: 'adm-id' }, h('strong', {}, r.name), h('code', {}, r.id), h('span', { className: 'adm-kind' }, KINDS[r.kind])),
+      h('div', { className: 'adm-id' }, h('strong', {}, r.name), h('code', {}, r.id), h('span', { className: 'adm-kind' }, KINDS[r.kind]),
+        added ? h('span', { className: 'adm-tag' }, o.look.box ? `added · plain box, ${o.look.box.units}U` : 'added · copy of a HIL compatible') : null),
       h('div', { className: 'adm-fields' },
         h('label', { className: 'tf' }, h('span', {}, 'Name shown'), name),
+        added ? h('label', { className: 'tf' }, h('span', {}, 'Part number'), sku) : null,
         h('label', { className: 'tf' }, h('span', {}, 'Description'), desc)),
       PRICES ? h('div', { className: 'adm-prices' },
         h('div', { className: 'adm-money' }, h('span', {}, 'List'), ...CUR.map(c => h('label', {}, h('em', {}, c), list[c]))),
         acad ? h('div', { className: 'adm-money' }, h('span', {}, 'Academic'), ...CUR.map(c => h('label', {}, h('em', {}, c), acad[c]))) : null) : null,
-      h('div', { className: 'adm-act' }, h('label', { className: 'adm-check' }, vis, h('span', {}, 'Visible')), save, msg));
+      h('div', { className: 'adm-act' }, h('label', { className: 'adm-check' }, vis, h('span', {}, 'Visible')), save, del, msg));
     const dirty = () => { save.disabled = false; msg.textContent = 'Not saved'; };
+    if (added) {
+      sku.addEventListener('input', dirty);
+      del.addEventListener('click', async () => {
+        if (del.textContent === 'Delete') { del.textContent = 'Really delete?'; return; }
+        del.disabled = true; msg.textContent = 'Deleting…';
+        try {
+          await api('admin/products', { method: 'POST', body: { action: 'delete', id: r.id } });
+          this.lib.products.delete(r.id);
+          this.adapter.reloadOverrides();
+          this.status.textContent = `${r.name} was deleted.`;
+          card.remove();
+        } catch (e) { msg.textContent = e.message; del.disabled = false; del.textContent = 'Delete'; }
+      });
+    }
     for (const e of [name, desc, ...Object.values(list), ...(acad ? Object.values(acad) : [])]) e.addEventListener('input', dirty);
     vis.addEventListener('change', () => { dirty(); card.classList.toggle('is-hidden', !vis.checked); });
     const vals = (m) => Object.fromEntries(CUR.map(c => [c, m[c].value]));
     save.addEventListener('click', async () => {
       save.disabled = true; msg.textContent = 'Saving…';
       try {
-        const res = await api('admin/products', { method: 'POST', body: { id: r.id, name: name.value, description: desc.value, visible: vis.checked,
+        const res = await api('admin/products', { method: 'POST', body: { id: r.id, name: name.value, description: desc.value, visible: vis.checked, ...(added ? { sku: sku.value } : {}),
           ...(PRICES ? { list: vals(list), academic: acad ? vals(acad) : null } : {}) } });
         msg.textContent = `Saved by ${res.updated_by}, ${when(res.updated_at)}`;
         this.status.textContent = 'Changes saved. Visitors see them on their next page load.';
@@ -117,104 +139,129 @@ export class AdminPanel {
     return card;
   }
 
-  // ---------- preview screens: what the full build adds (nothing here is saved yet) ----------
+  // ---------- add a product ----------
 
-  preview(text) {
-    return h('p', { className: 'adm-preview' }, h('b', {}, 'Preview of the full build. '), text);
-  }
-
-  /** Add a new product: its data, 3D model, description file, specs, prices and what it works with. */
+  /**
+   * A new product for the configurator. It is drawn with what the app already has: a plain rack box of a
+   * given height, or the 3D model of a HIL compatible. A brand-new 3D model is still packed by the developer.
+   */
   add() {
     const field = (label, input) => h('label', { className: 'tf' }, h('span', {}, label), input);
-    const msg = h('p', { className: 'adm-msg', role: 'status' });
-    const drop = (title, accept, hint) => {
-      const input = h('input', { type: 'file', accept, className: 'adm-file-input' });
-      const name = h('span', { className: 'adm-file-name' }, hint);
-      input.addEventListener('change', () => {
-        const f = input.files[0];
-        name.textContent = f ? `${f.name} · ${(f.size / 1024).toFixed(0)} KB` : hint;
-      });
-      return h('label', { className: 'adm-drop' }, h('strong', {}, title), name, input);
-    };
-    const specs = h('div', { className: 'adm-specs' });
-    const specRow = (k = '') => specs.append(h('div', { className: 'adm-spec' },
-      h('input', { value: k, placeholder: 'Spec, e.g. Analog outputs', 'aria-label': 'Spec name' }),
-      h('input', { placeholder: 'Value, e.g. 16 channels, ±10 V', 'aria-label': 'Spec value' })));
-    for (const k of ['Analog inputs', 'Analog outputs', 'Digital I/O']) specRow(k);
-    const money = (label) => h('div', { className: 'adm-money' }, h('span', {}, label),
-      ...CUR.map(c => h('label', {}, h('em', {}, c), h('input', { type: 'number', min: 0, step: 'any', placeholder: 'on request', 'aria-label': `${label} ${c}` }))));
-    const devices = [...this.lib.products.entries()].filter(([, p]) => p.kind === 'hil-device');
     const sec = (title, ...kids) => h('section', { className: 'adm-sec' }, h('h3', {}, title), ...kids);
-    const TYPES = ['HIL device', 'HIL Connect card', 'Interface board', 'Controller', 'HIL compatible', 'Third-party rack unit', 'Cable or accessory'];
+    const msg = h('p', { className: 'adm-msg', role: 'status' });
+    const name = h('input', { placeholder: 'e.g. Rack Mount UPS 1500 VA', maxLength: 200, required: true });
+    const sku = h('input', { placeholder: 'optional', maxLength: 60 });
+    const desc = h('textarea', { rows: 3, maxLength: 4000, placeholder: 'What it is and what it is for, as customers will read it.' });
+    const units = h('select', {}, ...Array.from({ length: BOX_MAX_UNITS }, (_, i) => h('option', { value: String(i + 1) }, `${i + 1}U`)));
+    const colour = h('select', {}, ...BOX_COLOURS.map(c => h('option', { value: c }, c[0].toUpperCase() + c.slice(1))));
+    const bases = [...this.lib.products.entries()].filter(([, p]) => p.kind === 'hil-compatible' && p.model && !p.added);
+    const base = h('select', {}, ...bases.map(([id, p]) => h('option', { value: id }, p.name)));
+    const asBox = h('input', { type: 'radio', name: 'look', checked: true });
+    const asCopy = h('input', { type: 'radio', name: 'look', disabled: !bases.length });
+    const visible = h('input', { type: 'checkbox', checked: true });
+    const boxFields = h('div', { className: 'adm-grid' }, field('Height', units), field('Colour', colour));
+    const copyFields = h('div', { className: 'adm-grid', hidden: true }, field('Same 3D model and connections as', base));
+    const pick = () => { boxFields.hidden = !asBox.checked; copyFields.hidden = asBox.checked; };
+    asBox.addEventListener('change', pick); asCopy.addEventListener('change', pick);
+    const save = h('button', { type: 'button', className: 'btn primary' }, 'Save product');
+    save.addEventListener('click', async () => {
+      if (!name.value.trim()) { msg.textContent = 'Give the product a name.'; name.focus(); return; }
+      save.disabled = true; msg.textContent = 'Saving…';
+      try {
+        const look = asBox.checked ? { box: { units: Number(units.value), colour: colour.value } } : { base: base.value };
+        const res = await api('admin/products', { method: 'POST', body: { action: 'add', name: name.value, sku: sku.value, description: desc.value, visible: visible.checked, look } });
+        const from = look.base ? this.lib.products.get(look.base) : null;
+        this.lib.products.set(res.id, { id: res.id, name: res.look.name, kind: from ? from.kind : 'third-party', ...(from ? { model: from.model } : {}), added: true });
+        this.adapter.originals.names.set(res.id, res.look.name);
+        this.adapter.reloadOverrides();
+        this.status.textContent = `${res.look.name} was added. Visitors see it on their next page load.`;
+        this.find = res.look.name;
+        this.show('products');
+      } catch (e) { msg.textContent = e.message; save.disabled = false; }
+    });
     this.body.replaceChildren(
-      this.preview('Admins add a new product here: data, 3D model and price in one place. In the full build, Save puts it in the configurator for everyone. The hardware team keeps making the same model files as today.'),
       h('div', { className: 'adm-form' },
         sec('1. Product',
-          h('div', { className: 'adm-grid' },
-            field('Product type', h('select', {}, ...TYPES.map(t => h('option', {}, t)))),
-            field('Name', h('input', { placeholder: 'e.g. HIL Connect card, 24V AO' })),
-            field('Part number', h('input', { placeholder: 'e.g. HC-AO24' })),
-            field('Shown in group', h('select', {}, ...Object.values(KINDS).map(t => h('option', {}, t))))),
-          field('Description', h('textarea', { rows: 3, placeholder: 'What it is and what it is for, as customers will read it.' }))),
-        sec('2. 3D model and size',
-          h('div', { className: 'adm-drops' },
-            drop('3D model', '.glb', 'Drop a .glb file, exported from FreeCAD'),
-            drop('Description file', '.json', 'Ports, anchors and seats (.json)'),
-            drop('Front picture', 'image/*', 'Optional .png for the info panel')),
-          h('div', { className: 'adm-grid' },
-            field('Height (rack units)', h('input', { type: 'number', min: 0, placeholder: 'e.g. 2' })),
-            field('Width (mm)', h('input', { type: 'number', min: 0 })),
-            field('Depth (mm)', h('input', { type: 'number', min: 0 })),
-            field('Weight (kg)', h('input', { type: 'number', min: 0, step: 'any' })))),
-        sec('3. Specs shown in the info panel', specs,
-          h('button', { type: 'button', className: 'btn small adm-left', onclick: () => specRow() }, '+ Add a spec')),
-        sec('4. Prices', money('List'), money('Academic'),
-          h('p', { className: 'hint' }, 'Empty means "on request". Customers never see these numbers.')),
-        sec('5. Works with',
-          h('div', { className: 'adm-checks' }, ...devices.map(([, p]) => h('label', { className: 'adm-check' }, h('input', { type: 'checkbox' }), h('span', {}, p.name)))),
-          h('label', { className: 'adm-check' }, h('input', { type: 'checkbox', checked: true }), h('span', {}, 'Visible to customers after saving'))),
-        h('div', { className: 'adm-form-act' },
-          h('button', { type: 'button', className: 'btn', onclick: () => { msg.textContent = 'Preview: the full build shows the new model here in 3D, placed and checked against the rack rules.'; } }, 'Preview in 3D'),
-          h('button', { type: 'button', className: 'btn primary', onclick: () => { msg.textContent = 'Preview: nothing was saved. In the full build, the product goes live for everyone on their next page load.'; } }, 'Save product'),
-          msg)));
+          h('div', { className: 'adm-grid' }, field('Name', name), field('Part number', sku)),
+          field('Description', desc)),
+        sec('2. How it looks in the rack',
+          h('label', { className: 'adm-check' }, asBox, h('span', {}, 'A plain rack box. It goes into the Third-party group.')),
+          boxFields,
+          h('label', { className: 'adm-check' }, asCopy, h('span', {}, 'A copy of a HIL compatible. It uses that 3D model and connects to HIL devices the same way.')),
+          copyFields,
+          h('p', { className: 'hint' }, 'A product with its own new 3D model still needs the developer: the model file has to be packed into the app.')),
+        h('label', { className: 'adm-check' }, visible, h('span', {}, 'Visible to customers after saving')),
+        h('div', { className: 'adm-form-act' }, save, msg)));
+    name.focus();
   }
 
-  /** Who may do what. Company accounts are internal automatically; admins are named here. */
-  team() {
-    const ROLE = { admin: 'Admin', internal: 'Internal' };
-    const people = [
-      { email: session.email, role: 'admin', by: 'set up at launch', seen: 'today' },
-      { email: 'name.surname@typhoon-hil.com', role: 'internal', by: 'company account', seen: 'example' },
-    ];
+  // ---------- team ----------
+
+  /** The people who may sign in here. Today each has a password; company sign-in (SSO) replaces the passwords later. */
+  async team() {
+    this.body.replaceChildren(h('p', { className: 'hint' }, 'Loading the team…'));
+    const { me, people } = await api('admin/team');
     const tbody = h('tbody');
     const msg = h('span', { className: 'adm-msg', role: 'status' });
+    const call = async (body, done) => {
+      msg.textContent = 'Saving…';
+      try { done(await api('admin/team', { method: 'POST', body })); } catch (e) { msg.textContent = e.message; }
+    };
+    const newPassword = () => h('input', { type: 'text', autocomplete: 'off', spellcheck: false, placeholder: `Password, ${PASSWORD_MIN} characters or more`, 'aria-label': 'Password' });
     const draw = () => tbody.replaceChildren(...people.map(p => {
-      const sel = h('select', { 'aria-label': `Role of ${p.email}` }, ...Object.entries(ROLE).map(([k, v]) => h('option', { value: k, selected: k === p.role }, v)));
-      sel.addEventListener('change', () => { p.role = sel.value; msg.textContent = `Preview: ${p.email} would now be ${ROLE[p.role]}. Not saved.`; });
-      return h('tr', {}, h('td', {}, p.email), h('td', {}, sel), h('td', { className: 'hint' }, p.by), h('td', { className: 'hint' }, p.seen));
+      const acts = h('div', { className: 'adm-acts' });
+      if (p.source === 'panel') {
+        const pass = newPassword(), set = h('button', { type: 'button', className: 'btn small' }, 'New password');
+        pass.hidden = true;
+        set.addEventListener('click', () => {
+          if (pass.hidden) { pass.hidden = false; set.textContent = 'Save password'; pass.focus(); return; }
+          if (pass.value.length < PASSWORD_MIN) { msg.textContent = `The password needs ${PASSWORD_MIN} characters or more.`; return; }
+          call({ action: 'password', email: p.email, password: pass.value }, (res) => {
+            if (res.token) keepToken(res.token);
+            msg.textContent = p.email === me ? 'Your password was changed.' : `New password saved for ${p.email}. They have to sign in again.`;
+            draw();
+          });
+        });
+        acts.append(pass, set);
+        if (p.email !== me) {
+          const del = h('button', { type: 'button', className: 'btn small adm-danger' }, 'Remove');
+          del.addEventListener('click', () => {
+            if (del.textContent === 'Remove') { del.textContent = 'Really remove?'; return; }
+            call({ action: 'remove', email: p.email }, () => { people.splice(people.indexOf(p), 1); msg.textContent = `${p.email} can no longer sign in.`; draw(); });
+          });
+          acts.append(del);
+        }
+      }
+      return h('tr', {},
+        h('td', {}, p.email, p.email === me ? h('span', { className: 'adm-tag' }, 'you') : null),
+        h('td', {}, 'Admin'),
+        h('td', { className: 'hint', 'data-l': 'Added by' }, p.source === 'setup' ? 'set up with the site' : `${p.added_by ?? '–'}, ${when(p.added_at)}`),
+        h('td', { className: 'hint', 'data-l': 'Last sign-in' }, p.source === 'setup' ? '–' : when(p.last_seen) || 'never'),
+        h('td', {}, acts));
     }));
     draw();
     const email = h('input', { type: 'email', placeholder: 'name.surname@typhoon-hil.com', 'aria-label': 'Email of the person to add' });
-    const role = h('select', { 'aria-label': 'Role' }, h('option', { value: 'admin' }, 'Admin'), h('option', { value: 'internal' }, 'Internal'));
-    const add = h('button', { type: 'button', className: 'btn primary' }, 'Add person');
+    const pass = newPassword();
+    const add = h('button', { type: 'button', className: 'btn primary' }, 'Add admin');
     add.addEventListener('click', () => {
       const v = email.value.trim().toLowerCase();
       if (!/^[^@\s]+@typhoon-hil\.com$/.test(v)) { msg.textContent = 'Use a company address ending in @typhoon-hil.com.'; return; }
-      if (people.some(p => p.email === v)) { msg.textContent = `${v} is already on the list.`; return; }
-      people.push({ email: v, role: role.value, by: 'you, just now', seen: 'never' });
-      email.value = ''; draw();
-      msg.textContent = `Preview: ${v} added as ${ROLE[role.value]}. Not saved.`;
+      if (pass.value.length < PASSWORD_MIN) { msg.textContent = `The password needs ${PASSWORD_MIN} characters or more.`; return; }
+      call({ action: 'add', email: v, password: pass.value }, (res) => {
+        people.push(res.person); email.value = ''; pass.value = ''; draw();
+        msg.textContent = `${v} can now sign in. Give them the password yourself: the app sends no email.`;
+      });
     });
     this.body.replaceChildren(
-      this.preview('In the full build, staff sign in with their company account. Everyone with an @typhoon-hil.com account is Internal automatically. Admins are named here.'),
-      h('div', { className: 'adm-tools' }, email, role, add, msg),
+      h('p', { className: 'hint' }, 'Everyone on this list can sign in here and change products, quote requests and this list. When company sign-in arrives, the passwords go away and the list stays.'),
+      h('div', { className: 'adm-tools' }, email, pass, add, msg),
       h('table', { className: 'parts adm-team' },
-        h('thead', {}, h('tr', {}, h('th', {}, 'Person'), h('th', {}, 'Role'), h('th', {}, 'Added by'), h('th', {}, 'Last sign-in'))),
+        h('thead', {}, h('tr', {}, h('th', {}, 'Person'), h('th', {}, 'Role'), h('th', {}, 'Added by'), h('th', {}, 'Last sign-in'), h('th', {}, ''))),
         tbody),
       h('div', { className: 'adm-roles' },
-        h('div', {}, h('strong', {}, 'Customer'), h('span', {}, 'Everyone not signed in. 3D configurator, parts list, Request a Quote. No prices.')),
-        h('div', {}, h('strong', {}, 'Internal'), h('span', {}, 'Any @typhoon-hil.com account. Adds list prices, totals, Excel and CSV export.')),
-        h('div', {}, h('strong', {}, 'Admin'), h('span', {}, 'Named people. Adds this panel: products, prices, team and quote requests.'))));
+        h('div', {}, h('strong', {}, 'Customer'), h('span', {}, 'Everyone on the configurator page. No sign-in. 3D configurator, parts list, Request a Quote.')),
+        h('div', {}, h('strong', {}, 'Admin'), h('span', {}, 'The people named above. This panel: products, team and quote requests.')),
+        h('div', { className: 'is-later' }, h('strong', {}, 'Staff'), h('span', {}, 'Not in this version. Comes later, together with prices.'))));
   }
 
   // ---------- quote requests ----------

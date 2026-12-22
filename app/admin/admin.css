@@ -118,3 +118,24 @@ input[type=text],input:not([type]),select{font:inherit;color:var(--fg);backgroun
 .adm-roles>div{background:var(--bg);border:1px solid var(--line);border-top:3px solid var(--ty-red);border-radius:6px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;font-size:.86rem;color:var(--muted)}
 .adm-roles strong{color:var(--fg);font-size:.95rem}
 @media (max-width:980px){.adm-grid,.adm-drops,.adm-roles{grid-template-columns:1fr 1fr}}
+.adm-tag{display:inline-block;align-self:flex-start;margin-left:6px;padding:1px 7px;border-radius:10px;background:var(--chip);color:var(--muted);font-size:.7rem;font-weight:600;white-space:nowrap}
+.adm-id .adm-tag{margin-left:0}
+.adm-danger{color:var(--accent)}
+.adm-danger:hover{border-color:var(--accent)}
+.adm-acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+.adm-acts input,.adm-tools input[type=text],.adm-tools input[type=email]{font:inherit;font-size:.88rem;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 8px;min-height:30px;min-width:230px}
+.adm-tools input[type=text],.adm-tools input[type=email]{min-height:36px}
+.adm-team{max-width:1100px}
+.adm-roles .is-later{border-top-color:var(--line);opacity:.75}
+.adm-sec .adm-check{align-items:flex-start}
+@media (max-width:700px){.adm-grid,.adm-drops,.adm-roles{grid-template-columns:1fr}.adm-head{gap:8px}.adm-tabs{flex-wrap:wrap}.adm-acts{justify-content:flex-start}}
+/* Phone: each person of the team is a small card, not a table row */
+@media (max-width:700px){
+  .adm-team thead{display:none}
+  .adm-team tr{display:block;padding:8px 0;border-bottom:1px solid var(--line)}
+  table.adm-team td{display:block;border:0;padding:2px 0;font-size:.88rem;overflow-wrap:anywhere}
+  .adm-team td:nth-child(2){display:none}
+  .adm-team td[data-l]::before{content:attr(data-l) ": "}
+  .adm-acts{padding-top:4px}
+  .adm-acts input,.adm-tools input[type=text],.adm-tools input[type=email]{min-width:0;flex:1 1 100%;max-width:none}
+}
