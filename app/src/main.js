@@ -21,6 +21,7 @@ import { DeskMode, DESK_VIEW } from './desk.js';
 import { deskExtras } from './deskmodel.js';
 import { session, site } from './session.js';
 import { QuoteForm } from './quote.js';
+import { startGuide, firstVisit } from './tour.js';
 import { saveQuotePdf, setupLink, setupFromHash, isSetupHash } from './quotepdf.js';
 
 // Edition: the configurator page carries <meta name="hil-edition" content="configurator"> and is the
@@ -42,7 +43,6 @@ const EMPTY = { format: 'hil-visualizer/configuration', version: 2, scene: 'rack
 const state = { mode: 'rack', config: null, rack: null, layout: null, rackObj: null, items: null, selected: -1, selectedId: null, door: 'closed', rackPicks: [],
   cables: null, cableDraw: null, selectedCable: null, showCables: { io: true, par: true, pc: true } };
 let viewer, lib, scenery, hilite, hc, editor, info, desk;
-const INFO_KEY = 'hil-visualizer.info-panel';
 const endHilites = [];          // outlines of the units at the other ends of the selected device's cables
 
 function themeColors() {
@@ -370,8 +370,6 @@ function select(id) {
 function setInfo(on) {
   $('#app').classList.toggle('info-on', on);
   $('#info-panel').hidden = !on;
-  $('#show-info').checked = on;
-  try { localStorage.setItem(INFO_KEY, on ? '1' : '0'); } catch {}
   refreshPanels();
 }
 
@@ -475,7 +473,7 @@ function wireControls() {
   });
   for (const b of document.querySelectorAll('#door button')) b.addEventListener('click', () => setDoor(b.dataset.door));
   for (const b of document.querySelectorAll('#views button')) b.addEventListener('click', () => viewer.snap(b.dataset.view));
-  $('#reset').addEventListener('click', () => viewer.reset());
+  $('#guide').addEventListener('click', () => startGuide(() => state.mode === 'rack' ? null : setMode('rack')));
   for (const b of document.querySelectorAll('#mode button')) b.addEventListener('click', () => {
     if (b.dataset.mode !== state.mode) setMode(b.dataset.mode).catch(fail);
   });
@@ -576,22 +574,22 @@ async function start() {
   if (CONFIGURATOR) {
     prices = await adapter.loadPrices();
     try { const c = localStorage.getItem(CUR_KEY); if (prices.currencies.includes(c)) currency = c; } catch {}
-    quote = new QuoteForm({ getRequest: () => ({ parts: state.parts, config: currentSetup(), academic, currency }), onPdf: savePdf });
+    quote = new QuoteForm({ getRequest: () => ({ parts: state.parts, config: currentSetup(), academic, currency }), onPdf: savePdf, onAcademic: (on) => { if (on !== academic) setAcademic(on); } });
     priceView = new PriceView({ onCurrency: setCurrency, onAcademic: setAcademic, showPrices: SHOW, sitePrices: site.prices === true, saveFile: adapter.saveFile, onQuote: () => quote.open(), onPdf: () => savePdf(quote.sent) });
     // first visit: the page's default (academic for this version); afterwards the viewer's own choice
     academic = document.querySelector('meta[name="hil-pricing-default"]')?.content === 'academic';
-    try { const a = localStorage.getItem(ACAD_KEY); if (a != null) academic = a === '1'; } catch {}
-    $('#price-box').hidden = $('#parts-section').hidden = false;
+    // no prices on the site: the box with the total stays away, and "academic" comes from the quote form's vertical
+    if (site.prices === true) { try { const a = localStorage.getItem(ACAD_KEY); if (a != null) academic = a === '1'; } catch {} }
+    else academic = false;
+    $('#parts-section').hidden = false;
+    $('#price-box').hidden = site.prices !== true;
   }
   const specs = await adapter.loadJSON('packed/specs.json');
   info = new InfoPanel({ lib, specs, mode: () => ({ priced: !!prices && SHOW, academic }), getItem: (id) => state.config.items.find(i => i.id === id),
     priceFor: (it, li) => (prices && SHOW ? describeItem(lib, state.config, li, it, pricing(), true) : null) });
   WIDE.addEventListener('change', refreshPanels);
-  let infoOn = true;
-  try { infoOn = localStorage.getItem(INFO_KEY) !== '0'; } catch {}
-  setInfo(infoOn);
+  setInfo(false);   // the left info panel has no switch on the page; a selected unit's details show in the right panel
   info.empty();
-  $('#show-info').addEventListener('change', (e) => setInfo(e.target.checked));
   $('#info-close').addEventListener('click', () => setInfo(false));
   hc = new HilConnectMode({ viewer, lib, adapter, channels });
   hc.onRender = hcPanel;
@@ -622,6 +620,7 @@ async function start() {
   else if (location.hash === '#hil-connect') await setMode('hilconnect');
   else if (location.hash === '#desk') await setMode('desk');
   loading.hidden = true;
+  if (state.mode === 'rack' && firstVisit()) startGuide();
   window.hilViewer = { viewer, state, lib, editor, desk, stats: () => viewer.stats(), select, selectCable, setDoor, setMode, hc, savePdf };
 }
 

@@ -31,7 +31,8 @@ const select = (name, options) => h('select', { name, required: true },
 
 export class QuoteForm {
   /** onPdf(visitor): saves the setup as a PDF; `sent` keeps the details of the last request for it. */
-  constructor({ getRequest, onPdf = null }) {
+  constructor({ getRequest, onPdf = null, onAcademic = null }) {
+    this.onAcademic = onAcademic;
     this.getRequest = getRequest;
     this.onPdf = onPdf;
     this.sent = null;
@@ -84,7 +85,9 @@ export class QuoteForm {
 
   async send() {
     const err = this.form.querySelector('#q-err'), btn = this.form.querySelector('#q-send');
-    const r = this.getRequest(), form = this.form, f = form.elements;
+    const form = this.form, f = form.elements;
+    this.onAcademic?.(f.vertical.value === 'Academia');   // the parts list follows the chosen vertical
+    const r = this.getRequest();
     btn.disabled = true; btn.textContent = 'Sending…'; err.hidden = true;
     try {
       await api('quote', { method: 'POST', body: {

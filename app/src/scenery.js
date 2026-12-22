@@ -9,7 +9,7 @@ const RACK_HALF_W = 0.317;
 
 // Desk and PC tower, in metres (glTF frame). The PC's network port, in the rack's
 // millimetre frame (x right, y back, z up), is where PC cables end (cables.js).
-const DESK = { X0: -2.03, X1: -0.63, Z0: -0.64, Z1: 0.08, TOP: 0.74 };
+const DESK = { X0: -1.88, X1: -0.63, Z0: -0.64, Z1: 0.08, TOP: 0.74 };
 const PC = { x: DESK.X1 - 0.24, y: 0.215, z: (DESK.Z0 + DESK.Z1) / 2 - 0.04, w: 0.2, h: 0.43, d: 0.45 };
 export const PC_PORT_MM = { x: Math.round(PC.x * 1000) + 40, y: Math.round(-(PC.z - PC.d / 2) * 1000) + 2, z: 330 };
 
@@ -44,7 +44,7 @@ function merged(list, material) {
 async function buildDesk(adapter, viewFrom) {
   const desk = new THREE.Group();
   desk.name = 'Desk';
-  const { X0, X1, Z0, Z1, TOP } = DESK;     // 1.4 x 0.72 m, 74 cm high
+  const { X0, X1, Z0, Z1, TOP } = DESK;     // 1.25 x 0.72 m, 74 cm high
   const cx = (X0 + X1) / 2, cz = (Z0 + Z1) / 2;
   const wood = new THREE.MeshStandardMaterial({ color: 0xb9b2a8, roughness: 0.7, metalness: 0 });
   const metal = new THREE.MeshStandardMaterial({ color: 0x8b9097, roughness: 0.45, metalness: 0.6 });
@@ -94,7 +94,7 @@ async function buildDesk(adapter, viewFrom) {
   // tower PC on the floor under the right end
   parts.push(box(PC.w, PC.h, PC.d, PC.x, PC.y, PC.z));
   desk.add(merged(parts, plastic), ...screens, monitorCables(mons, TOP, Z0));
-  const sh = blob(1.9, 1.2, 0.28); sh.position.set(cx, 0.001, cz); desk.add(sh);
+  const sh = blob(1.75, 1.2, 0.28); sh.position.set(cx, 0.001, cz); desk.add(sh);
   return desk;
 }
 
@@ -157,7 +157,7 @@ async function buildFigure(adapter, renderer) {
   back.position.x = lx - 0.11;
   fig.add(label, back);
   const sh = blob(0.7, 0.35, 0.22); fig.add(sh);
-  fig.position.set(RACK_HALF_W + 0.42 + W / 2, 0, 0.02);
+  fig.position.set(RACK_HALF_W + 0.27 + W / 2, 0, 0.02);
   fig.userData.setTheme = (fg) => {
     mat.color.set(fg); line.material.color.set(fg);
     label.userData.redraw(drawLabel(`${H.toFixed(2)} m`, fg));

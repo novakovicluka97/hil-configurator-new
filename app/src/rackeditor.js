@@ -257,6 +257,7 @@ export class RackEditor {
     act.replaceChildren();
     act.hidden = !it;
     const st = this.getState(), cab = st.selectedCable != null ? st.cables?.cables[st.selectedCable] : null;
+    $('#sel-section').hidden = !it && !cab;   // nothing selected: no empty box in the panel
     if (!it && cab) {
       box.append(el('strong', '', cab.label.split(':')[0]), el('span', '', cab.label.slice(cab.label.indexOf(':') + 2)));
       const lines = [`Routed length ${cab.lengthM.toFixed(2)} m${cab.via ? `, through the free rack unit${cab.via.length > 1 ? 's' : ''} U${cab.via.join(' and U')}${cab.rearEnd ? ' to the back' : ', along the back of the rack'}` : cab.rearEnd ? ', round the side to the rear panel' : ''}.`];
@@ -268,7 +269,7 @@ export class RackEditor {
       act.append(...lines.map(l => el('span', 'hint', l)));
       return;
     }
-    if (!it) { box.append(el('span', '', 'Click a device or a cable in the view, or a unit in the list, to select it.')); return; }
+    if (!it) return;
     const u = M.itemUnits(lib, it) ?? 1, top = it.unit + u - 1;
     box.append(el('strong', '', M.itemName(lib, it)), el('span', '', u > 1 ? `Rack units U${it.unit}–U${top}` : `Rack unit U${it.unit}`));
 

@@ -319,6 +319,15 @@ dialog.tdlg.qdlg{width:min(1040px,calc(100vw - 24px));padding:52px 46px 44px}
 .rfq-submit:disabled{opacity:.6;cursor:default}
 .rfq-done{display:flex;flex-direction:column;gap:14px}
 .rfq-done[hidden],.rfq-form[hidden]{display:none}
+/* The guide (driver.js): Typhoon look, and the blurred panes around the lit-up control */
+.tour-blur{position:fixed;z-index:999999990;pointer-events:none;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.driver-popover.hil-tour{font-family:var(--ty-font);border-radius:4px;padding:18px 18px 14px;max-width:320px;color:#222;background:#fff}
+.driver-popover.hil-tour .driver-popover-title{font:700 1.1rem/1.2 var(--ty-font);color:#111}
+.driver-popover.hil-tour .driver-popover-description{font:400 .95rem/1.45 var(--ty-font);color:#333}
+.driver-popover.hil-tour .driver-popover-progress-text{font-size:.8rem;color:var(--ty-grey)}
+.driver-popover.hil-tour .driver-popover-footer button{font:600 .88rem/1 var(--ty-font);text-shadow:none;border-radius:0;padding:9px 14px;border:1px solid #cfcfcf;background:#fff;color:#222}
+.driver-popover.hil-tour .driver-popover-footer .driver-popover-next-btn{background:var(--ty-red);border-color:var(--ty-red);color:#fff}
+.driver-popover.hil-tour .driver-popover-footer .driver-popover-next-btn:hover{background:#c50a13}
 @media (max-width:640px){dialog.tdlg.qdlg{padding:48px 20px 28px}.rfq-grid{grid-template-columns:1fr}.rfq-f{margin-bottom:20px}}
 </style>
 <script type="importmap">
@@ -336,14 +345,12 @@ dialog.tdlg.qdlg{width:min(1040px,calc(100vw - 24px));padding:52px 46px 44px}
   <div class="stage">
     <div id="view" tabindex="0" aria-label="3D view of the rack. Drag to rotate, scroll or pinch to zoom, right-drag or two fingers to pan."></div>
     <div id="cube" role="img" aria-label="View cube: click a face to look from that side"></div>
-    <h2 class="stage-title"><span class="ico" aria-hidden="true"><svg viewBox="0 0 31 31" fill="#fff"><path d="M5.8 7.8h19.2a1.5 1.5 0 011.5 1.5v3.8a1.5 1.5 0 01-1.5 1.5H5.8a1.5 1.5 0 01-1.5-1.5V9.3a1.5 1.5 0 011.5-1.5zm0 7.6h19.2a1.5 1.5 0 011.5 1.5v3.8a1.5 1.5 0 01-1.5 1.5H5.8a1.5 1.5 0 01-1.5-1.5v-3.8a1.5 1.5 0 011.5-1.5z"/></svg></span>HIL Testbed Configurator</h2>
-    <div class="overlay"><button class="btn" id="reset" type="button">Reset view</button></div>
+    <div class="overlay"><button class="btn small" id="guide" type="button" title="Show the guide again">Guide</button></div>
     <button class="rfq" id="rfq" type="button" hidden>Request a Quote<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <div id="loading">Loading the 3D library…</div>
   </div>
   <aside class="panel">
     <div class="topbar">
-      <label class="info-toggle"><input type="checkbox" id="show-info"><span>Show info panel</span></label>
       <div class="seg mode" role="group" aria-label="Mode" id="mode">
         <button type="button" data-mode="rack" aria-pressed="true">Rack</button>
         <button type="button" data-mode="desk" aria-pressed="false">Desk</button>
@@ -351,10 +358,6 @@ dialog.tdlg.qdlg{width:min(1040px,calc(100vw - 24px));padding:52px 46px 44px}
       </div>
     </div>
     <div id="rack-panel" class="sub-panel">
-    <header>
-      <h1>HIL Testbed Configurator</h1>
-      <p class="sub">Build and cable your HIL test rack in 3D, then request a quote.</p>
-    </header>
     <section id="price-box" class="price-box" hidden aria-live="polite">
       <div class="label" id="price-label">Total, list prices</div>
       <label class="academic-toggle"><input type="checkbox" id="price-academic"><span>Academic pricing</span></label>
@@ -365,20 +368,19 @@ dialog.tdlg.qdlg{width:min(1040px,calc(100vw - 24px));padding:52px 46px 44px}
       <p id="price-note" class="hint"></p>
       <button class="btn primary quote-btn" type="button" id="price-quote" hidden>Request a Quote</button>
     </section>
-    <section aria-live="polite">
+    <section id="sel-section" aria-live="polite" hidden>
       <div id="selection"><span>Click a device in the view or the list to select it.</span></div>
       <div id="sel-actions" class="sel-actions" hidden></div>
       <div id="details"></div>
     </section>
     <div id="ed-msg" class="note" role="alert" hidden></div>
-    <section>
-      <div class="label">Add a product</div>
+    <section id="tour-add">
       <button class="btn" type="button" id="ed-custom-hc">+ Build a custom HIL Connect</button>
       <input id="ed-search" type="search" placeholder="Search products" aria-label="Search products" autocomplete="off">
       <div class="chips" id="ed-cats" role="group" aria-label="Category"></div>
       <ul id="ed-products" class="prod-list"></ul>
     </section>
-    <section>
+    <section id="tour-map">
       <div class="label">Rack units, top to bottom</div>
       <div id="ed-pending" class="pending" hidden></div>
       <ol id="ed-map" class="rack-map"></ol>
@@ -417,7 +419,7 @@ dialog.tdlg.qdlg{width:min(1040px,calc(100vw - 24px));padding:52px 46px 44px}
       <div class="label">Every cable (click to select)</div>
       <ul id="cab-list" class="rack-map cab-list"></ul>
     </section>
-    <section>
+    <section id="tour-rack">
       <div class="label">Rack</div>
       <div class="row">
         <button class="btn small" type="button" id="ed-undo" title="Ctrl+Z">Undo</button>
