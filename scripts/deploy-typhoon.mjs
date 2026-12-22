@@ -58,6 +58,8 @@ try {
     `<?php\n// Made by scripts/deploy-typhoon.mjs from .env. Do not edit here.\nreturn [\n${Object.entries(settings).map(([k, v]) => `  ${php(k)} => ${php(v)},`).join('\n')}\n];\n`);
 
   // 4. Pack the named items (never the folder itself, so /public keeps its own rights), send, unpack.
+  //    Unpacking with -m stamps every file with the upload time. Browsers ask "changed since my copy?",
+  //    and a file that kept an older date than the one it replaces would wrongly answer "no".
   const items = fs.readdirSync(stage);
   const count = fs.readdirSync(stage, { recursive: true }).length;
   console.log(`Uploading ${count} files and folders to ${HOST}:${WEB_ROOT} …`);
@@ -65,7 +67,7 @@ try {
   const tarDone = new Promise((ok, bad) => { tar.on('error', bad); tar.on('close', (c) => (c === 0 ? ok() : bad(new Error(`tar ended with code ${c}`)))); });
   const targets = items.map((n) => `${WEB_ROOT}/${n}`).join(' ');
   await Promise.all([tarDone, run('ssh', ['-C', '-o', 'BatchMode=yes', HOST,
-    `tar -xf - -C ${WEB_ROOT} && chmod -R u=rwX,go=rX ${targets} && echo unpacked`], { input: tar.stdout })]);
+    `tar -xmf - -C ${WEB_ROOT} && chmod -R u=rwX,go=rX ${targets} && echo unpacked`], { input: tar.stdout })]);
   console.log('Upload done.');
 } finally {
   fs.rmSync(stage, { recursive: true, force: true });
