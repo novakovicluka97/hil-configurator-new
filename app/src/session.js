@@ -46,6 +46,13 @@ export async function api(path, { method = 'GET', body } = {}) {
   catch { throw Object.assign(new Error("Can't reach the server. Check your connection."), { status: 0 }); }
   const data = await r.json().catch(() => ({}));
   if (r.status === 401 && session.token) { signOut(); }   // the sign-in ran out: back to the sign-in screen
+  // Typhoon's firewall (Cloudflare, "leaked credentials" rule) answers 403 with its own page when a request
+  // carries a password that is very common or on a list of leaked passwords. The request never reaches our server.
+  if (r.status === 403 && !data.error && typeof body?.password === 'string') {
+    throw Object.assign(new Error(path === 'login'
+      ? "Typhoon's firewall refused this password: it is very common or on a list of leaked passwords. If you mistyped, try again. If it is your password, ask another admin for a new one."
+      : "Typhoon's firewall refused this password: it is very common or on a list of leaked passwords. Pick another one."), { status: 403 });
+  }
   if (!r.ok) throw Object.assign(new Error(data.error ?? `Request failed (${r.status}).`), { status: r.status });
   return data;
 }
