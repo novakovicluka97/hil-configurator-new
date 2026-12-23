@@ -1,0 +1,13 @@
+{
+  "name": "hil-configurator-tests",
+  "private": true,
+  "type": "module",
+  "description": "Tests for the HIL Configurator. They run on this PC against the test address. Nothing in this folder is uploaded.",
+  "scripts": {
+    "test": "node run.mjs",
+    "speed": "node run.mjs speed"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.50.0"
+  }
+}

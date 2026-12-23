@@ -625,6 +625,7 @@ async function start() {
   else if (location.hash === '#hil-connect') await setMode('hilconnect');
   else if (location.hash === '#desk') await setMode('desk');
   loading.hidden = true;
+  performance.mark('hil:first-picture');   // the speed test (tests/speed.mjs) reads this: the moment the rack is on screen
   loaded = true;
   if (firstVisit(state.mode)) guide(state.mode);
   window.hilViewer = { viewer, state, lib, editor, desk, stats: () => viewer.stats(), select, selectCable, setDoor, setMode, hc, savePdf };

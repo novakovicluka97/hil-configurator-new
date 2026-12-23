@@ -6,6 +6,7 @@
 !/wp-mock/
 !/scripts/
 !/server/
+!/tests/
 
 # The PHP settings file holds the database password and the token secret.
 _config.php
@@ -14,3 +15,6 @@ _config.php
 .env.*
 node_modules/
 ~$*
+
+# What the speed test measured on this PC.
+tests/results/
