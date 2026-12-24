@@ -4,6 +4,17 @@
 //
 // Artifacts serve only standard web file types, so models arrive as base64
 // GLB inside JSON files (written by tools/pack_models.py).
+//
+// The packed website copy (see ../pack.js) answers from memory instead: data files come out of the code
+// itself, and a model is one gzip-squeezed GLB file with a fingerprint in its name.
+import { PACK } from '../pack.js';
+
+/** Unsqueeze a gzip answer. Browsers from 2023 on do it themselves; older ones load a small helper. */
+async function gunzip(res) {
+  if (typeof DecompressionStream === 'function') return new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const { gunzipSync } = await import('fflate');
+  return gunzipSync(new Uint8Array(await res.arrayBuffer())).buffer;
+}
 
 function decodeBase64(s) {
   const bin = atob(s);
@@ -106,6 +117,7 @@ export function createArtifactAdapter(base = './') {
 
     /** JSON data file published next to the page. */
     async loadJSON(path) {
+      if (PACK && path in PACK.json) return structuredClone(PACK.json[path]);   // a fresh copy: callers change what they get
       const r = await fetch(base + path);
       if (!r.ok) throw new Error(`Could not load ${path} (HTTP ${r.status}).`);
       return r.json();
@@ -113,13 +125,18 @@ export function createArtifactAdapter(base = './') {
 
     /** GLB bytes of one model; `entry` is its row in packed/models.index.json. */
     async loadModelBytes(entry) {
+      if (PACK?.models[entry.id]) {
+        const r = await fetch(base + PACK.models[entry.id]);
+        if (!r.ok) throw new Error(`Could not load the model ${entry.id} (HTTP ${r.status}).`);
+        return gunzip(r);
+      }
       const packed = await this.loadJSON('packed/' + entry.file);
       if (packed.format !== 'glb-base64') throw new Error(`${entry.id}: unknown model format ${packed.format}`);
       return decodeBase64(packed.data).buffer;
     },
 
     /** URL for an image or other asset published next to the page. */
-    assetURL(path) { return base + path; },
+    assetURL(path) { return base + (PACK?.urls[path] ?? path); },
 
     // Saved configurations: the artifact's shared storage (db capability), so
     // everyone with the link sees them. Outside the artifact (local server) or

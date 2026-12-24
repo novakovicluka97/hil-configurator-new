@@ -1,6 +1,7 @@
 // Text the app draws itself (testbed name on the door, HIL Connect front text,
 // the scale label) as canvas textures on flat planes.
 import * as THREE from 'three';
+import { redraw } from './redraw.js';
 
 function canvasTexture(canvas, renderer) {
   const t = new THREE.CanvasTexture(canvas);
@@ -19,7 +20,7 @@ export function textPlane(w, h, ppm, draw, renderer) {
   const mat = new THREE.MeshBasicMaterial({ map: canvasTexture(c, renderer), transparent: true, depthWrite: false,
     polygonOffset: true, polygonOffsetFactor: -2, toneMapped: false });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
-  mesh.userData.redraw = (fn = draw) => { ctx.clearRect(0, 0, c.width, c.height); fn(ctx, c.width, c.height); mat.map.needsUpdate = true; };
+  mesh.userData.redraw = (fn = draw) => { ctx.clearRect(0, 0, c.width, c.height); fn(ctx, c.width, c.height); mat.map.needsUpdate = true; redraw(); };
   return mesh;
 }
 

@@ -11,7 +11,9 @@ import { api, session } from '../session.js';
 export function createWebAdapter(base = './') {
   const inner = createArtifactAdapter(base);
   let overrides = null;
-  const getOverrides = () => (overrides ??= api('catalog').catch((e) => { console.warn('Catalogue edits not loaded:', e.message); return []; }));
+  // The configurator page has already asked for the catalogue edits (window.hilBoot in index.html); that answer is used once.
+  const early = () => { const p = window.hilBoot?.catalog; if (!p) return null; window.hilBoot.catalog = null; return p.then((rows) => rows ?? api('catalog')); };
+  const getOverrides = () => (overrides ??= (early() ?? api('catalog')).catch((e) => { console.warn('Catalogue edits not loaded:', e.message); return []; }));
   const originals = { names: new Map(), descriptions: new Map() };
 
   /** Rows of the products an admin added. Their "look" says how they are drawn. */

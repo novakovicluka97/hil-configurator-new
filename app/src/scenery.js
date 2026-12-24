@@ -41,9 +41,7 @@ function merged(list, material) {
  * Desk left of the rack. The monitor pair turns toward `viewFrom` (the stock
  * camera position) so the screens read in the default view.
  */
-async function buildDesk(adapter, viewFrom) {
-  const desk = new THREE.Group();
-  desk.name = 'Desk';
+async function fillDesk(desk, adapter, viewFrom, onChange) {
   const { X0, X1, Z0, Z1, TOP } = DESK;     // 1.25 x 0.72 m, 74 cm high
   const cx = (X0 + X1) / 2, cz = (Z0 + Z1) / 2;
   const wood = new THREE.MeshStandardMaterial({ color: 0xb9b2a8, roughness: 0.7, metalness: 0 });
@@ -77,11 +75,16 @@ async function buildDesk(adapter, viewFrom) {
     add(box(SW * 0.5, SH * 0.5, 0.03, 0, 0.13 + SH / 2, -0.024));                 // back housing
     add(box(0.05, 0.16, 0.025, 0, 0.09, -0.04));                                  // neck
     add(box(0.22, 0.012, 0.17, 0, 0.006, -0.03));                                 // foot
-    const tex = await loader.loadAsync(adapter.assetURL('packed/scenery/screens/' + file));
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 8;
+    // the screen is dark until its picture arrives; the desk does not wait for it
     const sm = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH), new THREE.MeshStandardMaterial({
-      map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.35, metalness: 0 }));
+      color: 0x15171a, emissive: 0x000000, emissiveIntensity: 0.45, roughness: 0.35, metalness: 0 }));
+    loader.loadAsync(adapter.assetURL('packed/scenery/screens/' + file)).then((tex) => {
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      const m = sm.material;
+      m.map = m.emissiveMap = tex; m.color.set(0xffffff); m.emissive.set(0xffffff); m.needsUpdate = true;
+      onChange();
+    }).catch((e) => console.warn('Screen picture not loaded:', e.message ?? e));
     sm.applyMatrix4(M);
     sm.position.add(new THREE.Vector3(0, 0.13 + SH / 2 + 0.008, 0.0115).applyMatrix4(new THREE.Matrix4().extractRotation(M)));
     sm.name = side < 0 ? 'Screen_Left' : 'Screen_Right';
@@ -94,8 +97,7 @@ async function buildDesk(adapter, viewFrom) {
   // tower PC on the floor under the right end
   parts.push(box(PC.w, PC.h, PC.d, PC.x, PC.y, PC.z));
   desk.add(merged(parts, plastic), ...screens, monitorCables(mons, TOP, Z0));
-  const sh = blob(1.75, 1.2, 0.28); sh.position.set(cx, 0.001, cz); desk.add(sh);
-  return desk;
+  const sh = blob(1.75, 1.2, 0.16); sh.position.set(cx, 0.001, cz); desk.add(sh);
 }
 
 /**
@@ -122,7 +124,7 @@ function monitorCables(mons, TOP, Z0) {
 }
 
 /** Scale figure: the silhouette recoloured from the theme, its height marked beside it. */
-async function buildFigure(adapter, renderer) {
+async function fillFigure(fig, adapter, renderer) {
   const spec = await adapter.loadJSON('packed/scenery/tesla-silhouette.json');
   const img = new Image();
   img.src = adapter.assetURL('packed/scenery/' + spec.image);
@@ -135,12 +137,11 @@ async function buildFigure(adapter, renderer) {
   g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
 
-  const fig = new THREE.Group();
-  fig.name = 'ScaleFigure';
   const H = spec.height_m, W = spec.width_m;
   const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.35, toneMapped: false, side: THREE.DoubleSide });
   const person = new THREE.Mesh(new THREE.PlaneGeometry(W, H), mat);
   person.position.set(0, H / 2, 0);                        // anchor: bottom centre on the floor
+  person.userData.castsShadow = true;                      // the cut-out figure throws a shadow like a body would
   fig.add(person);
 
   // dimension line: floor to head, with ticks, on the far side from the rack
@@ -156,27 +157,35 @@ async function buildFigure(adapter, renderer) {
   back.rotation.y = Math.PI;
   back.position.x = lx - 0.11;
   fig.add(label, back);
-  const sh = blob(0.7, 0.35, 0.22); fig.add(sh);
+  const sh = blob(0.7, 0.35, 0.14); fig.add(sh);
   fig.position.set(RACK_HALF_W + 0.27 + W / 2, 0, 0.02);
   fig.userData.setTheme = (fg) => {
     mat.color.set(fg); line.material.color.set(fg);
     label.userData.redraw(drawLabel(`${H.toFixed(2)} m`, fg));
   };
-  return fig;
 }
 
-export async function buildScenery(adapter, renderer, viewFrom) {
+/**
+ * The floor is there at once. The desk and the figure are empty groups that fill themselves when their
+ * files arrive (`ready`), so the rack never waits for them. `onChange` is called when something new can be seen.
+ */
+export function buildScenery(adapter, renderer, viewFrom, onChange = () => {}) {
   const group = new THREE.Group();
   const floorMat = new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0 });
   const floor = new THREE.Mesh(new THREE.CircleGeometry(14, 64), floorMat);
   floor.rotation.x = -Math.PI / 2;
   floor.name = 'Floor';
-  const rackShadow = blob(1.0, 1.0, 0.45); rackShadow.position.set(0, 0.001, -0.24);
-  group.add(floor, rackShadow);
-  const [desk, figure] = await Promise.all([buildDesk(adapter, viewFrom), buildFigure(adapter, renderer)]);
-  group.add(desk, figure);
+  floor.userData.onlyCatches = true;        // shadows fall on it; it throws none (viewer.js)
+  // the soft dark patches under rack, desk and figure only ground them now; the real shadows come from the main light (viewer.js)
+  const rackShadow = blob(1.0, 1.0, 0.26); rackShadow.position.set(0, 0.001, -0.24);
+  const desk = new THREE.Group(); desk.name = 'Desk';
+  const figure = new THREE.Group(); figure.name = 'ScaleFigure';
+  group.add(floor, rackShadow, desk, figure);
+  let theme = null;
+  const ready = Promise.all([fillDesk(desk, adapter, viewFrom, onChange), fillFigure(figure, adapter, renderer)])
+    .then(() => { if (theme) figure.userData.setTheme(theme.label); onChange(); });
   return {
-    group, desk, figure, rackShadow,
-    setTheme(t) { floorMat.color.set(t.floor); figure.userData.setTheme(t.label); },
+    group, desk, figure, rackShadow, ready,
+    setTheme(t) { theme = t; floorMat.color.set(t.floor); figure.userData.setTheme?.(t.label); },
   };
 }

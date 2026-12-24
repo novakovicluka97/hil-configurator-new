@@ -5,6 +5,7 @@
 import * as M from './rackmodel.js';
 import { savedDraft } from './hilconnect.js';
 import { renderSavedList } from './savedlist.js';
+import { thumbUrl } from './thumbs.js';
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -19,6 +20,9 @@ export class RackEditor {
    * @param o.onChange (cfg) => void        rebuild the scene from cfg
    * @param o.onSelect (id|null) => void
    * @param o.onConfigure (id) => void      open the HIL Connect configurator for an item
+   * @param o.onHover (id|null) => void     the pointer is over a unit in the rack strip
+   * @param o.unitAt (event, units) => unit|null   the rack unit under the pointer in the 3D view, for a block that tall
+   * @param o.onGhost (unit|null, units, fits) => void   show where a dragged block would land, in the 3D view
    */
   constructor(o) {
     Object.assign(this, o);
@@ -141,14 +145,25 @@ export class RackEditor {
     const list = this.entries().filter(e => (this.cat === 'all' || e.cat === this.cat) && (!q || e.name.toLowerCase().includes(q)));
     const ul = $('#ed-products');
     ul.replaceChildren(...list.map(e => {
-      const li = el('li'), b = el('button', 'prod');
+      const li = el('li'), row = el('div', 'prod-row'), b = el('button', 'prod');
       b.type = 'button';
       if (e.why) b.setAttribute('aria-disabled', 'true');
       b.setAttribute('aria-pressed', String(this.pending?.key === e.key));
-      b.append(el('span', 'nm', e.name), el('span', 'use', e.size));
+      // a small ready-made picture of the product (drawn from its 3D model by scripts/render.mjs); plain boxes have none
+      const pic = thumbUrl(e.cand), img = pic ? el('img', 'thumb') : el('span', 'thumb none');
+      if (pic) { img.src = pic; img.alt = ''; img.loading = 'lazy'; img.width = 60; img.height = 40; img.draggable = false; }
+      b.append(img, el('span', 'nm', e.name), el('span', 'use', e.size));
       if (e.why || e.hint) b.append(el('span', e.why ? 'why' : 'hint', e.why ?? e.hint));
-      b.addEventListener('click', () => this.pick(e));
-      li.append(b);
+      b.addEventListener('click', () => { if (!this._dragged) this.pick(e); });
+      b.addEventListener('pointerdown', (ev) => this._dragFromList(ev, e));
+      row.append(b);
+      if (!e.why) {
+        // one click: into the lowest free space
+        const add = btn('+', () => { this.pending = e; this.place(); }, 'btn small prod-add');
+        add.title = `Add ${e.name} to the rack`; add.setAttribute('aria-label', add.title);
+        row.append(add);
+      }
+      li.append(row);
       // The next step sits right under the tapped product: on a phone, and in the guide, the rack map is out of reach.
       if (this.pending?.key === e.key) {
         const act = el('div', 'prod-act');
@@ -226,45 +241,116 @@ export class RackEditor {
         btn('Lowest free space', () => this.place()), btn('Cancel', () => { this.pending = null; this.renderProducts(); this.render(); }));
     }
 
-    // rack-unit map, top to bottom, free gaps marked
-    const map = $('#ed-map');
-    const focusDir = map.contains(document.activeElement) ? document.activeElement.dataset.dir : null;
-    map.replaceChildren(...M.rackMap(lib, cfg).map(r => {
-      const li = el('li', r.item ? 'used' : 'free');
-      const u = el('span', 'u', r.lo === r.hi ? `U${r.lo}` : `U${r.lo}–${r.hi}`);
+    // The rack as a strip drawn to scale, U1 at the bottom: a block per unit, hatched gaps for free space.
+    // A click selects a block; with a product waiting or a unit selected, a click on a gap places or moves it there.
+    // With a mouse a block can also be dragged (see _drag).
+    const map = $('#ed-map'), nU = lib.desc(cfg.rack)?.rack_units ?? 42, UH = Math.max(11, Math.min(22, Math.round(440 / nU)));
+    this.strip = { nU, UH };
+    map.className = 'rack-strip' + (this.pending || it ? ' can' : '');
+    map.style.height = `${nU * UH}px`;
+    const kids = [];
+    for (let u = 5; u <= nU; u += 5) {
+      const t = el('li', 'tick', `U${u}`);
+      t.style.bottom = `${(u - 1) * UH}px`; t.style.height = `${UH}px`; t.setAttribute('aria-hidden', 'true');
+      kids.push(t);
+    }
+    for (const r of M.rackMap(lib, cfg)) {
+      const n = r.hi - r.lo + 1, li = el('li'), range = r.lo === r.hi ? `U${r.lo}` : `U${r.lo}–${r.hi}`;
+      li.style.bottom = `${(r.lo - 1) * UH}px`; li.style.height = `${n * UH}px`;
       if (r.item) {
-        const b = el('button', 'row-btn');
+        li.className = 'used';
+        const b = el('button', 'unit'), name = M.itemName(lib, r.item);
         b.type = 'button';
         b.setAttribute('aria-current', String(r.item.id === sel));
-        b.append(u, el('span', 'nm', M.itemName(lib, r.item)));
-        b.addEventListener('click', () => this.onSelect(r.item.id === sel ? null : r.item.id));
+        b.title = `${name}, ${range}`;
+        b.append(el('span', 'nm', name), el('span', 'u', range));
+        b.addEventListener('click', () => { if (!this._dragged) this.onSelect(r.item.id === sel ? null : r.item.id); });
+        b.addEventListener('pointerdown', (ev) => this._dragUnit(ev, r.item));
+        b.addEventListener('pointerenter', () => this.onHover?.(r.item.id));
+        b.addEventListener('pointerleave', () => this.onHover?.(null));
         li.append(b);
-        if (r.item.id === sel) {
-          // fine moves right where the user looks: one rack unit per click
-          li.classList.add('sel');
-          const nudge = el('div', 'nudge');
-          const up = btn('▲', () => this.nudge(1), 'btn small arrow'), down = btn('▼', () => this.nudge(-1), 'btn small arrow');
-          up.setAttribute('aria-label', 'Move up one rack unit'); up.title = 'Up one unit (↑)'; up.dataset.dir = 'up';
-          down.setAttribute('aria-label', 'Move down one rack unit'); down.title = 'Down one unit (↓)'; down.dataset.dir = 'down';
-          nudge.append(up, down);
-          li.append(nudge);
-        }
       } else {
-        const n = r.hi - r.lo + 1;
-        li.append(u, el('span', 'nm', `${n}U free`));
-        if (this.pending) li.append(btn('Place here', () => this.place(r.lo)));
-        else if (it) li.append(btn('Move here', () => {
-          const m = M.moveIntoGap(lib, cfg, it.id, r.lo, r.hi), n = M.itemUnits(lib, it) ?? 1;
-          this.commit(m, m.cfg ? `Moved to ${n > 1 ? `U${m.unit}–U${m.unit + n - 1}` : `U${m.unit}`}.` : '');
-        }));
+        li.className = 'free';
+        const can = this.pending || it, b = el(can ? 'button' : 'span', 'gap', n * UH >= 16 ? `${n}U free` : '');
+        if (can) {
+          b.type = 'button';
+          b.title = `${this.pending ? 'Place here' : 'Move here'}: ${range}, ${n}U free`; b.setAttribute('aria-label', b.title);
+          b.addEventListener('click', () => {
+            if (this.pending) { this.place(r.lo); return; }
+            const m = M.moveIntoGap(lib, cfg, it.id, r.lo, r.hi), k = M.itemUnits(lib, it) ?? 1;
+            this.commit(m, m.cfg ? `Moved to ${k > 1 ? `U${m.unit}–U${m.unit + k - 1}` : `U${m.unit}`}.` : '');
+          });
+        }
+        li.append(b);
       }
-      return li;
-    }));
+      kids.push(li);
+    }
+    map.replaceChildren(...kids);
 
     this.renderSelection(it);
     $('#details').replaceChildren(...(it && this.describe ? [this.describe(it)] : []).filter(Boolean));
     this.renderLinks();
-    if (focusDir) map.querySelector(`.arrow[data-dir="${focusDir}"]`)?.focus();   // keep focus on the arrow
+  }
+
+  // ---------- dragging (mouse or pen; a finger scrolls the panel, and taps use the buttons instead) ----------
+
+  /** Drag a unit of the strip to another place. */
+  _dragUnit(ev, item) {
+    if (ev.pointerType === 'touch' || ev.button !== 0) return;
+    const n = M.itemUnits(this.lib, item) ?? 1;
+    this._drag(ev, n, '', (unit) => M.checkPlace(this.lib, this.cfg, { ...item, unit }, item.id) == null,
+      (unit) => { if (unit !== item.unit) this.commit(M.moveItem(this.lib, this.cfg, item.id, unit), n > 1 ? `Moved to U${unit}–U${unit + n - 1}.` : `Moved to U${unit}.`); });
+  }
+
+  /** Drag a product from the list onto the strip or onto the rack in the 3D view. */
+  _dragFromList(ev, e) {
+    if (ev.pointerType === 'touch' || ev.button !== 0 || e.why) return;
+    const n = M.itemUnits(this.lib, e.cand) ?? 1;
+    this._drag(ev, n, e.name, (unit) => M.checkPlace(this.lib, this.cfg, { ...e.cand, unit }) == null,
+      (unit) => { this.pending = e; this.place(unit); });
+  }
+
+  /**
+   * One drag. A ghost shows where the block would land, snapped to the rack units: green where it fits, red where
+   * it does not. It shows in the strip and, through onGhost, in the 3D view. Letting go on a green place does it.
+   * @param n      height of the block in rack units
+   * @param label  text that follows the pointer (a product from the list); '' for a block of the strip
+   * @param fits   (unit) => may its lowest unit be `unit`?
+   * @param drop   (unit) => put it there
+   */
+  _drag(ev, n, label, fits, drop) {
+    const map = $('#ed-map'), { nU, UH } = this.strip, x0 = ev.clientX, y0 = ev.clientY;
+    let ghost = null, tag = null, unit = null, moved = false;
+    const at = (e) => {
+      const r = map.getBoundingClientRect();
+      if (e.clientX >= r.left - 24 && e.clientX <= r.right + 24 && e.clientY >= r.top - 12 && e.clientY <= r.bottom + 12) {
+        return Math.max(1, Math.min(nU - n + 1, Math.round((r.bottom - e.clientY) / UH - n / 2) + 1));
+      }
+      return this.unitAt?.(e, n) ?? null;
+    };
+    const move = (e) => {
+      if (!moved && Math.hypot(e.clientX - x0, e.clientY - y0) < 5) return;
+      if (!moved) { moved = true; this._dragged = true; document.body.classList.add('dragging'); }
+      if (label) { tag ??= document.body.appendChild(el('div', 'drag-tag', label)); tag.style.transform = `translate(${e.clientX + 14}px, ${e.clientY + 12}px)`; }
+      unit = at(e);
+      const ok = unit != null && fits(unit);
+      this.onGhost?.(unit, n, ok);
+      if (unit == null) { ghost?.remove(); ghost = null; return; }
+      ghost ??= map.appendChild(el('li', 'ghost'));
+      ghost.style.bottom = `${(unit - 1) * UH}px`; ghost.style.height = `${n * UH}px`;
+      ghost.classList.toggle('bad', !ok);
+      ghost.textContent = n * UH >= 16 ? (n > 1 ? `U${unit}–${unit + n - 1}` : `U${unit}`) : '';
+    };
+    const end = (e) => {
+      removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
+      ghost?.remove(); tag?.remove();
+      document.body.classList.remove('dragging');
+      this.onGhost?.(null, n, false);
+      // only a real release drops; a drag the browser broke off changes nothing
+      if (e.type === 'pointerup' && moved && unit != null && fits(unit)) drop(unit);
+      setTimeout(() => { this._dragged = false; }, 0);   // the click that ends a drag is not a selection
+    };
+    addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
   }
 
   /** Move the selected unit one rack unit up (+1) or down (-1). */
@@ -273,6 +359,25 @@ export class RackEditor {
     if (!it) return false;
     const n = M.itemUnits(this.lib, it) ?? 1, unit = it.unit + step;
     return this.commit(M.moveItem(this.lib, this.cfg, it.id, unit), n > 1 ? `Moved to U${unit}–U${unit + n - 1}.` : `Moved to U${unit}.`);
+  }
+
+  /** Remove the selected unit. */
+  removeSelected() {
+    const it = this.cfg.items.find(i => i.id === this.getState().selectedId);
+    if (!it) return;
+    this.commit(M.removeItem(this.cfg, it.id), `${M.itemName(this.lib, it)} removed.`);
+    this.onSelect(null);
+  }
+
+  /** Put a copy of the selected unit into the lowest free space. Its cables are not copied. */
+  duplicateSelected() {
+    const it = this.cfg.items.find(i => i.id === this.getState().selectedId);
+    if (!it) return;
+    const { id: _id, unit: _unit, ...cand } = it;
+    const unit = M.lowestFree(this.lib, this.cfg, cand);
+    if (unit == null) { this.message(`There is no free space of ${M.itemUnits(this.lib, cand)}U left for a copy. Make room, or choose a taller rack.`, 'warn'); return; }
+    const r = M.addItem(this.lib, this.cfg, { ...cand, unit });
+    if (this.commit(r, `Copy of ${M.itemName(this.lib, it)} placed at U${unit}.`)) this.onSelect(r.id);
   }
 
   renderSelection(it) {

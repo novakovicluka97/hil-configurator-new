@@ -1,0 +1,230 @@
+// Packs app/ into dist/, the copy that is uploaded. Run: node scripts/pack.mjs
+//
+// Why: working from app/ the page asks for about 130 files, one wave after another. The packed copy asks for a handful, at once.
+//   - the code and the 3D library become a few files (esbuild)
+//   - every small data file travels inside the code (src/pack.js is swapped for a filled-in one)
+//   - a model is one gzip-squeezed GLB file; the page starts fetching the first scene's models before the code has arrived
+//   - pictures are re-saved as WebP: the ones inside models without any loss, photos (the monitor screens) a little smaller
+//   - fonts, pictures, models and code get a fingerprint of their content in their name and live in dist/a/.
+//     A changed file gets a new name, so browsers and Cloudflare may keep everything in a/ for a year (server/.htaccess).
+//     File types are chosen from the list Cloudflare keeps without a special rule (js, css, bin, jpg, png, webp, woff2).
+// app/ stays the working copy: plain files, no pack needed for the local preview.
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createRequire } from 'node:module';
+import { ROOT } from './env.mjs';
+import { render, fresh } from './render.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const tool = createRequire(path.join(HERE, 'package.json'));
+const esbuild = tool('esbuild'), sharp = tool('sharp');
+const APP = path.join(ROOT, 'app'), DIST = path.join(ROOT, 'dist'), A = 'a';
+const QUIET = process.argv.includes('--quiet');
+const say = (...a) => { if (!QUIET) console.log(...a); };
+
+const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
+const rel = (file) => path.relative(APP, file).split(path.sep).join('/');
+const print = (buf) => crypto.createHash('sha256').update(buf).digest('hex').slice(0, 10);
+const kb = (n) => `${(n / 1024).toFixed(0)} KB`;
+
+/** Write a file into dist/a/ under a name that carries the fingerprint of its content. -> its address from the page. */
+function keep(name, ext, buf) {
+  const file = `${name.replace(/[^A-Za-z0-9_-]+/g, '-')}.${print(buf)}.${ext}`;
+  fs.writeFileSync(path.join(DIST, A, file), buf);
+  return `${A}/${file}`;
+}
+
+/** A picture as WebP. PNG (drawings, print, see-through art): exactly the same pixels. JPG (photos): at most 1280 wide, good quality. */
+async function webp(buf, isPhoto) {
+  const out = isPhoto ? await sharp(buf).resize({ width: 1280, withoutEnlargement: true }).webp({ quality: 80, effort: 6 }).toBuffer()
+    : await sharp(buf).webp({ lossless: true, effort: 6 }).toBuffer();
+  return out.length < buf.length ? out : null;   // null: no gain, keep the original
+}
+
+/**
+ * The pictures inside a GLB model (PNG) re-saved as WebP without loss, about half the size. The 3D loader reads them through
+ * the standard EXT_texture_webp extension. The model's binary part is laid out again, because the pictures changed size.
+ */
+async function slimGlb(glb) {
+  const jsonLen = glb.readUInt32LE(12), doc = JSON.parse(glb.subarray(20, 20 + jsonLen).toString('utf8'));
+  const bin = glb.subarray(20 + jsonLen + 8);
+  if (!doc.images?.length || doc.buffers?.length !== 1) return glb;
+  const views = doc.bufferViews.map((v) => bin.subarray(v.byteOffset ?? 0, (v.byteOffset ?? 0) + v.byteLength));
+  let changed = false;
+  for (const [i, img] of doc.images.entries()) {
+    if (img.bufferView == null || img.mimeType !== 'image/png') continue;
+    const small = await webp(views[img.bufferView], false);
+    if (!small) continue;
+    views[img.bufferView] = small;
+    img.mimeType = 'image/webp';
+    for (const t of doc.textures ?? []) if (t.source === i) { delete t.source; t.extensions = { ...t.extensions, EXT_texture_webp: { source: i } }; }
+    changed = true;
+  }
+  if (!changed) return glb;
+  for (const k of ['extensionsUsed', 'extensionsRequired']) doc[k] = [...new Set([...(doc[k] ?? []), 'EXT_texture_webp'])];
+  const parts = [];
+  let at = 0;
+  doc.bufferViews.forEach((v, i) => {
+    const pad = (4 - (at % 4)) % 4;
+    if (pad) { parts.push(Buffer.alloc(pad)); at += pad; }
+    v.byteOffset = at; v.byteLength = views[i].length;
+    parts.push(views[i]); at += views[i].length;
+  });
+  if (at % 4) { parts.push(Buffer.alloc(4 - (at % 4))); at += 4 - (at % 4); }
+  doc.buffers[0].byteLength = at;
+  let json = Buffer.from(JSON.stringify(doc), 'utf8');
+  if (json.length % 4) json = Buffer.concat([json, Buffer.alloc(4 - (json.length % 4), 0x20)]);
+  const head = Buffer.alloc(12), jh = Buffer.alloc(8), bh = Buffer.alloc(8);
+  head.writeUInt32LE(0x46546c67, 0); head.writeUInt32LE(2, 4); head.writeUInt32LE(12 + 8 + json.length + 8 + at, 8);
+  jh.writeUInt32LE(json.length, 0); jh.writeUInt32LE(0x4e4f534a, 4);
+  bh.writeUInt32LE(at, 0); bh.writeUInt32LE(0x004e4942, 4);
+  return Buffer.concat([head, jh, json, bh, ...parts]);
+}
+
+/** The text between <!-- pack:NAME ... --> and <!-- /pack:NAME --> is replaced. */
+function slot(html, name, text) {
+  const re = new RegExp(`<!-- pack:${name}\\b[^>]*-->[\\s\\S]*?<!-- /pack:${name} -->\\n?`);
+  if (!re.test(html)) throw new Error(`The page has no "pack:${name}" slot.`);
+  return html.replace(re, () => text);
+}
+
+export async function pack() {
+  const started = Date.now();
+  // 0. The start picture and the product pictures are drawn from the app itself. Draw them again if the app changed.
+  if (!fresh()) {
+    say('The app changed since its pictures were drawn. Drawing them again…');
+    try { await render({ quiet: QUIET }); }
+    catch (e) { console.warn(`Pictures not redrawn, the old ones are used: ${e.message ?? e}`); }
+  }
+  fs.rmSync(DIST, { recursive: true, force: true });
+  fs.mkdirSync(path.join(DIST, A), { recursive: true });
+
+  // 1. Data files -> one object inside the code. Pictures -> fingerprinted files.
+  const json = {}, urls = {}, models = {};
+  for (const file of [...walk(path.join(APP, 'packed')), ...walk(path.join(APP, 'configs'))]) {
+    const p = rel(file);
+    if (p.startsWith('packed/models/')) continue;
+    if (p.endsWith('.json')) { json[p] = JSON.parse(fs.readFileSync(file, 'utf8')); continue; }
+    const ext = path.extname(p).slice(1).toLowerCase(), buf = fs.readFileSync(file);
+    const small = ['png', 'jpg', 'jpeg'].includes(ext) ? await webp(buf, ext !== 'png') : null;
+    urls[p] = keep(path.basename(p, path.extname(p)), small ? 'webp' : ext, small ?? buf);
+  }
+
+  // 2. Models: the GLB out of its text wrapper, gzip-squeezed. The app unsqueezes it itself (src/adapters/artifact.js),
+  //    so the size on the wire does not depend on how the server or Cloudflare is set up.
+  let modelBytes = 0;
+  for (const m of json['packed/models.index.json'].models) {
+    const wrapped = JSON.parse(fs.readFileSync(path.join(APP, 'packed', m.file), 'utf8'));
+    if (wrapped.format !== 'glb-base64') throw new Error(`${m.id}: unknown model format ${wrapped.format}`);
+    const gz = zlib.gzipSync(await slimGlb(Buffer.from(wrapped.data, 'base64')), { level: 9 });
+    models[m.id] = keep(m.id, 'bin', gz);
+    modelBytes += gz.length;
+  }
+
+  // 3. Fonts: the files get fingerprints; their rules go into the page itself (one request fewer, and nothing waits for it).
+  let fontCss = fs.readFileSync(path.join(APP, 'fonts', 'fonts.css'), 'utf8').replace(/\/\*[\s\S]*?\*\/\s*/g, '');
+  const fontUrl = {};
+  fontCss = fontCss.replace(/url\(([^)]+\.woff2)\)/g, (_, f) => `url(${(fontUrl[f] ??= keep(path.basename(f, '.woff2'), 'woff2', fs.readFileSync(path.join(APP, 'fonts', f))))})`).trim();
+
+  // 4. The first scene: which models does the sample rack need? The page starts fetching them at once,
+  //    and the app unpacks them while it waits for the server (src/early.js).
+  const { layoutRack } = await import(pathToFileURL(path.join(APP, 'src', 'layout.js')).href);
+  const index = new Map(json['packed/models.index.json'].models.map((m) => [m.id, m])), products = new Map(json['packed/catalog.json'].products.map((p) => [p.id, p]));
+  const hc = json['packed/hilconnect-configurations.json'];
+  const lib = {
+    units: json['packed/units.json'], hc,
+    product(id) { const p = products.get(id), e = index.get(id); return p ? { id, name: p.name, kind: p.kind, model: p.model ?? null } : e ? { id, name: e.name, kind: e.kind, model: id } : null; },
+    desc(id) { const e = index.get(id); return e?.desc ? json['packed/' + e.desc] : null; },
+    hcConfiguration(id) { return hc.configurations.find((c) => c.id === id) ?? null; },
+  };
+  const first = layoutRack(json['configs/sample-rack.json'], lib);
+  const firstModels = [...new Set([first.rack.model, ...first.items.flatMap((i) => i.parts.map((p) => p.model))])].filter((id) => models[id]);
+
+  // 5. Code. src/pack.js is swapped for the filled-in pack. Shared and rarely used parts become their own files.
+  const packSource = `export const PACK = JSON.parse(${JSON.stringify(JSON.stringify({ json, urls, models, first: firstModels }))});`;
+  const result = await esbuild.build({
+    absWorkingDir: ROOT,
+    entryPoints: { main: 'app/src/main.js', admin: 'app/src/adminpage.js' },
+    outdir: path.join('dist', A),
+    entryNames: '[name].[hash]', chunkNames: 'part.[hash]',
+    bundle: true, splitting: true, format: 'esm', target: 'es2022', minify: true, sourcemap: true, legalComments: 'eof',
+    nodePaths: [path.join(HERE, 'node_modules')],
+    metafile: true, logLevel: 'warning',
+    plugins: [{ name: 'hil-pack', setup(b) { b.onLoad({ filter: /[\\/]app[\\/]src[\\/]pack\.js$/ }, () => ({ contents: packSource, loader: 'js' })); } }],
+  });
+  const outs = result.metafile.outputs;
+  const entryOf = (src) => Object.keys(outs).find((o) => outs[o].entryPoint === src);
+  /** The files an entry needs right away (not the ones it loads later on demand). */
+  const needs = (out, seen = new Set()) => {
+    for (const i of outs[out].imports) if (i.kind === 'import-statement' && !i.external && !seen.has(i.path)) { seen.add(i.path); needs(i.path, seen); }
+    return [...seen];
+  };
+  const web = (out) => out.split(path.sep).join('/').replace(/^dist\//, '');
+  const main = entryOf('app/src/main.js'), admin = entryOf('app/src/adminpage.js');
+
+  const screens = json['packed/scenery/screens/screens.json'];
+  const firstPictures = [['packed/scenery/screens/' + screens.left_monitor, true], ['packed/scenery/screens/' + screens.right_monitor, true],
+    ['packed/scenery/' + json['packed/scenery/tesla-silhouette.json'].image, false]].filter(([p]) => urls[p]);
+
+  // 6. The pages.
+  const preloadFonts = ['barlow-500-latin.woff2', 'barlow-600-latin.woff2', 'barlow-700-latin.woff2'].filter((f) => fontUrl[f]);
+  // the start picture's four versions: the page picks one by screen shape and theme (see index.html)
+  const posters = Object.fromEntries(Object.entries(urls).filter(([p]) => p.startsWith('packed/poster/')).map(([p, u]) => [path.basename(p, path.extname(p)), u]));
+  const head = [
+    `<style>${fontCss}</style>`,
+    `<script>window.hilPosters=${JSON.stringify(posters)}</script>`,
+    ...[web(main), ...needs(main).map(web)].map((u) => `<link rel="modulepreload" href="${u}">`),
+    ...preloadFonts.map((f) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="${fontUrl[f]}">`),
+    // models and scenery pictures start at once too, but behind the code, the fonts and the start picture:
+    // those are needed first, and on a slow line they would otherwise share the line with a megabyte of models
+    ...firstModels.map((id) => `<link rel="preload" as="fetch" crossorigin fetchpriority="low" href="${models[id]}">`),
+    ...firstPictures.map(([p, cors]) => `<link rel="preload" as="image"${cors ? ' crossorigin' : ''} fetchpriority="low" href="${urls[p]}">`),
+  ].join('\n') + '\n';
+  let page = fs.readFileSync(path.join(APP, 'index.html'), 'utf8').replace(/\r\n/g, '\n');
+  page = slot(page, 'fonts', head);
+  page = slot(page, 'importmap', '');
+  page = slot(page, 'entry', `<script type="module" src="${web(main)}"></script>\n`);
+  fs.writeFileSync(path.join(DIST, 'index.html'), page);
+
+  fs.mkdirSync(path.join(DIST, 'admin'));
+  let adminPage = fs.readFileSync(path.join(APP, 'admin', 'index.html'), 'utf8').replace(/\r\n/g, '\n');
+  adminPage = slot(adminPage, 'fonts', `<style>${fontCss}</style>\n`);
+  adminPage = slot(adminPage, 'css', `<link rel="stylesheet" href="${keep('admin', 'css', fs.readFileSync(path.join(APP, 'admin', 'admin.css')))}">\n`);
+  adminPage = slot(adminPage, 'entry', `${[web(admin), ...needs(admin).map(web)].map((u) => `<link rel="modulepreload" href="${u}">`).join('\n')}\n<script type="module" src="${web(admin)}"></script>\n`);
+  fs.writeFileSync(path.join(DIST, 'admin', 'index.html'), adminPage);
+  fs.copyFileSync(path.join(APP, 'admin', '.htaccess'), path.join(DIST, 'admin', '.htaccess'));
+  // Everything in a/ may be kept for a year: a changed file gets a new name. This rule sits in the folder itself and
+  // replaces the "ask every time" rule of server/.htaccess for these files only.
+  fs.writeFileSync(path.join(DIST, A, '.htaccess'), '# Made by scripts/pack.mjs. Files here carry a fingerprint of their content in their name, so they never change.\n<IfModule mod_headers.c>\n  Header set Cache-Control "public, max-age=31536000, immutable"\n</IfModule>\n');
+
+  // 7. One data file stays readable by the server part: api/admin/products.php checks a new product against the catalogue.
+  fs.mkdirSync(path.join(DIST, 'packed'));
+  fs.copyFileSync(path.join(APP, 'packed', 'catalog.json'), path.join(DIST, 'packed', 'catalog.json'));
+
+  // What the first picture costs on the wire (brotli, as Cloudflare sends text; models and pictures as they are).
+  const br = (f) => zlib.brotliCompressSync(fs.readFileSync(path.join(DIST, f))).length;
+  const size = (f) => fs.statSync(path.join(DIST, f)).size;
+  const code = [web(main), ...needs(main).map(web)];
+  const report = {
+    files: walk(DIST).length,
+    firstPicture: {
+      requests: 1 + code.length + firstModels.length + firstPictures.length + preloadFonts.length + 2,
+      pageKB: Math.round(br('index.html') / 1024), codeKB: Math.round(code.reduce((n, f) => n + br(f), 0) / 1024),
+      modelsKB: Math.round(firstModels.reduce((n, id) => n + size(models[id]), 0) / 1024),
+      picturesKB: Math.round(firstPictures.reduce((n, [p]) => n + size(urls[p]), 0) / 1024),
+    },
+    allModelsKB: Math.round(modelBytes / 1024),
+  };
+  const f = report.firstPicture;
+  say(`Packed app/ into dist/ in ${((Date.now() - started) / 1000).toFixed(1)} s: ${report.files} files.`);
+  say(`First picture: ${f.requests} requests in one wave after the page. Page ${f.pageKB} KB, code ${f.codeKB} KB, ${firstModels.length} models ${f.modelsKB} KB, pictures ${f.picturesKB} KB.`);
+  say(`All ${Object.keys(models).length} models together: ${kb(modelBytes)}.`);
+  return report;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  pack().catch((e) => { console.error(e.message ?? e); process.exit(1); });
+}

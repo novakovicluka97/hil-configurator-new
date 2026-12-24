@@ -1,0 +1,17 @@
+{
+  "name": "hil-configurator-scripts",
+  "private": true,
+  "type": "module",
+  "description": "Tools that run on this PC: pack the app before upload, local preview, upload. Nothing in node_modules is uploaded.",
+  "scripts": {
+    "pack": "node pack.mjs",
+    "dev": "node dev.mjs",
+    "deploy": "node deploy-typhoon.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.24.2",
+    "fflate": "^0.8.2",
+    "sharp": "^0.33.5",
+    "three": "0.170.0"
+  }
+}

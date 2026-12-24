@@ -1,9 +1,18 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <title>HIL Testbed Configurator</title>
+<link rel="icon" href="data:,">
 <meta name="hil-edition" content="configurator">
 <meta name="hil-pricing-default" content="commercial">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@600;700&family=JetBrains+Mono:wght@400;500&family=Poppins:wght@600&display=swap">
+<!-- The two questions to the server leave right away, while the code is still on its way (read in src/session.js and src/adapters/web.js). -->
+<script>
+(function () {
+  var ask = function (p) { return fetch('api/' + p, { headers: { Accept: 'application/json' } }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); };
+  window.hilBoot = { site: ask('site'), catalog: ask('catalog') };
+})();
+</script>
+<!-- pack:fonts (the packed copy puts the font rules into the page itself) -->
+<link rel="stylesheet" href="fonts/fonts.css">
+<!-- /pack:fonts -->
 <style>
 /* Layout: one-screen tool. 3D view fills the left, a control column on the right;
    at phone width the view sits on top and the controls follow below. */
@@ -33,7 +42,26 @@ body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px
 #cube{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:calc(10px + env(safe-area-inset-right,0px));width:96px;height:96px;cursor:pointer;border-radius:8px}
 #cube:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .overlay{position:absolute;left:calc(10px + env(safe-area-inset-left,0px));bottom:10px;display:flex;gap:8px;align-items:center}
-#loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-family:var(--mono);font-size:.85rem;pointer-events:none;text-align:center;padding:16px}
+/* The buttons that sit on the selected unit in the 3D view (placed by placeTools in src/main.js). */
+.sel-tools{position:absolute;z-index:2;left:0;top:0;display:flex;gap:2px;padding:3px;border-radius:9px;background:var(--panel);border:1px solid var(--line);box-shadow:0 3px 14px rgba(0,0,0,.2)}
+.sel-tools[hidden]{display:none}
+.sel-tools button{width:34px;height:34px;border:0;border-radius:6px;background:transparent;color:var(--fg);cursor:pointer;display:grid;place-items:center;padding:0}
+.sel-tools svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sel-tools button:hover{background:var(--chip)}
+.sel-tools button.danger:hover{background:var(--accent);color:var(--accent-ink)}
+/* While the 3D loads: a ready-made picture of the sample rack fills the stage (drawn by scripts/render.mjs), with a
+   small note and a progress bar on top. The picture has the height of the stage and is centred, as the live view frames it. */
+.stage{overflow:hidden}
+#poster{position:absolute;z-index:1;top:0;left:50%;height:100%;width:auto;max-width:none;transform:translateX(-50%);pointer-events:none;transition:opacity .35s ease}
+#poster.gone{opacity:0}
+#loading{position:absolute;z-index:2;left:50%;bottom:26px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;
+  max-width:calc(100% - 32px);padding:10px 16px;border-radius:8px;background:var(--panel);box-shadow:0 2px 14px rgba(0,0,0,.1);
+  color:var(--muted);font-family:var(--mono);font-size:.8rem;pointer-events:none;text-align:center}
+#loading-bar{display:block;width:220px;max-width:100%;height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+#loading-bar b{display:block;height:100%;width:30%;background:#e90c17;border-radius:2px;transition:width .35s ease;animation:load-creep 2.5s ease-out}
+@keyframes load-creep{from{width:4%}to{width:30%}}
+#loading.error{bottom:auto;top:50%;transform:translate(-50%,-50%)}
+@media (prefers-reduced-motion:reduce){#poster,#loading-bar b{transition:none;animation:none}}
 
 .panel{min-width:0;overflow-y:auto;background:var(--panel);border-left:1px solid var(--line);
   padding-block:18px 20px;padding-left:18px;padding-right:max(18px,env(safe-area-inset-right,0px));
@@ -159,12 +187,34 @@ table.parts .note{display:block;color:var(--muted);font-size:.72rem}
 input[type=search]{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 9px;min-height:36px;min-width:0}
 .prod-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line);max-height:300px;overflow-y:auto}
 .prod-list li{border-bottom:1px solid var(--line)}
-.prod{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;text-align:left;background:none;border:0;color:var(--fg);font:inherit;padding:6px 2px;cursor:pointer}
+.prod-row{display:flex;align-items:center}
+.prod{flex:1;min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:1px 8px;text-align:left;background:none;border:0;color:var(--fg);font:inherit;padding:5px 2px;cursor:pointer}
+.prod .thumb{grid-row:1/span 2;width:60px;height:40px;object-fit:contain;border-radius:4px;background:var(--bg);pointer-events:none}
+.prod .thumb.none{background:repeating-linear-gradient(135deg,var(--chip) 0 5px,var(--bg) 5px 10px)}
+.prod-add{flex:none;margin:0 4px;min-width:34px;min-height:34px;padding:0;font-size:1.15rem;font-weight:600;line-height:1}
+.prod-add:hover{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
+.drag-tag{position:fixed;z-index:50;left:0;top:0;pointer-events:none;background:var(--fg);color:var(--panel);font-size:.82rem;font-weight:600;padding:4px 9px;border-radius:5px;box-shadow:0 4px 14px rgba(0,0,0,.25);white-space:nowrap}
+/* The rack as a strip drawn to scale (rackeditor.js): U1 at the bottom, one block per unit, hatched gaps where it is free. */
+.rack-strip{position:relative;list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:6px;background:var(--bg);overflow:hidden;user-select:none}
+.rack-strip li{position:absolute;left:30px;right:0;box-sizing:border-box;padding:0;border:0;min-height:0;display:block}
+.rack-strip .tick{left:0;right:auto;width:26px;text-align:right;font-family:var(--mono);font-size:.62rem;color:var(--muted);display:grid;align-items:center;background:none}
+.rack-strip .unit{position:absolute;inset:0 0 1px 0;width:100%;box-sizing:border-box;display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:3px;background:var(--panel);color:var(--fg);
+  font:inherit;font-size:.74rem;line-height:1;text-align:left;padding:0 6px;overflow:hidden;white-space:nowrap;cursor:grab}
+.rack-strip .unit .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.rack-strip .unit .u{font-family:var(--mono);font-size:.62rem;color:var(--muted)}
+.rack-strip .unit:hover{border-color:var(--muted)}
+.rack-strip .unit[aria-current="true"]{border-color:var(--accent);box-shadow:inset 4px 0 0 var(--accent);background:var(--chip);font-weight:600}
+.rack-strip .gap{position:absolute;inset:0;width:100%;display:grid;place-items:center;border:0;padding:0;background:repeating-linear-gradient(135deg,transparent 0 6px,var(--chip) 6px 7px);color:var(--muted);font:inherit;font-size:.68rem;line-height:1}
+.rack-strip.can button.gap{cursor:pointer}
+.rack-strip.can button.gap:hover{background:rgba(26,143,60,.2);color:var(--fg)}
+.rack-strip .ghost{z-index:3;display:grid;place-items:center;border:2px dashed #1a8f3c;border-radius:3px;background:rgba(26,143,60,.16);color:#136c2d;font-family:var(--mono);font-size:.66rem;font-weight:600;pointer-events:none}
+.rack-strip .ghost.bad{border-color:var(--accent);background:rgba(196,22,28,.14);color:var(--accent)}
 .prod:hover{background:var(--chip)}
 .prod[aria-pressed="true"]{color:var(--accent);font-weight:600;background:var(--chip)}
 .prod[aria-disabled="true"]{color:var(--muted)}
-.prod .why{grid-column:1/-1;font-size:.8rem;color:var(--muted);font-style:italic}
-.prod .hint{grid-column:1/-1;font-size:.8rem;color:var(--muted)}
+.prod .why{grid-column:2/-1;font-size:.8rem;color:var(--muted);font-style:italic}
+.prod .hint{grid-column:2/-1;font-size:.8rem;color:var(--muted)}
 .prod-act{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--chip);padding:4px 6px 8px}
 .prod-act .hint{flex-basis:100%;font-size:.8rem;color:var(--muted)}
 .prod-note{padding:4px 6px 6px;font-size:.85rem;font-weight:600;color:var(--accent)}
@@ -345,13 +395,17 @@ dialog.tdlg.qdlg{width:min(1040px,calc(100vw - 24px));padding:52px 46px 44px}
 }
 @media (max-width:640px){dialog.tdlg.qdlg{padding:48px 20px 28px}.rfq-grid{grid-template-columns:1fr}.rfq-f{margin-bottom:20px}}
 </style>
+<!-- pack:importmap (only for working from app/ directly; the packed copy carries the 3D library inside its code file) -->
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+  "fflate": "https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js"
 } }
 </script>
+<!-- /pack:importmap -->
 
+</head><body>
 <div class="app" id="app">
   <aside class="info-panel" id="info-panel" aria-label="Info panel" hidden>
     <div class="info-head"><span class="label">Info</span><button class="btn small" type="button" id="info-close" aria-label="Hide the info panel">Hide</button></div>
@@ -359,10 +413,39 @@ dialog.tdlg.qdlg{width:min(1040px,calc(100vw - 24px));padding:52px 46px 44px}
   </aside>
   <div class="stage">
     <div id="view" tabindex="0" aria-label="3D view of the rack. Drag to rotate, scroll or pinch to zoom, right-drag or two fingers to pan."></div>
+    <img id="poster" alt="" aria-hidden="true" onerror="this.remove()">
+    <script>
+    // The start picture: which version fits this screen and theme, and how big it must be to sit exactly where the live
+    // 3D will draw the scene. An address that opens another mode or a saved setup gets none.
+    // FRAME repeats the framing rule of src/viewer.js (stock view of rack mode, resize(), stepBack()). PICTURES says how
+    // scripts/render.mjs drew each version. render.mjs checks both against the app and refuses to draw if they differ.
+    (function () {
+      var FRAME = { fit: 1.3, wide: 0.3443, tall: 0.4877, tallBelow: 0.9 };
+      var PICTURES = { wide: { cover: 1.5, back: 1 }, tall: { cover: 1.3, back: 1.25 } };
+      window.hilPosterRule = { frame: FRAME, pictures: PICTURES };
+      var img = document.getElementById('poster'), box = img.parentNode.getBoundingClientRect(), theme = document.documentElement.dataset.theme;
+      if (location.hash.length > 1 || !box.height) { img.remove(); return; }
+      var shape = box.width / box.height, kind = shape < FRAME.tallBelow ? 'tall' : 'wide';
+      var back = Math.max(1, FRAME.fit * FRAME.wide / (shape * FRAME[kind]));          // how far the live camera steps back here
+      var size = 100 * PICTURES[kind].cover * PICTURES[kind].back / back;             // picture height, in percent of the stage
+      if (size < 100) { img.remove(); return; }                                         // a very narrow screen: the picture would not fill it
+      img.style.height = size + '%';
+      img.style.top = (100 - size) / 2 + '%';
+      img.fetchPriority = 'high';
+      var name = kind + '-' + ((theme ? theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light');
+      img.src = (window.hilPosters || {})[name] || 'packed/poster/' + name + '.webp';
+    })();
+    </script>
     <div id="cube" role="img" aria-label="View cube: click a face to look from that side"></div>
+    <div id="sel-tools" class="sel-tools" role="toolbar" aria-label="The selected unit" hidden>
+      <button type="button" data-do="up" title="Move up one rack unit" aria-label="Move up one rack unit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 12l6-6 6 6"/></svg></button>
+      <button type="button" data-do="down" title="Move down one rack unit" aria-label="Move down one rack unit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v13M6 12l6 6 6-6"/></svg></button>
+      <button type="button" data-do="copy" title="Add a copy of this unit" aria-label="Add a copy of this unit"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button>
+      <button type="button" data-do="remove" class="danger" title="Remove this unit" aria-label="Remove this unit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
+    </div>
     <div class="overlay"><button class="btn small" id="guide" type="button" title="Show the guide again">Guide</button></div>
     <button class="rfq" id="rfq" type="button" hidden>Request a Quote<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <div id="loading">Loading the 3D library…</div>
+    <div id="loading" role="status"><span id="loading-text">Loading the 3D view…</span><i id="loading-bar"><b></b></i></div>
   </div>
   <aside class="panel">
     <div class="topbar">
@@ -398,7 +481,7 @@ dialog.tdlg.qdlg{width:min(1040px,calc(100vw - 24px));padding:52px 46px 44px}
       <ul id="ed-products" class="prod-list"></ul>
     </section>
     <section id="tour-map">
-      <div class="label">Rack units, top to bottom</div>
+      <div class="label">Your rack, to scale</div>
       <div id="ed-pending" class="pending" hidden></div>
       <ol id="ed-map" class="rack-map"></ol>
     </section>
@@ -606,6 +689,8 @@ dialog.tdlg.qdlg{width:min(1040px,calc(100vw - 24px));padding:52px 46px 44px}
     <div id="stats"></div>
   </aside>
 </div>
+<!-- pack:entry -->
 <script type="module" src="src/main.js"></script>
+<!-- /pack:entry -->
 
 </body></html>

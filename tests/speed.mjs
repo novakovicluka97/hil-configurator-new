@@ -40,9 +40,10 @@ async function lineAndServer() {
     }
     lineMbps = Math.max(lineMbps, (bytes * 8 / 1e6) / ((performance.now() - first) / 1000));
   }
-  await timed(SITE + 'src/shell.js');                                        // the first call opens the connection
+  // The admin page is a small file that always comes from the server itself, never from a copy Cloudflare keeps.
+  await timed(SITE + 'admin/');                                              // the first call opens the connection
   const small = [];
-  for (let i = 0; i < 5; i++) small.push((await timed(SITE + 'src/shell.js')).ms);
+  for (let i = 0; i < 5; i++) small.push((await timed(SITE + 'admin/')).ms);
   small.sort((x, y) => x - y);
   return { lineMbps: Math.round(lineMbps), serverMs: Math.round(small[2]) };
 }
@@ -95,7 +96,7 @@ export async function speedTests() {
   const lineOk = check(`this PC's internet: about ${net.lineMbps} Mbps (20 or more, or the 20 Mbps test means nothing)`, net.lineMbps >= 20,
     'the times below are slower than a real 20 Mbps office line would give');
   check(`the server answers one small file in ${net.serverMs} ms (my line: ${BUDGET.serverMs} ms)`, net.serverMs <= BUDGET.serverMs,
-    'every file the page needs pays this wait');
+    'the page itself pays this wait; its other files come from Cloudflare');
 
   const browser = await openChrome({ show: true });
   const seen = (keys) => { try { for (const k of keys) localStorage.setItem(k, '1'); } catch {} };

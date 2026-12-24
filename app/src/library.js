@@ -1,13 +1,29 @@
 // Model library: the packed index, catalogue, description files and models.
-// Each model is fetched and parsed once; callers get a "template" (its meshes
-// with their local matrices and node group) that the assembly instances.
+// Each model is fetched and parsed once; callers get a "template":
+//   meshes      the model's own pieces, flat, with their matrices and node group. For sizes and fit checks.
+//   scene       the model with its small pieces joined per group (join.js). Views clone this to show the model.
+//   drawParts() the model joined into as few meshes as possible, for the rack's instances.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { redraw } from './redraw.js';
+import { joiner } from './join.js';
+import { tune } from './look.js';
+
+const loader = new GLTFLoader();
+const parsed = new Map();          // model id -> Promise of the parsed file
+/** Fetch and unpack one model file, once. `entry`: its row in packed/models.index.json. */
+export function parseModel(adapter, entry) {
+  if (!parsed.has(entry.id)) {
+    const p = adapter.loadModelBytes(entry).then((bytes) => loader.parseAsync(bytes, ''));
+    p.catch(() => parsed.delete(entry.id));   // a failed try is not kept: the next one asks again
+    parsed.set(entry.id, p);
+  }
+  return parsed.get(entry.id);
+}
 
 export class Library {
   constructor(adapter) {
     this.adapter = adapter;
-    this.loader = new GLTFLoader();
     this.entries = new Map();     // model id -> index row
     this.products = new Map();    // product id -> catalogue row
     this.descs = new Map();       // model id -> description (once loaded)
@@ -68,19 +84,21 @@ export class Library {
   async _load(id) {
     const e = this.entries.get(id);
     if (!e) throw new Error(`No model called ${id} in the library.`);
-    const bytes = await this.adapter.loadModelBytes(e);
-    const gltf = await this.loader.parseAsync(bytes, '');
+    const gltf = await parseModel(this.adapter, e);
     const scene = gltf.scene;
     scene.updateMatrixWorld(true);
     const meshes = [];
     scene.traverse(o => {
       if (!o.isMesh) return;
+      tune(o.material);
       // node group = the ancestor directly under the model's root node (Body, Feet, Panel_front, ...)
       let a = o;
       while (a.parent && a.parent.parent && a.parent.parent !== scene) a = a.parent;
-      meshes.push({ geometry: o.geometry, material: o.material, matrix: o.matrixWorld.clone(), group: a.name, name: o.name });
+      meshes.push({ geometry: o.geometry, material: o.material, matrix: o.matrixWorld.clone(), group: a.name, groupMatrix: a.matrixWorld.clone(), name: o.name });
     });
-    return { id, scene, meshes };
+    const j = joiner(scene.children[0]?.name ?? id, meshes);
+    redraw();
+    return { id, meshes, get scene() { return j.scene(); }, drawParts: (hide) => j.drawParts(hide) };
   }
 
   /** Bounding box (metres, glTF frame) of a template without the hidden groups. */

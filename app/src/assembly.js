@@ -1,9 +1,15 @@
 // Layout -> three.js objects. The rack is one cloned model (its door moves);
-// every other model is loaded once and drawn as instances: one InstancedMesh
-// per (model, mesh), holding every placement of that model in the rack.
+// every other model is loaded once and drawn as instances: a few InstancedMeshes
+// per model (its pieces joined by look, see join.js), each holding every placement of that model in the rack.
 import * as THREE from 'three';
 import { Library } from './library.js';
 import { textPlane, drawDoorText, drawFrontText, drawLabel } from './textures.js';
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+
+// Every unit carries a colour that its own colours are multiplied with: white (as it is) or grey (dimmed, while another unit is selected).
+const AS_IS = new THREE.Color(1, 1, 1), DIMMED = new THREE.Color(0.4, 0.4, 0.4);
 
 /** FreeCAD millimetres (x right, y back, z up) -> glTF metres (x right, y up, z front). */
 export const toGLB = ([x, y, z]) => new THREE.Vector3(x / 1000, z / 1000, -y / 1000);
@@ -39,28 +45,32 @@ export async function buildItems(layout, lib, renderer) {
   }
   const templates = new Map(await Promise.all([...perModel.keys()].map(async id => [id, await lib.template(id)])));
 
-  const pickables = [];
-  const m4 = new THREE.Matrix4(), base = new THREE.Matrix4();
+  const pickables = [], instanced = [], plain = [];
+  const base = new THREE.Matrix4();
   for (const [id, places] of perModel) {
     const t = templates.get(id);
-    for (const mesh of t.meshes) {
-      const use = places.filter(p => !p.hide.includes(mesh.group));
-      if (!use.length) continue;
-      const im = new THREE.InstancedMesh(mesh.geometry, mesh.material, use.length);
-      const items = new Int32Array(use.length);
-      use.forEach((p, i) => {
-        base.makeTranslation(p.pos.x, p.pos.y, p.pos.z);
-        im.setMatrixAt(i, m4.multiplyMatrices(base, mesh.matrix));
-        items[i] = p.item;
-      });
-      im.instanceMatrix.needsUpdate = true;
-      im.computeBoundingSphere();
-      im.computeBoundingBox();
-      im.userData.items = items;
-      im.name = `${id}/${mesh.name}`;
-      if (mesh.material.transparent) im.renderOrder = 1;
-      group.add(im);
-      pickables.push(im);
+    // placements that hide the same groups share their meshes
+    const sets = new Map();
+    for (const p of places) { const k = [...p.hide].sort().join('|'); if (!sets.has(k)) sets.set(k, []); sets.get(k).push(p); }
+    for (const use of sets.values()) {
+      for (const part of t.drawParts(use[0].hide)) {
+        const im = new THREE.InstancedMesh(part.geometry, part.material, use.length);
+        const items = new Int32Array(use.length);
+        use.forEach((p, i) => {
+          im.setMatrixAt(i, base.makeTranslation(p.pos.x, p.pos.y, p.pos.z));
+          im.setColorAt(i, AS_IS);          // from the start, so the first selection does not rebuild the drawing program
+          items[i] = p.item;
+        });
+        im.instanceMatrix.needsUpdate = true;
+        instanced.push(im);
+        im.computeBoundingSphere();
+        im.computeBoundingBox();
+        im.userData.items = items;
+        im.name = `${id}/${part.name}`;
+        if (part.material.transparent) im.renderOrder = 1;
+        group.add(im);
+        pickables.push(im);
+      }
     }
   }
 
@@ -84,6 +94,7 @@ export async function buildItems(layout, lib, renderer) {
     if (!g) continue;
     const h = (g.units * g.pitch - 0.8) / 1000, y = (g.z0 + 0.4) / 1000 + h / 2, d = (g.depth - 3) / 1000;
     const mat = new THREE.MeshStandardMaterial({ color: g.colour, roughness: 0.55, metalness: 0.25 });
+    plain.push({ item: item.index, mat, colour: mat.color.clone() });
     const body = new THREE.Mesh(new THREE.BoxGeometry(0.44, h, d), mat);
     body.position.set(0, y, -0.003 - d / 2);
     const plate = new THREE.Mesh(new THREE.BoxGeometry(0.4826, h, 0.003), mat);
@@ -109,7 +120,44 @@ export async function buildItems(layout, lib, renderer) {
     }
     boxes.set(item.index, box);
   }
-  return { group, pickables, boxes };
+  return {
+    group, pickables, boxes,
+    /** Dim every unit but one (item index), or none (null). The selected unit stands out without changing its own colours. */
+    dim(index = null) {
+      const on = index != null && index >= 0;
+      for (const im of instanced) {
+        const items = im.userData.items;
+        for (let i = 0; i < items.length; i++) im.setColorAt(i, on && items[i] !== index ? DIMMED : AS_IS);
+        im.instanceColor.needsUpdate = true;
+      }
+      for (const p of plain) p.mat.color.copy(p.colour).multiplyScalar(on && p.item !== index ? DIMMED.r : 1);
+    },
+    /**
+     * A unit that was just added slides in from the front. -> a step function for the view: f(now) is true while it moves.
+     * Only the pieces of that unit move; they end exactly where they were built.
+     */
+    slideIn(index, ms = 340, from = 0.3) {
+      const parts = [], m = new THREE.Matrix4();
+      for (const im of instanced) {
+        const items = im.userData.items;
+        for (let i = 0; i < items.length; i++) if (items[i] === index) { im.getMatrixAt(i, m); parts.push({ im, i, home: m.clone() }); }
+      }
+      const singles = group.children.filter((o) => !o.isInstancedMesh && o.userData.item === index).map((o) => ({ o, z: o.position.z }));
+      if (!parts.length && !singles.length) return null;
+      const t0 = performance.now(), touched = new Set(parts.map((p) => p.im));
+      const put = (off) => {
+        for (const p of parts) { m.copy(p.home); m.elements[14] += off; p.im.setMatrixAt(p.i, m); }
+        for (const im of touched) im.instanceMatrix.needsUpdate = true;
+        for (const s of singles) s.o.position.z = s.z + off;
+      };
+      put(from);
+      return (now) => {
+        const k = Math.min(1, (now - t0) / ms);
+        put(from * (1 - k) ** 3);                 // fast at first, settling at the end
+        return k < 1;
+      };
+    },
+  };
 }
 
 export function disposeItems(built) {
@@ -121,13 +169,13 @@ export function disposeItems(built) {
   built.group.removeFromParent();
 }
 
-/** Accent box around the selected item. */
-export function highlightBox(color) {
+/** Accent box around the selected item: a thick outline (width in screen pixels) and a faint fill. */
+export function highlightBox(color, width = 3) {
   const g = new THREE.Group();
   const fill = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1),
-    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.12, depthWrite: false, toneMapped: false }));
-  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)),
-    new THREE.LineBasicMaterial({ color, toneMapped: false }));
+    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.06, depthWrite: false, toneMapped: false }));
+  const edges = new LineSegments2(new LineSegmentsGeometry().fromEdgesGeometry(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1))),
+    new LineMaterial({ color, linewidth: width, toneMapped: false }));
   fill.renderOrder = edges.renderOrder = 3;
   g.add(fill, edges);
   g.visible = false;

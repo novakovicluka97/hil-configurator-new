@@ -79,6 +79,7 @@ export function drawCables(cables) {
     m.name = c.id;
     m.userData.cable = i;
     m.userData.type = c.type;
+    if (c.type === 'io') m.userData.throwsOnly = true;   // a thin curved band shadowing itself shows as stripes: it throws a shadow, it catches none
     group.add(m);
     return m;
   });

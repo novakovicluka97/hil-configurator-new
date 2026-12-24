@@ -1,8 +1,9 @@
-// Uploads the configurator to Typhoon's test server and checks that it answers.
-//   /public      <- app/ (the page, src/, packed/, configs/) and server/.htaccess
+// Packs the configurator, uploads it to Typhoon's test server and checks that it answers.
+//   /public      <- dist/ (the packed copy of app/, made here by scripts/pack.mjs) and server/.htaccess
 //   /public/api  <- server/api/ plus a settings file made from .env
 // Run: node scripts/deploy-typhoon.mjs
-// It adds and replaces files. It deletes only the files named in GONE below.
+// It adds and replaces files. It deletes only: the loose files of the time before packing (OLD below),
+// and fingerprinted files in /public/a that no page points to any more and that are a few days old.
 import './env.mjs';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -10,12 +11,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { ROOT } from './env.mjs';
+import { pack } from './pack.mjs';
 
 const HOST = 'typhoon-cfg';                                   // SSH alias in ~/.ssh/config
 const SITE = 'https://configurator-test.typhoon-hil.com/';
 const WEB_ROOT = '/public';
-/** Files that left the project. They are removed from the server so old code does not stay readable there. */
-const GONE = ['src/account.js'];
+/** The loose files the page used before it was packed. They are removed so old code does not stay readable on the server. */
+const OLD = ['src', 'configs', 'admin/admin.css'];
 
 const need = (k) => {
   const v = process.env[k];
@@ -68,13 +70,12 @@ function run(cmd, args, { cwd, input } = {}) {
 
 const stage = fs.mkdtempSync(path.join(os.tmpdir(), 'hilcfg-deploy-'));
 try {
-  // 1. The app. Its server part comes from server/api/ in the next step.
-  const app = path.join(ROOT, 'app');
-  const skip = new Set(['api', 'package.json']);
-  for (const name of fs.readdirSync(app)) {
-    if (skip.has(name) || name.startsWith('.')) continue;
-    fs.cpSync(path.join(app, name), path.join(stage, name), { recursive: true });
-  }
+  // 1. The app, packed. Its server part comes from server/api/ in the next step.
+  await pack();
+  const dist = path.join(ROOT, 'dist');
+  for (const name of fs.readdirSync(dist)) fs.cpSync(path.join(dist, name), path.join(stage, name), { recursive: true });
+  // the names of today's fingerprinted files: what the clean-up on the server must leave alone
+  fs.writeFileSync(path.join(stage, 'a', '.keep'), fs.readdirSync(path.join(stage, 'a')).join('\n') + '\n');
   // 2. The PHP server side and the site-wide Apache rules.
   fs.cpSync(path.join(ROOT, 'server', 'api'), path.join(stage, 'api'), { recursive: true, filter: (src) => path.basename(src) !== '_config.php' });
   fs.copyFileSync(path.join(ROOT, 'server', '.htaccess'), path.join(stage, '.htaccess'));
@@ -93,8 +94,17 @@ try {
   const tar = spawn('tar', ['-cf', '-', ...items], { cwd: stage, stdio: ['ignore', 'pipe', 'inherit'] });
   const tarDone = new Promise((ok, bad) => { tar.on('error', bad); tar.on('close', (c) => (c === 0 ? ok() : bad(new Error(`tar ended with code ${c}`)))); });
   const targets = items.map((n) => `${WEB_ROOT}/${n}`).join(' ');
+  // After unpacking: remove the old loose files (packed/ keeps only catalog.json, which the server part reads), then the
+  // fingerprinted files that are not in today's pack and are older than a few days. Pages opened before this upload
+  // may still ask for yesterday's files, so those stay for a while.
+  // (The server's shell has no find or xargs, so this is plain bash.)
+  const cleanup = [
+    `rm -rf ${OLD.map((n) => `${WEB_ROOT}/${n}`).join(' ')}`,
+    `(cd ${WEB_ROOT}/packed && for f in *; do [ "$f" = catalog.json ] || rm -rf -- "$f"; done)`,
+    `(cd ${WEB_ROOT}/a && touch -d '3 days ago' .old && for f in *; do grep -qxF -- "$f" .keep || { [ "$f" -ot .old ] && rm -f -- "$f"; }; done; rm -f .old)`,
+  ].join(' ; ');
   await Promise.all([tarDone, run('ssh', ['-C', '-o', 'BatchMode=yes', HOST,
-    `tar -xmf - -C ${WEB_ROOT} && chmod -R u=rwX,go=rX ${targets} && rm -f ${GONE.map((n) => `${WEB_ROOT}/${n}`).join(' ')} && echo unpacked`], { input: tar.stdout })]);
+    `tar -xmf - -C ${WEB_ROOT} && chmod -R u=rwX,go=rX ${targets} && { ${cleanup} ; true ; } && echo unpacked`], { input: tar.stdout })]);
   console.log('Upload done.');
 } finally {
   fs.rmSync(stage, { recursive: true, force: true });
@@ -104,14 +114,16 @@ try {
 // The wrong password is random on purpose: Cloudflare answers 403 itself when it sees a well-known weak password
 // (such as "wrong"), and the request then never reaches the server.
 const login = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'nobody@example.com', password: crypto.randomUUID() }) };
+const code = /src="(a\/main\.[^"]+\.js)"/.exec(fs.readFileSync(path.join(ROOT, 'dist', 'index.html'), 'utf8'))?.[1] ?? 'a/missing.js';
 const checks = [
   ['', 200, 'the page'],
-  ['src/main.js', 200, 'the app code'],
+  [code, 200, 'the app code'],
+  ['src/main.js', 404, 'the old loose code is gone'],
+  ['packed/catalog.json', 200, 'the catalogue the server part reads'],
   ['admin/', 200, 'the admin page'],
   ['api/login', 401, 'sign-in refuses a wrong password', login],
   ['api/admin/quotes', 401, 'admin data needs sign-in'],
   ['api/admin/team', 401, 'the team list needs sign-in'],
-  ...GONE.map((p) => [p, 404, 'removed file is gone']),
   ['api/site', 200, 'server part answers'],
   ['api/catalog', 200, 'database reachable'],
   ['api/_config.php', 403, 'settings file is blocked'],
@@ -123,6 +135,14 @@ for (const [p, want, what, opts] of checks) {
   try { got = (await fetch(SITE + p, { cache: 'no-store', redirect: 'manual', ...opts })).status; } catch { /* stays 0 */ }
   if (got !== want) bad++;
   console.log(`${got === want ? 'ok  ' : 'FAIL'} ${what}: ${SITE}${p} -> ${got || 'no answer'}${got === want ? '' : ` (expected ${want})`}`);
+}
+// Fingerprinted files must be kept for a year, the page must be asked for every time.
+for (const [p, want, what] of [[code, 'immutable', 'the app code may be kept for a year'], ['', 'no-cache', 'the page is asked for every time']]) {
+  let got = '';
+  try { got = (await fetch(SITE + p, { cache: 'no-store' })).headers.get('cache-control') ?? ''; } catch { /* stays empty */ }
+  const ok = got.includes(want);
+  if (!ok) bad++;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}: Cache-Control "${got}"${ok ? '' : ` (expected "${want}")`}`);
 }
 console.log(bad ? `\n${bad} check(s) failed.` : `\nAll checks passed. Open ${SITE}`);
 process.exit(bad ? 1 : 0);

@@ -42,13 +42,19 @@ export class AdminPanel {
   show(tab) {
     this.tab = tab;
     for (const [id, b] of Object.entries(this.tabs)) b.setAttribute('aria-pressed', String(id === tab));
-    Promise.resolve(this[tab]()).catch((e) => this.body.replaceChildren(h('p', { className: 'tdlg-err' }, e.message)));
+    // Every visit to a tab draws into a fresh box. A tab that is still loading when the admin moves on
+    // keeps drawing into its old box, which is no longer on the page, so it cannot overwrite the new tab.
+    const box = h('div', { className: 'adm-body' });
+    this.body.replaceWith(box);
+    this.body = box;
+    Promise.resolve(this[tab]()).catch((e) => box.replaceChildren(h('p', { className: 'tdlg-err' }, e.message)));
   }
 
   // ---------- products and prices ----------
 
   async products() {
-    this.body.replaceChildren(h('p', { className: 'hint' }, 'Loading products…'));
+    const body = this.body;   // this visit's own box: see show()
+    body.replaceChildren(h('p', { className: 'hint' }, 'Loading products…'));
     const data = await api('admin/products');
     const over = new Map(data.products.map(r => [r.id, r]));
     const price = new Map(data.prices.map(r => [r.product_id, r]));
@@ -76,7 +82,7 @@ export class AdminPanel {
     search.addEventListener('input', render);
     kind.addEventListener('change', render);
     onlyEdited.addEventListener('change', render);
-    this.body.replaceChildren(
+    body.replaceChildren(
       h('div', { className: 'adm-tools' }, search, kind, h('label', { className: 'adm-check' }, onlyEdited, h('span', {}, 'Only edited')), count),
       h('p', { className: 'hint' }, PRICES ? 'Empty name or description keeps the catalogue text. An empty price means "on request". Saved changes go live for everyone on their next page load.'
         : 'Empty name or description keeps the catalogue text. Saved changes go live for everyone on their next page load.'),
@@ -199,7 +205,8 @@ export class AdminPanel {
 
   /** The people who may sign in here. Today each has a password; company sign-in (SSO) replaces the passwords later. */
   async team() {
-    this.body.replaceChildren(h('p', { className: 'hint' }, 'Loading the team…'));
+    const body = this.body;   // this visit's own box: see show()
+    body.replaceChildren(h('p', { className: 'hint' }, 'Loading the team…'));
     const { me, people } = await api('admin/team');
     const tbody = h('tbody');
     const msg = h('span', { className: 'adm-msg', role: 'status' });
@@ -252,7 +259,7 @@ export class AdminPanel {
         msg.textContent = `${v} can now sign in. Give them the password yourself: the app sends no email.`;
       });
     });
-    this.body.replaceChildren(
+    body.replaceChildren(
       h('p', { className: 'hint' }, 'Everyone on this list can sign in here and change products, quote requests and this list. When company sign-in arrives, the passwords go away and the list stays.'),
       h('div', { className: 'adm-tools' }, email, pass, add, msg),
       h('table', { className: 'parts adm-team' },
@@ -267,11 +274,12 @@ export class AdminPanel {
   // ---------- quote requests ----------
 
   async quotes() {
-    this.body.replaceChildren(h('p', { className: 'hint' }, 'Loading quote requests…'));
+    const body = this.body;   // this visit's own box: see show()
+    body.replaceChildren(h('p', { className: 'hint' }, 'Loading quote requests…'));
     const rows = await api('admin/quotes');
-    if (!rows.length) { this.body.replaceChildren(h('p', { className: 'hint' }, 'No quote requests yet. Send one with "Request a Quote" on the configurator page.')); return; }
+    if (!rows.length) { body.replaceChildren(h('p', { className: 'hint' }, 'No quote requests yet. Send one with "Request a Quote" on the configurator page.')); return; }
     const items = (q) => (q.parts ?? []).reduce((n, g) => n + g.lines.filter(l => !l.included).reduce((a, l) => a + l.qty, 0), 0);
-    this.body.replaceChildren(
+    body.replaceChildren(
       h('p', { className: 'hint' }, 'In production these also go to HubSpot, next to the leads Marketing already works with.'),
       h('div', { className: 'adm-quotes' }, ...rows.map(q => h('details', { className: 'adm-quote' },
         h('summary', {},

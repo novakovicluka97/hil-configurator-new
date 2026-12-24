@@ -11,6 +11,7 @@ import { textPlane, drawFrontText, drawLabel } from './textures.js';
 import { SLOTS, TYPES, countChannels, cardUse, checkCard } from './channels.js';
 import { HC_FRONT_TEXT_NODE } from './layout.js';
 import { renderSavedList } from './savedlist.js';
+import { redraw } from './redraw.js';
 
 export const HC_VIEW = {
   position: new THREE.Vector3(0.48, 0.62, -1.2),
@@ -160,6 +161,7 @@ export class HilConnectMode {
     if (cur?.obj) {
       if (animate && !reduce) this.anims.push({ obj: cur.obj, from: 0, to: 1, start: now, home, axis, travel, remove: true });
       else cur.obj.removeFromParent();
+      redraw();
     }
     this.lib.template(id).then(t => {
       if (this.cards[s]?.id !== id) return;          // replaced again meanwhile
@@ -174,12 +176,14 @@ export class HilConnectMode {
         this.anims.push({ obj, from: 1, to: 0, start: now + (cur ? SLIDE_MS * 0.6 : 0), home, axis, travel });
       }
       this._pickables();
+      redraw();
     });
     this.cards[s] = { id, obj: null };
   }
 
+  /** One step of the sliding cards. -> true while a card still moves (the view keeps drawing meanwhile). */
   _animate(now) {
-    if (!this.anims.length) return;
+    if (!this.anims.length) return false;
     this.anims = this.anims.filter(a => {
       const k = Math.min(1, Math.max(0, (now - a.start) / SLIDE_MS));
       const off = a.from + (a.to - a.from) * ease(k);
@@ -188,6 +192,7 @@ export class HilConnectMode {
       if (a.remove) a.obj.removeFromParent();
       return false;
     });
+    return true;
   }
 
   _finishAnims() { this.anims.forEach(a => { a.start = -1e9; }); this._animate(performance.now()); }

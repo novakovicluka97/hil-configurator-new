@@ -81,6 +81,100 @@ async function guideTests(browser) {
   }
 }
 
+/**
+ * The 3D view draws only when something changed. Checked in every mode: it draws while the camera turns,
+ * it comes to rest afterwards (also at the zoom limit), and a change made in the menu shows up.
+ */
+export async function viewTests(browser) {
+  section('3D view: draws when something changes, rests otherwise');
+  const ctx = await quietContext(browser, SCREENS['desktop 1440×820']);
+  const page = await ctx.newPage();
+  const drawn = () => page.evaluate(() => window.hilViewer.viewer.drawn);
+  /** Pictures drawn during the next `ms`. */
+  const during = async (ms, act = async () => {}) => { const a = await drawn(); const t = Date.now(); await act(); await wait(Math.max(0, ms - (Date.now() - t))); return (await drawn()) - a; };
+  try {
+    await page.goto(SITE);
+    await appReady(page);
+    await declineCookies(page);
+    const box = await page.locator('#view').boundingBox(), cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+    const turn = async () => { await page.mouse.move(cx - 120, cy); await page.mouse.down(); for (let i = 0; i < 25; i++) { await page.mouse.move(cx - 120 + i * 8, cy + (i % 5) * 4); await wait(30); } await page.mouse.up(); };
+    for (const [mode, label] of [['rack', 'Rack'], ['desk', 'Desk'], ['hilconnect', 'HIL Connect']]) {
+      if (mode !== 'rack') await page.evaluate((m) => window.hilViewer.setMode(m), mode);
+      await wait(3000);
+      check(`${label}: nothing is drawn while nothing moves`, (await during(1500)) === 0);
+      const n = await during(900, turn);
+      check(`${label}: turning the view draws pictures`, n >= 15, `${n} pictures in 0.9 s`);
+      await wait(3000);
+      check(`${label}: the view rests again after turning`, (await during(1500)) === 0);
+      await page.mouse.move(cx, cy);
+      for (let i = 0; i < 40; i++) await page.mouse.wheel(0, 400);
+      await wait(3000);
+      check(`${label}: the view rests at the zoom limit too`, (await during(1500)) === 0);
+    }
+    await page.evaluate(() => window.hilViewer.setMode('rack'));
+    await wait(2500);
+    const n = await during(1200, () => page.locator('#door button[data-door="open"]').click());
+    check('a change in the menu (open the door) is drawn', n >= 1, `${n} pictures`);
+
+    // ---- product pictures, one-click add, the buttons on the unit, dragging ----
+    const units = () => page.evaluate(() => window.hilViewer.state.config.items.length);
+    const selected = () => page.evaluate(() => { const h = window.hilViewer, it = h.state.config.items.find((i) => i.id === h.state.selectedId); return it ? { product: it.product, unit: it.unit } : null; });
+    await page.locator('#ed-new').click();
+    await page.locator('#ed-confirm-yes').click();
+    await wait(900);
+    check('every product row has a picture, or the mark of a plain box', await page.evaluate(() => { const rows = [...document.querySelectorAll('#ed-products .prod')]; return rows.length > 5 && rows.every((b) => b.querySelector('.thumb')); }));
+    check('the product pictures load', await page.evaluate(async () => { const i = document.querySelector('#ed-products img.thumb'); if (!i) return false; i.loading = 'eager'; await i.decode().catch(() => {}); return i.naturalWidth > 0; }));
+    await page.locator('#ed-search').fill('HIL606');
+    await page.locator('#ed-products li', { hasText: 'HIL606' }).first().locator('.prod-add').click();
+    await wait(1600);
+    check('the + next to a product adds it in one click', (await units()) === 1);
+    check('the new unit is selected and its buttons show on it in the 3D view', !!(await selected()) && await page.locator('#sel-tools').isVisible());
+    await page.locator('#sel-tools button[data-do="copy"]').click();
+    await wait(1600);
+    check('the copy button on the unit adds a second one', (await units()) === 2);
+    const before = await selected();
+    await page.locator('#sel-tools button[data-do="up"]').click();
+    await wait(900);
+    check('the up button on the unit moves it one rack unit up', (await selected())?.unit === before.unit + 1);
+    await page.locator('#sel-tools button[data-do="remove"]').click();
+    await wait(900);
+    check('the remove button on the unit takes it away, and the buttons with it', (await units()) === 1 && !(await page.locator('#sel-tools').isVisible()));
+
+    // drag a product from the list onto the rack in the 3D view
+    await page.evaluate(() => { window.hilViewer.viewer.reset(false); document.querySelector('.panel').scrollTo({ top: 0 }); });
+    await wait(700);
+    const row = await page.locator('#ed-products li', { hasText: 'HIL606' }).first().locator('button.prod').boundingBox();
+    const spot = await page.evaluate(() => {
+      const h = window.hilViewer, v = h.viewer, d = h.state.layout.rack.desc, y = (d.units.unit1_lower_z_mm + 20 * d.units.pitch_mm) / 1000;   // the line between U20 and U21
+      const p = v.camera.position.clone().set(0, y, 0).project(v.camera), r = v.renderer.domElement.getBoundingClientRect();
+      return { x: r.left + (p.x * 0.5 + 0.5) * r.width, y: r.top + (-p.y * 0.5 + 0.5) * r.height };
+    });
+    await page.mouse.move(row.x + 90, row.y + row.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(row.x + 50, row.y + 50, { steps: 4 });
+    await page.mouse.move(spot.x, spot.y, { steps: 10 });
+    await wait(300);
+    check('a product dragged over the 3D rack shows a green landing place', await page.locator('#ed-map .ghost:not(.bad)').count() === 1);
+    await page.mouse.up();
+    await wait(1600);
+    const dropped = await selected();
+    check('letting go adds it at that height', (await units()) === 2 && !!dropped && Math.abs(dropped.unit - 20) <= 1, JSON.stringify(dropped));
+
+    // drag a block of the rack strip: 55 px up is 5 rack units in a 42U rack
+    await page.evaluate(() => document.querySelector('#tour-map').scrollIntoView({ block: 'start' }));
+    await wait(400);
+    const block = await page.locator('#ed-map .unit[aria-current="true"]').boundingBox();
+    await page.mouse.move(block.x + 60, block.y + block.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(block.x + 60, block.y + block.height / 2 - 55, { steps: 6 });
+    await wait(250);
+    await page.mouse.up();
+    await wait(1000);
+    check('a block dragged in the rack strip moves the unit', (await selected())?.unit === dropped.unit + 5, JSON.stringify(await selected()));
+  } catch (e) { check('the 3D view test ran to the end', false, e.message.split('\n')[0]); }
+  await ctx.close();
+}
+
 /** Is this file a PDF of a sensible size? */
 async function isPdf(download) {
   const file = await download.path();
@@ -259,6 +353,7 @@ export async function browserTests() {
   const browser = await openChrome();
   try {
     await visitorTests(browser);
+    await viewTests(browser);
     await adminTests(browser);
     await guideTests(browser);
   } finally { await browser.close(); }

@@ -1,7 +1,9 @@
 # Apache settings for the whole site folder. Uploaded as /public/.htaccess.
 
 <IfModule mod_headers.c>
-  # Browsers ask every time whether a file changed, so a new upload shows at once.
+  # The page itself: browsers ask every time whether it changed, so a new upload shows at once.
+  # The page then points at the files in /a/. Those carry a fingerprint in their name and are kept for a year
+  # (the rule for them is /a/.htaccess, written by scripts/pack.mjs).
   # "private" is needed: with plain "no-cache", Cloudflare tells browsers to keep scripts for a month.
   Header unset Expires
   Header set Cache-Control "private, no-cache"

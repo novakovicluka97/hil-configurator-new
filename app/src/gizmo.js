@@ -1,6 +1,7 @@
 // View cube drawn in a corner of the main canvas. It turns with the camera;
 // clicking a face snaps the view to front, back, left, right or top.
 import * as THREE from 'three';
+import { redraw } from './redraw.js';
 
 // BoxGeometry face order: +x, -x, +y, -y, +z, -z. The rack's front faces +z.
 const FACES = ['right', 'left', 'top', 'bottom', 'front', 'back'];
@@ -50,6 +51,7 @@ export class ViewCube {
       g.fillText(name.toUpperCase(), 64, 66);
       this.materials[i].map.needsUpdate = true;
     });
+    redraw();
   }
 
   /** Render into the element's rectangle (CSS pixels relative to the canvas). */

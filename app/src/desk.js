@@ -19,6 +19,7 @@ import { deskParallelCable, hsslOf } from './deskcables.js';
 import * as M from './deskmodel.js';
 import { textPlane, drawLabel } from './textures.js';
 import { Library } from './library.js';
+import { redraw } from './redraw.js';
 
 // Desk frame in metres. X1 grows in _build until the parts area holds every model (with margins).
 export const DESK = { X0: -1.3, X1: 1.2, Z0: -0.5, Z1: 0.5, TOP: 0.75 };
@@ -339,7 +340,7 @@ export class DeskMode {
     this.monitor = mon;
     g.add(mon);
 
-    const sh = blob(3.0, 1.5, 0.26); sh.position.set(cx, 0.001, cz); g.add(sh);
+    const sh = blob(3.0, 1.5, 0.13); sh.position.set(cx, 0.001, cz); g.add(sh);   // faint: the real shadow comes from the main light
     return g;
   }
 
@@ -357,7 +358,8 @@ export class DeskMode {
     const p = new THREE.Mesh(new THREE.PlaneGeometry(spec.width_m, spec.height_m), m);
     p.position.y = spec.height_m / 2;
     if (spec.facing === 'left') p.scale.x = -1;
-    g.add(p, blob(0.9, 0.4, 0.2));
+    p.userData.castsShadow = true;
+    g.add(p, blob(0.9, 0.4, 0.12));
     const H = spec.height_m, lx = -(spec.width_m / 2 + 0.07);
     const line = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([[lx, 0], [lx, H], [lx - 0.05, 0], [lx + 0.05, 0], [lx - 0.05, H], [lx + 0.05, H]]
       .map(([x, y]) => new THREE.Vector3(x, y, 0))), new THREE.LineBasicMaterial({ toneMapped: false }));
@@ -671,8 +673,10 @@ export class DeskMode {
     const lens = all.slice(1).map((p, i) => p.distanceTo(all[i]));
     const L = lens.reduce((a, b) => a + b, 0) || 1;
     this.anims.set(o.obj, { all, lens, L, q0: o.obj.quaternion.clone(), q1: pose.quat.clone(), t0: performance.now(), dur: MOVE_MS * Math.min(1.4, 0.6 + L) });
+    redraw();
   }
 
+  /** One step of the running moves. -> true while something still moves (the view keeps drawing meanwhile). */
   _animate(now) {
     const had = this.anims.size;
     for (const [obj, a] of this.anims) {
@@ -686,6 +690,7 @@ export class DeskMode {
     }
     if (had && !this.anims.size) this._cables();
     if (this.selected && had) this._showSelection();
+    return had > 0;
   }
 
   _finish() {

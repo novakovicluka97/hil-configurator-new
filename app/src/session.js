@@ -13,9 +13,10 @@ export const ROLES = {
 /**
  * What this site offers, decided by the server before anything is drawn.
  * prices: false means no prices for anyone, staff included (version 1). If the server cannot be asked, stay on the safe side.
+ * The configurator page asks before this code has even arrived (window.hilBoot, set in index.html), so nothing waits here.
  */
-export const site = (await fetch('api/site', { headers: { Accept: 'application/json' } })
-  .then((r) => (r.ok ? r.json() : null)).catch(() => null)) ?? { prices: false };
+export const site = (await (window.hilBoot?.site ?? fetch('api/site', { headers: { Accept: 'application/json' } })
+  .then((r) => (r.ok ? r.json() : null)).catch(() => null))) ?? { prices: false };
 
 function read() {
   try {
