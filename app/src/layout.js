@@ -18,6 +18,12 @@ export function descsNeeded(config, lib) {
   return [...ids];
 }
 
+/** The cards of a HIL Connect in a setup: { A..H: card id }. Its own slots first, then those of the ready-made configuration it names. */
+export function cardsOf(it, lib) {
+  const conf = it.configuration ? lib.hcConfiguration(it.configuration) : null;
+  return Object.fromEntries(SLOTS.map((s) => [s, it.slots?.[s] ?? conf?.slots?.[s] ?? 'blank-panel']));
+}
+
 /**
  * -> { rack: {model, desc, units}, items: [...placed], omitted: [{index, name, reason}] }
  * Each placed item: { index, product, name, unit, units, top, parts: [{model, pos:[x,y,z], hide:[groups]}],
@@ -64,8 +70,7 @@ export function layoutRack(config, lib) {
 
     if (p.model === 'HILConnect_chassis') {
       const conf = it.configuration ? lib.hcConfiguration(it.configuration) : null;
-      const cards = {};
-      for (const s of SLOTS) cards[s] = it.slots?.[s] ?? conf?.slots?.[s] ?? 'blank-panel';
+      const cards = cardsOf(it, lib);
       item.parts.push({ model: p.model, pos: [0, 0, z0], hide: [...hideInRack, HC_FRONT_TEXT_NODE] });
       const anchors = desc.slots.anchors;
       for (const s of SLOTS) {

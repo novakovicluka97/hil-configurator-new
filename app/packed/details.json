@@ -2,7 +2,7 @@
  "generated_by": "tools/pack_models.py from catalog/products.json, hil-compatibles.json, negotiated-systems.json (no prices); descriptions are internal and live in server/api/admin/_notes.json",
  "products": {
   "130v-rms-ao-card": {
-   "sku": "24164"
+   "sku": "24526"
   },
   "16-port-rack-mount-switch": {
    "sku": null
@@ -209,7 +209,7 @@
    "sku": null
   },
   "hv-can-isolation-resistance-card": {
-   "sku": "24160"
+   "sku": "25244"
   },
   "main-power-control-unit-mpcu": {
    "sku": "26131"
@@ -221,7 +221,7 @@
    "sku": null
   },
   "psu-card-0-5a": {
-   "sku": null
+   "sku": "24034"
   },
   "psu-card-2-5a": {
    "sku": "23880"

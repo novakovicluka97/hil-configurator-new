@@ -10,6 +10,8 @@ import { readModel, boxText } from './adapters/web.js';
 import { SHELF, fitsARack, onShelf } from './rackmodel.js';
 import { RuleFields } from './adminrules.js';
 import { CHASSIS, pairKey, parallelOk } from './fits.js';
+import { cardsOf } from './layout.js';
+import { hcCode, codeLine } from './hccode.js';
 
 const BOX_COLOURS = ['graphite', 'steel', 'white'], BOX_MAX_UNITS = 12, PASSWORD_MIN = 12;   // the server checks the same limits
 // what happened to the email that goes to the visitor after a quote request (quote.php, column email_state)
@@ -456,6 +458,16 @@ export class AdminPanel {
 
   // ---------- quote requests ----------
 
+  /** The configuration code of every HIL Connect in a request, for the hardware team. The setup comes from a visitor: nothing in it is trusted. */
+  hcCodes(q) {
+    const items = Array.isArray(q.config?.items) ? q.config.items : [];
+    const rows = items.filter(it => it && !it.system && this.lib.product(it.product)?.model === CHASSIS).map(it => {
+      const { code, why } = hcCode(this.lib, cardsOf(it, this.lib)), name = it.label ?? this.lib.hcConfiguration(it.configuration)?.name;
+      return h('li', {}, h('span', {}, `U${Number(it.unit) || '?'}, HIL Connect${name ? `, ${name}` : ''}`), code ? codeLine(code) : h('span', { className: 'hint' }, why));
+    });
+    return rows.length ? h('div', { className: 'adm-codes' }, h('strong', {}, 'HIL Connect codes'), h('ul', {}, ...rows)) : null;
+  }
+
   async quotes() {
     const body = this.body;   // this visit's own box: see show()
     body.replaceChildren(h('p', { className: 'hint' }, 'Loading quote requests…'));
@@ -471,6 +483,7 @@ export class AdminPanel {
           h('span', { className: 'adm-tag' }, MAILED[q.email_state] ?? 'no email sent')),
         q.message ? h('p', { className: 'adm-qmsg' }, q.message) : null,
         h('p', { className: 'hint' }, `Market vertical: ${q.vertical ?? '–'} · Job function: ${q.job_function ?? '–'} · Country: ${q.country ?? '–'}`),
+        this.hcCodes(q),
         h('table', { className: 'parts' },
           h('thead', {}, h('tr', {}, h('th', {}, 'Part no.'), h('th', {}, 'Name'), h('th', {}, 'Qty'))),
           h('tbody', {}, ...(q.parts ?? []).flatMap(g => [

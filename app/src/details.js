@@ -5,6 +5,7 @@ import { cardUse } from './channels.js';
 import { itemName, itemUnits, deviceName, genericBox } from './rackmodel.js';
 import { worksWith, parallelNames, ioText } from './fits.js';
 import { sizeText } from './units.js';
+import { hcCode, codeLine } from './hccode.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
@@ -65,7 +66,9 @@ function describeItemFull(lib, cfg, layoutItem, it) {
       li.append(el('span', 's', s), el('span', '', id === 'blank-panel' ? 'Blank panel' : d?.name ?? id), el('span', 'use', id === 'blank-panel' ? '' : cardUse(id, lib.channels)));
       list.append(li);
     }
+    const { code } = hcCode(lib, cards);
     box.append(dl([['Height', '6U'], ['Slots', '8, one card each'], ['Connects to', 'one IO row of a HIL device'], ['Works with', worksWith(lib, it.product)]]), el('p', 'label', 'Cards (seen from behind)'), list);
+    if (code) box.append(dl([['Code', codeLine(code)]]));
     return box;
   }
   const dev = deviceName(lib, it);

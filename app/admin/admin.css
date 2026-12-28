@@ -99,6 +99,12 @@ input[type=search],input[type=text],input:not([type]),select{font:inherit;color:
 .adm-quote{border-bottom:1px solid var(--line);padding:10px 2px 12px}
 .adm-quote summary{display:flex;gap:12px;flex-wrap:wrap;align-items:baseline;cursor:pointer}
 .adm-quote a{color:var(--accent)}
+.hc-code{display:flex;align-items:baseline;gap:8px;font-size:var(--t-cap);font-weight:400;color:var(--muted)}
+.hc-code-text{min-width:0;overflow-wrap:anywhere;user-select:all}
+.hc-copy{flex:none;font:inherit;color:var(--title);background:none;border:0;padding:4px 2px;text-decoration:underline;cursor:pointer}
+.adm-codes{margin-top:8px;max-width:760px}
+.adm-codes ul{list-style:none;margin:4px 0 0;padding:0}
+.adm-codes li{display:flex;flex-wrap:wrap;gap:0 14px;align-items:baseline;padding:3px 0}
 .adm-quote table{margin-top:8px;max-width:760px}
 .adm-qmsg{white-space:pre-wrap;margin:8px 0}
 .adm-preview{margin:0;padding:9px 12px;border-left:4px solid var(--accent);background:var(--chip);font-size:var(--t-small);color:var(--muted)}

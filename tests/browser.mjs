@@ -1,6 +1,6 @@
 // Browser tests: the real pages in the Chrome of this PC, clicked the way a person would.
 import fs from 'node:fs';
-import { SITE, SCREENS, section, check, note, wait, call, asOwner, sweep, removeTestQuotes, randomPassword, openChrome, quietContext, appReady, declineCookies,
+import { SITE, SCREENS, section, check, note, wait, call, asOwner, owner, sweep, removeTestQuotes, randomPassword, openChrome, quietContext, appReady, declineCookies,
   TEST_EMAIL, TEST_EMAIL_2, TEST_PRODUCT, QUOTE_EMAIL_REAL } from './lib.mjs';
 
 const GUIDE_STEPS = { rack: 9, Desk: 5, 'HIL Connect': 6 };
@@ -882,12 +882,79 @@ export async function adminTests(browser) {
 }
 
 /** All groups, or only the named one. */
+/** The configuration code of a HIL Connect: in the saved list, in the details of a unit, and in the admin panel. */
+export async function codeTests(browser) {
+  section('HIL Connect codes');
+  // Typhoon's own code for the Universal HIL Connect, from the hardware team's list of ready-made ones
+  const UNIVERSAL = 'N0JV3JV2JU1JU0LV0LU0KV0KU0', EMPTY = 'N0' + 'XX0'.repeat(8), NAME = 'TEST delete me';
+  const ctx = await quietContext(browser, { ...SCREENS['desktop 1440×820'], permissions: ['clipboard-read', 'clipboard-write'] });
+  const page = await ctx.newPage(), row = page.locator('#hc-saved .saved-row', { hasText: NAME }), code = row.locator('.hc-code-text');
+  try {
+    await page.goto(SITE);
+    await appReady(page);
+    await declineCookies(page);
+    await page.locator('button[data-mode="hilconnect"]').click();
+    const save = async (preset) => {
+      await page.locator(`#hc-presets button[data-preset="${preset}"]`).click();
+      await page.locator('#hc-name').fill(NAME);
+      await page.locator('#hc-save button').click();
+      await wait(800);
+      return code.innerText();
+    };
+    check("a saved Universal has Typhoon's own code", (await save('universal')) === UNIVERSAL, await code.innerText());
+    check('the code stands where the date was', await row.locator('.when').count() === 0);
+    await row.locator('.hc-copy').click();
+    check('"Copy" copies the code', (await page.evaluate(() => navigator.clipboard.readText())) === UNIVERSAL);
+    const bms = await save('bms');
+    check('BMS: every cell emulator has four addresses of its own', /^N0NM1NM5NM9NM13NM17NM21/.test(bms), bms);
+    // Mixed boxes. Each code was read by the formulas of Typhoon's own app, which made the same cards in the same slots of it.
+    const mixed = {
+      'cell emulators between CAN cards': ['N0NM4LW0NM8LX1NM12MP2NM16MO3', 'smart-cell-emulator can-relay-output smart-cell-emulator can-resistor-emulator smart-cell-emulator hv-can-resistor-emulator smart-cell-emulator hv-can-isolation-resistance-emulator'],
+      'fiber cards next to BMS digital': ['N0LZ1MA1XX0XX0XX0XX0XX0KB0', 'fiber-optic-input fiber-optic-output blank-panel blank-panel blank-panel blank-panel blank-panel bms-digital'],
+      'Universal, turned around': ['N0KU0KV0LU0LV0JU3JU2JV1JV0', 'digital-output digital-input analog-output analog-input current-output current-output high-voltage high-voltage'],
+    };
+    for (const [what, [want, cards]] of Object.entries(mixed)) {
+      await page.evaluate((c) => window.hilViewer.hc.apply({ slots: Object.fromEntries(c.map((id, i) => ['ABCDEFGH'[i], id])), base: null, label: null }), cards.split(' '));
+      await page.locator('#hc-save button').click();
+      check(`the code of ${what}`, await code.filter({ hasText: want }).waitFor({ timeout: 5000 }).then(() => true, () => false), await code.innerText());
+    }
+    const parts = await page.evaluate(() => ['130v-rms-ao-card', 'psu-card-0-5a'].map((id) => window.hilViewer.lib.details.products[id].sku));
+    check('cards without a 3D model have the part numbers of the hardware team', parts.join() === '24526,24034', parts.join());
+    check('an empty box has the code of an empty box', (await save('empty')) === EMPTY, await code.innerText());
+    await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('blocked')); });
+    await row.locator('.hc-copy').click();
+    check('where copying is blocked, the code is selected', (await page.evaluate(() => getSelection().toString())) === EMPTY);
+
+    await page.locator('button[data-mode="rack"]').click();
+    await page.evaluate(() => { const { editor } = window.hilViewer; editor.load({ rack: 'rack-42u', testbedName: 'TEST', items: [{ product: 'hil-connect-chassis', configuration: 'universal', unit: 3 }] }); });
+    await wait(1500);
+    await page.evaluate(() => { const { select, state } = window.hilViewer; select(state.config.items[0].id); });
+    check('a selected HIL Connect shows its code in the details', (await page.locator('#details .hc-code-text').innerText()) === UNIVERSAL);
+
+    // ---- the admin panel, with made-up requests: nothing is written to the database ----
+    const admin = await ctx.newPage(), quote = (name, items) => ({ id: name, name, email: QUOTE_EMAIL_REAL, created_at: new Date().toISOString(), parts: [], config: { items } });
+    await admin.addInitScript((s) => localStorage.setItem('hilcfg.session', JSON.stringify(s)), { ...owner, role: 'admin' });
+    await admin.route('**/api/admin/quotes', (r) => r.fulfill({ json: [
+      quote('two boxes', [{ product: 'hil606', unit: 9 }, { product: 'hil-connect-chassis', configuration: 'universal', unit: 3 }, { product: 'hil-connect-chassis', label: 'Mine', slots: {}, unit: 11 }]),
+      quote('unknown card', [{ product: 'hil-connect-chassis', slots: { A: 'no-such-card' }, unit: 1 }]), { ...quote('odd', []), config: { items: [null, 5, 'x'] } }] }));
+    await admin.goto(SITE + 'admin/');
+    await declineCookies(admin);
+    await admin.locator('.adm-tab', { hasText: 'Quote requests' }).click();
+    await admin.locator('.adm-quote').first().waitFor({ timeout: 30000 });
+    const said = await admin.locator('.adm-quote').evaluateAll((l) => l.map((q) => { q.open = true; return [...q.querySelectorAll('.adm-codes li')].map((li) => [li.firstChild.textContent, li.querySelector('.hc-code-text')?.textContent ?? li.lastChild.textContent]); }));
+    check('a quote request lists the code of each HIL Connect', JSON.stringify(said[0]) === JSON.stringify([['U3, HIL Connect, Universal', UNIVERSAL], ['U11, HIL Connect, Mine', EMPTY]]), JSON.stringify(said[0]));
+    check('a card that is not in the code list gives a reason, not a wrong code', /^No code: no-such-card/.test(said[1]?.[0]?.[1] ?? ''), JSON.stringify(said[1]));
+    check('a broken setup does not break the page', said.length === 3 && said[2].length === 0, JSON.stringify(said));
+  } catch (e) { check('the code test ran to the end', false, e.message.split('\n')[0]); }
+  await ctx.close();
+}
+
 export async function browserTests(only = null) {
   const browser = await openChrome();
   const phones = Object.keys(SCREENS).filter((s) => s.startsWith('phone')), wide = Object.keys(SCREENS).filter((s) => !s.startsWith('phone'));
   const halves = { 'guide-phone': (b) => guideTests(b, phones), 'guide-wide': (b) => guideTests(b, wide) };
   if (halves[only]) { try { await halves[only](browser); } finally { await browser.close(); } return; }
-  const groups = { visitor: visitorTests, view: viewTests, rack: rackTests, depth: depthTests, saving: savingTests, admin: adminTests, guide: guideTests };
+  const groups = { visitor: visitorTests, view: viewTests, rack: rackTests, depth: depthTests, saving: savingTests, codes: codeTests, admin: adminTests, guide: guideTests };
   try {
     for (const [name, run] of Object.entries(groups)) if (!only || only === name) await run(browser);
   } finally { await browser.close(); }

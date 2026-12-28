@@ -11,6 +11,7 @@ import { textPlane, drawFrontText, drawLabel } from './textures.js';
 import { SLOTS, TYPES, countChannels, cardUse, checkCard } from './channels.js';
 import { HC_FRONT_TEXT_NODE } from './layout.js';
 import { renderSavedList } from './savedlist.js';
+import { hcCode, codeLine } from './hccode.js';
 import { redraw } from './redraw.js';
 
 export const HC_VIEW = {
@@ -318,6 +319,10 @@ export class HilConnectMode {
     this.saved = await this.adapter.listConfigurations();
     const after = () => { this.refreshSaved(); this.onSaved(); };       // the rack's product list follows
     renderSavedList($('#hc-saved'), this.saved, { what: 'HIL Connect', shared: kind === 'shared', openLabel: 'Load',
+      note: (c) => {             // its configuration code, for talking to Typhoon's hardware team
+        const { code } = hcCode(this.lib, Object.fromEntries(SLOTS.map((s) => [s, this._clean(c.slots[s])])));
+        return code && codeLine(code);
+      },
       open: (n) => { const c = this.saved.find(x => x.name === n); if (c) this.apply(savedDraft(c)); },
       rename: (a, b) => this.adapter.renameConfiguration(a, b), remove: (n) => this.adapter.deleteConfiguration(n), done: after });
     return this.saved;

@@ -10,6 +10,7 @@ const when = (iso) => { try { return new Date(iso).toLocaleDateString('en-GB', {
 /**
  * @param ul       list element to fill
  * @param items    [{name, savedAt}]
+ * @param o.note   (item) => element | null   shown under the name instead of the date (null: the date)
  * @param o.what   'rack' | 'HIL Connect' (for the texts)
  * @param o.open   (name) => void
  * @param o.openLabel  button text, default 'Open'
@@ -26,7 +27,9 @@ export function renderSavedList(ul, items, o) {
     const show = () => {
       li.replaceChildren();
       const nm = el('span', 'nm', it.name);
-      if (it.savedAt) nm.append(el('span', 'when', when(it.savedAt)));
+      const note = o.note?.(it);
+      if (note) nm.append(note);
+      else if (it.savedAt) nm.append(el('span', 'when', when(it.savedAt)));
       const row = el('div', 'row');
       row.append(btn(o.openLabel ?? 'Open', () => o.open(it.name)), btn('Rename', renameForm), btn('Delete', confirmDelete));
       li.append(nm, row);
