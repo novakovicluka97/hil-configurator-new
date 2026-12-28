@@ -63,8 +63,11 @@ function admin_hash(string $email): ?string {
   return $seen[$email];
 }
 
-/** Whether this site shows prices at all. Off unless the settings file says HILCFG_PRICES = 'on'. */
-function prices_on(): bool { return config('HILCFG_PRICES', 'off') === 'on'; }
+/** A setting that may be left out: '' when it is missing. */
+function opt(string $key): string {
+  $v = settings()[$key] ?? '';
+  return is_string($v) ? $v : '';
+}
 
 // ---------- responses ----------
 

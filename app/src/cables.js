@@ -7,7 +7,7 @@
 //   planCables(lib, cfg, layout, pcPort) -> { cables, items, notes }
 //   cables: [{ id, type: 'io'|'par'|'pc', from, to, ends: [itemId, itemId|null],
 //              label, route: [{p:[x,y,z], w?:[x,y,z]}], radius?, lengthM, product, productName, setKey? }]
-//   items:  [{ product, name, qty, lengthM }]   cable products for the parts list (no prices)
+//   items:  [{ product, name, qty, lengthM }]   cable products for the parts list
 //   notes:  plain sentences (too long, ports guessed, ...)
 import { deviceName, itemName } from './rackmodel.js';
 
@@ -416,7 +416,7 @@ export function planCables(lib, cfg, layout, pcPort) {
     notes.unshift(network.message);
   }
 
-  // cable products for the parts list (aggregated; no prices)
+  // cable products for the parts list (aggregated)
   const items = new Map();
   const count = (product, lengthM) => {
     if (!product) return;

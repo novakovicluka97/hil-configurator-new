@@ -6,7 +6,7 @@
 //   interfaces/hil_front_row_anchors.json  front rows of each HIL device
 //   interfaces/compatibility.json          board_on_hil, controller_on_board
 //   interfaces/passthrough.json            boards that pass a row through (host_anchor; one per row)
-//   interfaces/desk-stack.json             devices offered, stack size, mixing, rows of HIL506/506+, cabling
+//   interfaces/desk-stack.json             devices offered, stack size, mixing, rows of the HIL506, cabling
 //   desc/<id>.json                         kind, mounting, seat_anchors, ports, desk_pose, bbox_mm
 //
 // A controller_on_board pair with a seat (a name, or a list of names) seats the controller on
@@ -54,7 +54,7 @@ export function partnersOf(data, board) { return data.onBoard.filter(p => p.boar
 
 export const modelOf = (lib, product) => lib.product(product)?.model ?? product;
 
-/** Front-row anchors of a HIL model (follows "same_as"; HIL506/506+ from desk-stack.json), top row first. */
+/** Front-row anchors of a HIL model (follows "same_as"; the HIL506 from desk-stack.json), top row first. */
 export function hilAnchors(data, model) {
   let d = data.anchors.devices?.[model], n = 0;
   while (d?.same_as && n++ < 4) d = data.anchors.devices[d.same_as];
@@ -99,7 +99,7 @@ export function canStack(data, devices) {
   if (devices.length > data.stack.max_devices) return { ok: false, reason: data.stack.too_many ?? 'More than four devices belong in a rack', rack: true };
   for (const d of devices) {
     const w = lib.units?.withdrawn?.[d];
-    if (w) return { ok: false, reason: `The ${w.name} is no longer sold: the ${w.replacement_name} replaces it.` };
+    if (w) return { ok: false, reason: `The earlier ${w.name} is no longer sold: today's ${w.replacement_name} replaces it.` };
     if (!data.deviceChoices.includes(d)) return { ok: false, reason: `The ${nameOf(lib, d)} isn't offered on the desk.` };
   }
   const bad = devices.find(d => !mixable(data, d, devices[0]));
@@ -266,14 +266,14 @@ export function normalizeDesk(data, cfg) {
 }
 
 /**
- * Priced lines for the desk (pricing.partsList "extra"): boards in use, the controllers on them that
+ * Parts-list lines for the desk (parts.partsList "extra"): boards in use, the controllers on them that
  * are catalogue products, and a gender changer set for each plug-in board on a HIL IO cable.
- * Parts-area items cost nothing. Academic bundle prices apply only together with a HIL device.
+ * Items that only lie in the parts area are not listed.
  */
 export function deskExtras(data, cfg) {
   const out = [], cat = (id) => data.lib.products.has(id), gc = data.stack.cabling?.gender_changer;
   for (const b of cfg.boards) {
-    if (cat(b.board)) out.push({ group: 'Interface', id: b.board, bundle: true });
+    if (cat(b.board)) out.push({ group: 'Interface', id: b.board });
     for (const c of [...b.seats, b.partner]) if (c && cat(c)) out.push({ group: 'Rack and third-party', id: c });
     if (b.mode === 'desk' && gc && cat(gc) && needsGenderChanger(data.lib, b.board)) out.push({ group: 'Cables and accessories', id: gc });
   }

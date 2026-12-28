@@ -95,7 +95,7 @@ export class HilConnectMode {
       this.group.add(l);
       return l;
     });
-    this.hilite = highlightBox('#c4161c');
+    this.hilite = highlightBox('#e90c17');
     this.group.add(this.hilite);
   }
 

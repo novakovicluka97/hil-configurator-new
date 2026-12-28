@@ -2,7 +2,7 @@
 //   /public      <- dist/ (the packed copy of app/, made here by scripts/pack.mjs) and server/.htaccess
 //   /public/api  <- server/api/ plus a settings file made from .env
 // Run: node scripts/deploy-typhoon.mjs
-// It adds and replaces files. It deletes only: the loose files of the time before packing (OLD below),
+// It adds and replaces files. It deletes only: files the app no longer has (OLD below),
 // and fingerprinted files in /public/a that no page points to any more and that are a few days old.
 import './env.mjs';
 import crypto from 'node:crypto';
@@ -16,8 +16,11 @@ import { pack } from './pack.mjs';
 const HOST = 'typhoon-cfg';                                   // SSH alias in ~/.ssh/config
 const SITE = 'https://configurator-test.typhoon-hil.com/';
 const WEB_ROOT = '/public';
-/** The loose files the page used before it was packed. They are removed so old code does not stay readable on the server. */
-const OLD = ['src', 'configs', 'admin/admin.css'];
+/**
+ * What the app no longer has: the loose files the page used before it was packed, and the two routes of the time
+ * when prices were planned. They are removed so old code does not stay readable, or callable, on the server.
+ */
+const OLD = ['src', 'configs', 'admin/admin.css', 'api/prices.php', 'api/site.php'];
 
 const need = (k) => {
   const v = process.env[k];
@@ -45,7 +48,11 @@ function adminAccounts(secret) {
   return out;
 }
 
-/** The settings the PHP routes read. Prices stay off unless .env says HILCFG_PRICES=on. */
+/**
+ * The settings the PHP routes read.
+ * Email to the visitor after a quote request (server/api/_mail.php) is on when .env has both
+ * HILCFG_RESEND_KEY and HILCFG_MAIL_FROM. Without them requests are stored and no email goes out.
+ */
 const SECRET = need('HILCFG_TYPHOON_SESSION_SECRET');
 const settings = {
   HILCFG_SESSION_SECRET: SECRET,
@@ -54,8 +61,13 @@ const settings = {
   HILCFG_DB_NAME: need('HILCFG_DB_NAME'),
   HILCFG_DB_USER: need('HILCFG_DB_USER'),
   HILCFG_DB_PASSWORD: need('HILCFG_DB_PASSWORD'),
-  HILCFG_PRICES: process.env.HILCFG_PRICES === 'on' ? 'on' : 'off',
+  HILCFG_RESEND_KEY: process.env.HILCFG_RESEND_KEY || '',
+  HILCFG_MAIL_FROM: process.env.HILCFG_MAIL_FROM || '',
+  HILCFG_MAIL_REPLY_TO: process.env.HILCFG_MAIL_REPLY_TO || '',
+  HILCFG_MAIL_COPY_TO: process.env.HILCFG_MAIL_COPY_TO || '',
+  HILCFG_SITE_URL: SITE,
 };
+const MAIL_ON = !!(settings.HILCFG_RESEND_KEY && settings.HILCFG_MAIL_FROM);
 
 function run(cmd, args, { cwd, input } = {}) {
   return new Promise((ok, bad) => {
@@ -124,10 +136,12 @@ const checks = [
   ['api/login', 401, 'sign-in refuses a wrong password', login],
   ['api/admin/quotes', 401, 'admin data needs sign-in'],
   ['api/admin/team', 401, 'the team list needs sign-in'],
-  ['api/site', 200, 'server part answers'],
-  ['api/catalog', 200, 'database reachable'],
+  ['api/catalog', 200, 'server part answers, database reachable'],
+  ['api/prices', 404, 'the old price route is gone'],
+  ['api/site', 404, 'the old site route is gone'],
   ['api/_config.php', 403, 'settings file is blocked'],
   ['api/_lib.php', 403, 'helper file is blocked'],
+  ['api/_mail.php', 403, 'mail helper is blocked'],
 ];
 let bad = 0;
 for (const [p, want, what, opts] of checks) {
@@ -144,5 +158,7 @@ for (const [p, want, what] of [[code, 'immutable', 'the app code may be kept for
   if (!ok) bad++;
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}: Cache-Control "${got}"${ok ? '' : ` (expected "${want}")`}`);
 }
+console.log(MAIL_ON ? `\nEmail after a quote request: on, sent as ${settings.HILCFG_MAIL_FROM}`
+  : '\nEmail after a quote request: OFF. .env needs HILCFG_RESEND_KEY and HILCFG_MAIL_FROM.');
 console.log(bad ? `\n${bad} check(s) failed.` : `\nAll checks passed. Open ${SITE}`);
 process.exit(bad ? 1 : 0);

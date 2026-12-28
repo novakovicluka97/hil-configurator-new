@@ -10,7 +10,7 @@
 // explicit: the info panel's button, the remove button in the list, or Delete. Every
 // change is one undo step (Ctrl+Z / Ctrl+Y, or the Undo / Redo buttons).
 //
-// Owns its 3D group and the #desk-panel controls; main.js shows it and prices it.
+// Owns its 3D group and the #desk-panel controls; main.js shows it and lists its parts.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { toGLB, highlightBox } from './assembly.js';
@@ -31,7 +31,7 @@ const SCOPE = { x: 0.04, z: -0.29 };              // right of the stack (away fr
 const WORK = { partnerX0: 0.27, partnerZ0: -0.46, partnerSlot: { x: 0.42, z: 0.2 },
   slots: [{ x: HIL_AT.x, z: 0.39 }, { x: 0.0, z: 0.2 }, { x: 0.0, z: 0.39 }, { x: 0.33, z: 0.39 }] };
 const PARTS = { X0: 0.64, MARGIN: 0.025, GAP: 0.022, EDGE: 0.02 };   // mat from X0; its width comes from the footprints
-const SWITCH = { x: -1.02, z: -0.14, w: 0.17, h: 0.032, d: 0.1 };      // small generic network switch (scenery, unpriced)
+const SWITCH = { x: -1.02, z: -0.14, w: 0.17, h: 0.032, d: 0.1 };      // small generic network switch (scenery, not a catalogue item)
 const STANDOFF = 0.012;                           // a plug-in board on a cable stands on standoffs of this height
 export const DESK_VIEW = {
   fitAspect: 1.4,           // the desk is wide: on a narrower screen the camera steps back (viewer.reset)
@@ -92,7 +92,7 @@ function scopeScreen() {
   trace('#f2d33b', (u) => 110 + 60 * Math.sin(u * Math.PI * 6));
   trace('#39c6e8', (u) => 230 + (Math.sin(u * Math.PI * 24) > 0 ? -30 : 30));
   trace('#e05aa8', (u) => 320 + 40 * Math.sin(u * Math.PI * 6 - 2.1) + 6 * Math.sin(u * Math.PI * 48));
-  g.fillStyle = '#c9d1d9'; g.font = '18px sans-serif';
+  g.fillStyle = '#c9d1d9'; g.font = '18px Helvetica,Arial,sans-serif';
   g.fillText('CH1 50 V/div', 26, 396); g.fillText('CH2 5 V/div', 196, 396); g.fillText('CH3 10 A/div', 356, 396); g.fillText('2 ms/div', 540, 396);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   return t;
@@ -155,7 +155,7 @@ export class DeskMode {
     if (this.theme) this.figure.userData.setTheme?.(this.theme.label);
     this.stackGroup = new THREE.Group(); this.stackGroup.name = 'DeskStack';
     this.group.add(this.stackGroup);
-    this.hilite = highlightBox(this.theme?.accent ?? '#c4161c');
+    this.hilite = highlightBox(this.theme?.accent ?? '#e90c17');
     this.group.add(this.hilite);
     this.objs = new Map();
     items.forEach((it, i) => {
@@ -314,7 +314,7 @@ export class DeskMode {
     this.laptopUsb = new THREE.Vector3(LT.w / 2 + 0.004, 0.009, 0.03).applyMatrix4(lap.matrixWorld);
     this.laptopLan = new THREE.Vector3(LT.w / 2 + 0.004, 0.009, -0.04).applyMatrix4(lap.matrixWorld);
 
-    // small generic network switch (scenery, unpriced): shown when more than one device is on the desk
+    // small generic network switch (scenery, not a catalogue item): shown when more than one device is on the desk
     const sw = new THREE.Group(); sw.name = 'NetworkSwitch';
     sw.add(merged([box(SWITCH.w, SWITCH.h, SWITCH.d, 0, SWITCH.h / 2, 0)], mat(0x30343a, 0.5, 0.2)));
     const jacks = [];
@@ -404,7 +404,7 @@ export class DeskMode {
       // device ID on the front panel, top left (shown while the stack runs as one cluster)
       const status = desc.front_ports?.find(p => p.name === 'Status_Light');
       const fz = -((status?.center_mm.y ?? -2) / 1000) + 0.0012, w = (desc.dimensions_mm?.width_overall ?? 290) / 1000;
-      const label = textPlane(0.05, 0.016, 4000, drawLabel(`ID ${i}`, '#c4161c'), this.viewer.renderer);
+      const label = textPlane(0.05, 0.016, 4000, drawLabel(`ID ${i}`, '#e90c17'), this.viewer.renderer);
       label.position.copy(pos).add(new THREE.Vector3(-w / 2 + 0.06, ((desc.dimensions_mm?.height_body ?? 55) - 9) / 1000, fz));
       label.name = `DeviceID${i}`;
       this.stackGroup.add(label);
@@ -417,7 +417,7 @@ export class DeskMode {
   _labels() {
     for (const d of this.devs) {
       d.label.visible = !!this.cfg.cluster && this.devs.length > 1;
-      d.label.userData.redraw?.(drawLabel(`ID ${d.i}`, this.theme?.accent ?? '#c4161c'));
+      d.label.userData.redraw?.(drawLabel(`ID ${d.i}`, this.theme?.accent ?? '#e90c17'));
     }
   }
 
@@ -700,7 +700,7 @@ export class DeskMode {
 
   _looks() {
     if (!this.objs) return;
-    const accent = new THREE.Color(this.theme?.accent ?? '#c4161c');
+    const accent = new THREE.Color(this.theme?.accent ?? '#e90c17');
     const any = this.cfg.boards.length > 0;
     const ok = new Map(this.data.controllers.map(c => [c, any && M.fits(this.data, this.cfg, c)]));
     for (const o of this.objs.values()) {
@@ -743,7 +743,7 @@ export class DeskMode {
 
   /**
    * Network (USB for one device; through the switch for more), paralleling cables, flat cables of boards on
-   * the desk, Sub-D cables one by one and the BNC bundle to a desk partner. Records the cable plan for prices.
+   * the desk, Sub-D cables one by one and the BNC bundle to a desk partner. Records the cable plan for the parts list.
    */
   _cables() {
     this._clearCables();

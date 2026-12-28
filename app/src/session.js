@@ -4,19 +4,7 @@
 //   the admin page (/admin, marked <html data-door="admin">): admins sign in with email and password.
 const KEY = 'hilcfg.session';
 const ADMIN_DOOR = document.documentElement.dataset.door === 'admin';
-export const ROLES = {
-  external: { label: 'Customer view', prices: false },
-  internal: { label: 'Internal', prices: true },   // the staff view: comes back with prices in version 2
-  admin: { label: 'Admin', prices: true },
-};
-
-/**
- * What this site offers, decided by the server before anything is drawn.
- * prices: false means no prices for anyone, staff included (version 1). If the server cannot be asked, stay on the safe side.
- * The configurator page asks before this code has even arrived (window.hilBoot, set in index.html), so nothing waits here.
- */
-export const site = (await (window.hilBoot?.site ?? fetch('api/site', { headers: { Accept: 'application/json' } })
-  .then((r) => (r.ok ? r.json() : null)).catch(() => null))) ?? { prices: false };
+export const ROLES = { external: { label: 'Visitor' }, admin: { label: 'Admin' } };
 
 function read() {
   try {
@@ -33,7 +21,6 @@ export const session = {
   email: saved?.email ?? null,
   role: saved?.role ?? 'external',
   get signedIn() { return !!this.token; },
-  get seesPrices() { return site.prices === true && ROLES[this.role].prices; },
   get isAdmin() { return this.role === 'admin'; },
 };
 

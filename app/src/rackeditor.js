@@ -12,7 +12,7 @@ const $ = (s) => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const btn = (text, onClick, cls = 'btn small') => { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', onClick); return b; };
 // the filters over the product list: [group, short text so all four fit one row, full name]
-const CATS = [['device', 'Devices', 'HIL devices'], ['hc', 'HIL Connect', 'HIL Connect'], ['compat', 'Compatibles', 'HIL compatibles'], ['third', 'Third-party', 'Third-party']];
+const CATS = [['device', 'Devices', 'HIL devices'], ['hc', 'HIL Connect', 'HIL Connect'], ['compat', 'HIL Compatible', 'HIL Compatible® devices'], ['third', 'Third-party', 'Third-party']];
 const HISTORY_MAX = 100;
 
 export class RackEditor {
@@ -109,7 +109,7 @@ export class RackEditor {
       add('hc', `HIL Connect, ${s.name}`, { product: 'hil-connect-chassis', saved: s.name, slots: d.slots, frontText: d.frontText, label: s.name, ...(d.base ? { configuration: d.base } : {}) }, { hint: 'saved configuration' });
     }
     for (const p of prods.filter(p => p.kind === 'hil-compatible')) add('compat', p.name, { product: p.id });
-    // negotiated systems: a Universal HIL Connect plus the vendor's controller, priced on request
+    // negotiated systems: a Universal HIL Connect plus the vendor's controller
     for (const [id, s] of Object.entries(lib.details?.systems ?? {})) {
       add('compat', s.name, { product: 'hil-connect-chassis', configuration: 'universal', system: id, label: s.name,
         frontText: `${s.manufacturer} HIL Compatible`.slice(0, 40) }, { hint: 'negotiated · Universal HIL Connect + controller' });
@@ -523,7 +523,7 @@ export class RackEditor {
         btn('Remove', () => this.commit(M.disconnect(cfg, k.from))));
       return li;
     }));
-    if (!cfg.connections.length) conns.append(el('li', 'empty', 'None yet. Select a HIL Connect or a HIL compatible to connect it.'));
+    if (!cfg.connections.length) conns.append(el('li', 'empty', 'None yet. Select a HIL Connect or a HIL Compatible® device to connect it.'));
     const par = $('#ed-par');
     const rings = new Set(cfg.cables?.rings ?? []);
     par.replaceChildren(...cfg.parallel.map(ch => {

@@ -3,6 +3,9 @@
 import * as THREE from 'three';
 import { redraw } from './redraw.js';
 
+/** The page's typeface for text drawn on canvases: the same list as --sans in index.html. */
+export const FONT = '"Helvetica Neue LT Pro","Helvetica Neue LT Std","Helvetica Neue",Helvetica,Arial,sans-serif';
+
 function canvasTexture(canvas, renderer) {
   const t = new THREE.CanvasTexture(canvas);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -35,15 +38,15 @@ export function drawDoorText(text) {
     const len = H * 0.97, thick = W;
     let size = thick * 0.88;                  // cap height ~ 0.63 of the stile width, as door_text.png
     const measure = s => {
-      ctx.font = `700 ${s}px Barlow, Arial, sans-serif`; const a = bold ? ctx.measureText(bold + ' ').width : 0;
-      ctx.font = `500 ${s}px Barlow, Arial, sans-serif`; return a + ctx.measureText(rest).width;
+      ctx.font = `700 ${s}px ${FONT}`; const a = bold ? ctx.measureText(bold + ' ').width : 0;
+      ctx.font = `500 ${s}px ${FONT}`; return a + ctx.measureText(rest).width;
     };
     while (measure(size) > len && size > 4) size *= 0.95;
     const base = thick / 2 + size * 0.35;
     ctx.fillStyle = '#ffffff';
     let x = H * 0.015;
-    if (bold) { ctx.font = `700 ${size}px Barlow, Arial, sans-serif`; ctx.fillText(bold, x, base); x += ctx.measureText(bold + ' ').width; }
-    ctx.font = `500 ${size}px Barlow, Arial, sans-serif`;
+    if (bold) { ctx.font = `700 ${size}px ${FONT}`; ctx.fillText(bold, x, base); x += ctx.measureText(bold + ' ').width; }
+    ctx.font = `500 ${size}px ${FONT}`;
     ctx.fillText(rest, x, base);
     ctx.restore();
   };
@@ -52,8 +55,8 @@ export function drawDoorText(text) {
 /** HIL Connect front text: grey, left-aligned on its baseline. */
 export function drawFrontText(text, capPx, basePx) {
   return (ctx) => {
-    ctx.font = `600 ${capPx / 0.7}px Barlow, Arial, sans-serif`;
-    ctx.fillStyle = '#4a4a4e';
+    ctx.font = `700 ${capPx / 0.7}px ${FONT}`;
+    ctx.fillStyle = '#414042';
     ctx.fillText(text, 0, basePx);
   };
 }
@@ -61,9 +64,9 @@ export function drawFrontText(text, capPx, basePx) {
 export function drawLabel(text, color) {
   return (ctx, W, H) => {
     let px = H * 0.62;
-    ctx.font = `600 ${px}px Barlow, Arial, sans-serif`;
+    ctx.font = `700 ${px}px ${FONT}`;
     const w = ctx.measureText(text).width;
-    if (w > W) { px *= W / w; ctx.font = `600 ${px}px Barlow, Arial, sans-serif`; }   // shrink to fit
+    if (w > W) { px *= W / w; ctx.font = `700 ${px}px ${FONT}`; }   // shrink to fit
     ctx.fillStyle = color;
     ctx.textBaseline = 'middle';
     ctx.fillText(text, 0, H / 2);

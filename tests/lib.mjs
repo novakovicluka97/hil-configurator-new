@@ -19,6 +19,10 @@ export const SITE = process.env.HILCFG_TEST_SITE || 'https://configurator-test.t
 export const TEST_EMAIL = 'test-delete-me@typhoon-hil.com';
 export const TEST_EMAIL_2 = 'test-delete-me-2@typhoon-hil.com';
 export const TEST_PRODUCT = 'TEST delete me';          // every test product name starts with this
+// Quote requests of the tests. An example.com address never gets mail from the server. The second address is the
+// email service's own test inbox: mail to it is taken and thrown away, so the sending itself is tested.
+export const QUOTE_EMAIL = 'test-delete-me@example.com';
+export const QUOTE_EMAIL_REAL = 'delivered+hil-test@resend.dev';
 export const randomPassword = () => 'T-' + crypto.randomBytes(12).toString('base64url');
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -89,7 +93,7 @@ export function removeTestQuotes() {
   const ssh = (cmd, input = '') => spawnSync('ssh', ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=20', 'typhoon-cfg', cmd], { input, encoding: 'utf8', timeout: 60000 });
   if (ssh('cat > /private/.my_tmp.cnf && chmod 600 /private/.my_tmp.cnf', cnf).status !== 0) return null;
   const r = ssh(`mysql --defaults-extra-file=/private/.my_tmp.cnf -N ${process.env.HILCFG_DB_NAME}`,
-    "DELETE FROM hilcfg_quotes WHERE name = 'TEST Delete-me' AND email = 'test-delete-me@example.com'; SELECT COUNT(*) FROM hilcfg_quotes WHERE name = 'TEST Delete-me';");
+    `DELETE FROM hilcfg_quotes WHERE name = 'TEST Delete-me' AND email IN ('${QUOTE_EMAIL}', '${QUOTE_EMAIL_REAL}'); SELECT COUNT(*) FROM hilcfg_quotes WHERE name = 'TEST Delete-me';`);
   ssh('rm -f /private/.my_tmp.cnf');
   return r.status === 0 ? Number(r.stdout.trim()) : null;
 }

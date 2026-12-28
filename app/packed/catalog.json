@@ -590,7 +590,7 @@
   },
   {
    "id": "hil506-plus",
-   "name": "HIL506+",
+   "name": "HIL506",
    "kind": "hil-device",
    "model": "HIL506plus"
   }

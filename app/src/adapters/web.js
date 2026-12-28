@@ -3,10 +3,9 @@
 //   - catalogue names, descriptions and visibility come with the admin's edits (/api/catalog)
 //   - products an admin added join the catalogue: a plain rack box of a given height, or a copy of a
 //     HIL compatible that uses its 3D model and its connection rules
-//   - prices come from the server, and only for roles that may see them (/api/prices)
 //   - saved racks stay in the viewer's browser; files download normally
 import { createArtifactAdapter } from './artifact.js';
-import { api, session } from '../session.js';
+import { api } from '../session.js';
 
 export function createWebAdapter(base = './') {
   const inner = createArtifactAdapter(base);
@@ -52,25 +51,6 @@ export function createWebAdapter(base = './') {
     return data;
   }
 
-  /**
-   * The price list in the shape pricing.js reads. Roles without prices get the same shape
-   * with no numbers in it, so every line reads "on request" and nothing leaks.
-   */
-  async function loadPrices() {
-    const pub = await inner.loadJSON('packed/pricing-public.json');
-    const out = {
-      date: pub.date, currencies: pub.currencies, prices: {},
-      academic: { items: {}, included_software: pub.academic.included_software },
-    };
-    for (const [id, it] of Object.entries(pub.academic.items)) out.academic.items[id] = { ...it, price: {} };
-    if (!session.seesPrices) return out;
-    const p = await api('prices');
-    out.prices = p.list;
-    for (const [id, price] of Object.entries(p.academic)) if (out.academic.items[id]) out.academic.items[id].price = price;
-    if (p.date) out.date = p.date.slice(0, 10);
-    return out;
-  }
-
   /** Download a text file. */
   async function saveFile(filename, text, type = 'text/plain') {
     const a = document.createElement('a');
@@ -86,7 +66,6 @@ export function createWebAdapter(base = './') {
     shell: 'website',
     loadJSON,
     loadModelBytes: (entry) => inner.loadModelBytes.call({ loadJSON: inner.loadJSON }, entry),
-    loadPrices,
     saveFile,
     exportText: (filename, text) => saveFile(filename, text),
     originals,

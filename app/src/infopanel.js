@@ -10,15 +10,14 @@ import { HC_FRONT_TEXT_NODE } from './layout.js';
 
 const MISSING = 'info missing at this milestone';
 // the specs file's source shorthand, spelled out for the reader
-const SOURCES = { B: 'Typhoon HIL for Academia brochure 2026/27', S: 'HIL506+ Hardware Short', M: 'Typhoon HIL price list (academic device name)' };
+const SOURCES = { B: 'Typhoon HIL for Academia brochure 2026/27', S: 'HIL506 Hardware Short', M: 'Typhoon HIL product list (academic device name)' };
 const sourceText = (s) => s.replace(/(^|[\s;(])([BSM]):\s*/g, (_, pre, k) => `${pre}${SOURCES[k]}: `);
 const $ = (s) => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
 export class InfoPanel {
-  constructor({ lib, specs, mode = () => ({}), getItem = () => null, priceFor = () => null }) {
-    Object.assign(this, { lib, specs, mode, getItem, priceFor });
-    this._price = null;      // price line shown under the title (configurator)
+  constructor({ lib, specs, getItem = () => null }) {
+    Object.assign(this, { lib, specs, getItem });
     this.root = $('#info-body');
     this.token = 0;
   }
@@ -34,10 +33,9 @@ export class InfoPanel {
   /** A rack item (cfg item + its layout item). */
   item(it, li) {
     if (!it || !li) return this.empty();
-    this._price = this.priceFor(it, li);
     const lib = this.lib, p = lib.product(it.product);
     const sys = it.system ? lib.details.systems[it.system] : null;
-    if (sys) return this._page(sys.name, 'Negotiated HIL compatible, built on a Universal HIL Connect', li.parts, `sys:${it.system}`, this._system(sys, li));
+    if (sys) return this._page(sys.name, 'Negotiated HIL Compatible® device, built on a Universal HIL Connect', li.parts, `sys:${it.system}`, this._system(sys, li));
     if (p?.model === 'HILConnect_chassis') return this._page(itemName(lib, it), 'HIL Connect · 6U · one IO row of a HIL device', li.parts, `hc:${Object.values(li.cards).join(',')}`, this._hilConnect(li.cards));
     const dn = deviceName(lib, it);
     if (dn) {
@@ -45,13 +43,12 @@ export class InfoPanel {
       return this._page(dn + (it.carries ? ' on a rack shelf' : ''), it.carries ? 'HIL device · desk device on a 1U shelf' : (itemUnits(lib, it) ? `HIL device · ${itemUnits(lib, it)}U rack device` : 'HIL device · on the desk'), parts, `dev:${dn}`, this._device(dn, it.carries ?? it.product, it.hilcore));
     }
     const units = itemUnits(lib, it);
-    if (p?.kind === 'hil-compatible') return this._page(p.name, `HIL compatible · ${units}U`, li.parts, `cmp:${it.product}`, this._compatible(it.product));
+    if (p?.kind === 'hil-compatible') return this._page(p.name, `HIL Compatible® device · ${units}U`, li.parts, `cmp:${it.product}`, this._compatible(it.product));
     return this._page(p?.name ?? it.product, li.generic ? `Third-party unit · ${units}U · drawn as a generic box` : `${units}U`, li.parts, `p:${it.product}`, this._thirdParty(it.product, !!li.generic));
   }
 
   /** HIL Connect mode: the draft as a whole, and the selected slot's card below. */
-  hilConnect(slots, slot, title, priceText = null) {
-    this._price = priceText ? el('p', 'price-line', priceText) : null;
+  hilConnect(slots, slot, title) {
     const d = this.lib.desc('HILConnect_chassis');
     const foot = d.dimensions_mm.foot_height ?? 0;
     const parts = [{ model: 'HILConnect_chassis', pos: [0, 0, foot], hide: [HC_FRONT_TEXT_NODE] },
@@ -66,8 +63,7 @@ export class InfoPanel {
   }
 
   /** Desk mode: a placed board or controller ({id, title, kind, rows, desc, notes, actions, hide}). */
-  deskPart(d, priceText = null) {
-    this._price = priceText ? el('p', 'price-line', priceText) : null;
+  deskPart(d) {
     const acts = el('div', 'info-actions');
     for (const a of d.actions) { const b = el('button', 'btn small', a.label); b.type = 'button'; b.addEventListener('click', a.run); acts.append(b); }
     const body = [acts, ...(d.desc ? [el('p', 'info-desc', d.desc)] : []), el('h3', 'info-sub', 'Key data'),
@@ -123,8 +119,7 @@ export class InfoPanel {
       extra.append(el('div', 'ph', 'Rendering…'), el('figcaption', '', 'Selected card'));
       parts2.push(extra);
     }
-    this.root.replaceChildren(el('h2', 'info-title', title), el('p', 'info-kind', kind), ...(this._price ? [this._price] : []), ...parts2, ...body);
-    this._price = null;
+    this.root.replaceChildren(el('h2', 'info-title', title), el('p', 'info-kind', kind), ...parts2, ...body);
     renderThumbs(this.lib, parts, key).then(r => { if (t !== this.token) return; urls = r ?? {}; show(); });
     if (extra) renderThumbs(this.lib, [{ model: extraPic.model, pos: [0, 0, 0], hide: [] }], extraPic.key).then(r => {
       if (t !== this.token) return;
@@ -160,19 +155,12 @@ export class InfoPanel {
       ['Model capacity', s.converter_models], this._tierRow(s, chosenTier),
       ['Communication', s.communication], ['Time sync', s.time_sync], ['Paralleling', s.paralleling], ['Also', s.extras],
     ], s.source));
-    const m = this.mode();
-    if (!m.priced || m.academic) out.push(el('p', 'info-note', this.specs.academic_tier_note));
-    else out.push(el('p', 'info-note', 'Commercial: the device price includes HILCore Base. HILCore Pro and Max need consultation with sales.'));
+    out.push(el('p', 'info-note', this.specs.academic_tier_note));
     return out;
   }
 
-  /** HILCore row: the academic package tier, or in commercial pricing Base plus the chosen upgrade. */
-  _tierRow(s, chosen) {
-    const m = this.mode();
-    if (m.priced && !m.academic) {
-      const up = chosen && chosen !== 'base' ? `HILCore ${chosen === 'max' ? 'Max' : 'Pro'} chosen: on request` : `Pro${s.hilcore_academic === 'HILCore Max' ? ' and Max' : ''} on request`;
-      return ['HILCore', 'HILCore Base, included', up];
-    }
+  /** HILCore row: the tier the device has in the academic package (its highest). */
+  _tierRow(s) {
     return ['HILCore', s.hilcore_academic ?? null, s.hilcore_academic ? 'academic package tier' : null];
   }
 
@@ -218,14 +206,14 @@ export class InfoPanel {
   _compatible(productId) {
     const c = this.lib.details.compatibles[productId], desc = this.lib.details.products[productId]?.description;
     const link = c?.web_page ? Object.assign(el('a', '', c.web_page.replace(/^https?:\/\//, '').replace(/\/$/, '')), { href: c.web_page, target: '_blank', rel: 'noopener' }) : null;
-    return [...(desc ? [el('p', 'info-desc', desc)] : []), el('h3', 'info-sub', 'HIL compatible'), ...this._rows([
+    return [...(desc ? [el('p', 'info-desc', desc)] : []), el('h3', 'info-sub', 'HIL Compatible® device'), ...this._rows([
       ['Manufacturer', c?.manufacturer], ['Applications', c?.applications], ['Works with', c?.hil_devices], ['IO', c?.io_requirements],
       ['Requirements', c?.additional_requirements], ['Web page', link],
     ], 'HIL Compatible dashboard and catalogue')];
   }
 
   _system(s, li) {
-    return [el('p', 'info-desc', `Built from a HIL Connect in the Universal configuration and the ${s.manufacturer} controller. Priced on request.`),
+    return [el('p', 'info-desc', `Built from a HIL Connect in the Universal configuration and the ${s.manufacturer} controller.`),
       ...this._rows([['Manufacturer', s.manufacturer], ['Applications', s.applications], ['Works with', s.hil_devices], ['Requirements', s.additional_requirements],
         ['Made of', ['HIL Connect, Universal configuration', s.controller ? this.lib.product(s.controller)?.name : `${s.manufacturer} controller`]]], 'HIL Compatible dashboard'),
       ...this._hilConnect(li.cards)];

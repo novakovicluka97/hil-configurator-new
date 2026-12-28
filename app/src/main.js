@@ -15,27 +15,23 @@ import { STOCK_VIEW } from './viewer.js';
 import { HilConnectMode, HC_VIEW, savedDraft } from './hilconnect.js';
 import { RackEditor } from './rackeditor.js';
 import { replaceItem, addItem, lowestFree, itemUnits } from './rackmodel.js';
-import { partsList, hilConnectPrice, money, tiersFor, TIERS } from './pricing.js';
-import { PriceView } from './priceview.js';
+import { partsList, tiersFor, TIERS } from './parts.js';
+import { PartsView } from './partsview.js';
 import { describeItem, describeCard } from './details.js';
 import { InfoPanel } from './infopanel.js';
 import { DeskMode, DESK_VIEW } from './desk.js';
 import { deskExtras } from './deskmodel.js';
-import { session, site } from './session.js';
 import { QuoteForm } from './quote.js';
 import { startGuide, firstVisit } from './tour.js';
+import { FONT } from './textures.js';
 import { loadThumbs } from './thumbs.js';
 import { saveQuotePdf, setupLink, setupFromHash, isSetupHash } from './quotepdf.js';
 
-// Edition: the configurator page carries <meta name="hil-edition" content="configurator"> and is the
-// only one published with list prices (priced/prices.json). The viewer never loads them.
+// Edition: the configurator page carries <meta name="hil-edition" content="configurator">. It has the parts list
+// and "Request a Quote". A page without the mark is a plain viewer.
 const CONFIGURATOR = document.querySelector('meta[name="hil-edition"]')?.content === 'configurator';
-const CUR_KEY = 'hil-visualizer.currency', ACAD_KEY = 'hil-visualizer.academic';
-let prices = null, priceView = null, currency = 'EUR', academic = false;
-// Website: everyone gets the price list's shape (parts list, "on request" lines). Numbers show only
-// where the server allows them. On this page nobody is signed in, so there are none (version 1).
-const SHOW = session.seesPrices;
-const pricing = () => (prices && SHOW ? { prices, currency, academic } : null);
+// acadData: packed/academic.json. academic: is this a university setup? The quote form's market vertical decides.
+let acadData = null, partsView = null, academic = false;
 let quote = null;
 
 const $ = (s) => document.querySelector(s);
@@ -52,8 +48,8 @@ const endHilites = [];          // outlines of the units at the other ends of th
 function themeColors() {
   const cs = getComputedStyle(document.documentElement);
   const v = (n) => cs.getPropertyValue(n).trim();
-  return { bg: v('--scene-bg'), floor: v('--floor'), label: v('--label'), accent: v('--accent'), accentInk: v('--accent-ink'),
-    panel: v('--panel'), fg: v('--fg'), line: v('--line'), chip: v('--chip') };
+  return { bg: v('--scene-bg'), floor: v('--floor'), label: v('--label'), accent: v('--accent'), strong: v('--strong'), strongInk: v('--strong-ink'),
+    panel: v('--panel'), fg: v('--fg'), title: v('--title'), line: v('--line'), chip: v('--chip') };
 }
 
 function applyTheme() {
@@ -64,7 +60,7 @@ function applyTheme() {
   hc?.setTheme(t);
   desk?.setTheme(t);
   viewer.invalidate();
-  viewer.cube.setColors({ face: t.chip, ink: t.fg, edge: t.line, hot: t.accent, hotInk: t.accentInk });
+  viewer.cube.setColors({ face: t.panel, ink: t.title, edge: t.line, hot: t.strong, hotInk: t.strongInk });
 }
 
 /** Items that name a saved HIL Connect configuration but carry no slots get them (rack files written by hand). */
@@ -115,7 +111,7 @@ async function buildScene() {
   refreshPicks();
   setDoor(state.door);
   select(state.selectedId);
-  renderPrices();
+  renderParts();
   viewer.invalidate();
   // switch port rule: say it where the user is looking, unless a message is already showing
   if (plan.network?.message && $('#ed-msg').hidden) editor.message(plan.network.message);
@@ -162,9 +158,9 @@ function rackPictures() {
   }
 }
 
-/** Two pictures of the desk for the PDF: the usual view and from above. Light background whatever the page's theme, nothing selected. */
+/** Two pictures of the desk for the PDF: the usual view and from above. White background, nothing selected. */
 function deskPictures() {
-  const light = { ...themeColors(), bg: '#ffffff', floor: '#eceef1', label: '#3d454f' };
+  const light = { ...themeColors(), bg: '#ffffff', floor: '#e6e7e8', label: '#414042' };
   const marks = [desk.hilite].filter(o => o?.visible);
   try {
     viewer.setBackground(light.bg);
@@ -186,7 +182,7 @@ async function savePdf(visitor = null) {
   if (!state.parts) throw new Error('The parts list is not ready yet.');
   const desk_ = state.mode === 'desk';
   return saveQuotePdf({ title: desk_ ? '' : state.config.testbedName, kind: desk_ ? 'Desk setup' : 'Rack setup', academic,
-    parts: state.parts, pictures: desk_ ? deskPictures() : rackPictures(), visitor, link: await setupLink(currentSetup()) });
+    parts: state.parts, pictures: desk_ ? deskPictures() : rackPictures(), visitor, link: await setupLink(currentSetup()), asset: (path) => adapter.assetURL(path) });
 }
 
 /** Open the setup that the page address carries (the link printed in a PDF). */
@@ -209,28 +205,29 @@ async function openLink() {
   history.replaceState(null, '', location.pathname + location.search + (state.mode === 'desk' ? '#desk' : state.mode === 'hilconnect' ? '#hil-connect' : ''));
 }
 
-/** Running total and parts list (configurator only). */
-function renderPrices() {
-  if (!prices) return;
-  if (state.mode === 'desk') { renderDeskPrices(); return; }
+/** The parts list (configurator only). */
+function renderParts() {
+  if (!partsView) return;
+  if (state.mode === 'desk') { renderDeskParts(); return; }
   if (!state.layout) return;
-  state.parts = partsList(lib, state.config, state.layout, state.cables, prices, currency, { academic });
-  priceView.render(state.parts);
+  state.parts = partsList(lib, state.config, state.layout, state.cables, acadData, { academic });
+  partsView.render(state.parts);
 }
 
 /** Desk mode: the desk's HIL device, the boards and controllers on it, and its cables. */
-function renderDeskPrices() {
-  if (!prices || !desk) return;
+function renderDeskParts() {
+  if (!partsView || !desk) return;
   const c = desk.cfg, n = desk.cableCount;
   const items = c.devices.map((product, i) => ({ id: `desk-dev-${i}`, product, hilcore: c.hilcore }));
   const extra = deskExtras(desk.data, c);
-  if (n.subd) extra.push({ group: 'Cables and accessories', unlisted: true, name: 'Sub-D cables, interface board to dSPACE unit', qty: n.subd, note: 'not in the price list' });
-  if (n.bnc) extra.push({ group: 'Cables and accessories', unlisted: true, name: 'BNC cables, interface board to dSPACE unit', qty: n.bnc, note: 'not in the price list' });
+  // lines without an id are not catalogue products: they are listed so the picture and the list agree
+  if (n.subd) extra.push({ group: 'Cables and accessories', name: 'Sub-D cables, interface board to dSPACE unit', qty: n.subd, note: 'not a catalogue item' });
+  if (n.bnc) extra.push({ group: 'Cables and accessories', name: 'BNC cables, interface board to dSPACE unit', qty: n.bnc, note: 'not a catalogue item' });
   extra.push(c.devices.length > 1
-    ? { group: 'Cables and accessories', unlisted: true, name: 'Network switch and Ethernet cables to the laptop', note: 'shown as scenery, not in the price list' }
-    : { group: 'Cables and accessories', unlisted: true, name: `USB cable, ${lib.product(c.devices[0])?.name ?? 'HIL'} to laptop`, note: 'not in the price list' });
-  state.parts = partsList(lib, { rack: null, items }, { items: items.map(x => ({ id: x.id })) }, { items: desk.cableItems() }, prices, currency, { academic, extra });
-  priceView.render(state.parts);
+    ? { group: 'Cables and accessories', name: 'Network switch and Ethernet cables to the laptop', note: 'shown as scenery, not a catalogue item' }
+    : { group: 'Cables and accessories', name: `USB cable, ${lib.product(c.devices[0])?.name ?? 'HIL'} to laptop`, note: 'not a catalogue item' });
+  state.parts = partsList(lib, { rack: null, items }, { items: items.map(x => ({ id: x.id })) }, { items: desk.cableItems() }, acadData, { academic, extra });
+  partsView.render(state.parts);
   const tier = $('#desk-tier');
   tier.replaceChildren(...[tierControl({ product: c.devices[0], hilcore: c.hilcore }, (t) => desk.commit({ ...desk.cfg, hilcore: t === 'base' ? undefined : t }))].filter(Boolean));
 }
@@ -241,10 +238,7 @@ function deskInfo() {
   if (desk.selected && !desk.selected.startsWith('dev:')) {
     const d = desk.describe(desk.selected);
     if (!d) return info.empty();
-    let price = null;
-    if (prices && SHOW && state.parts) for (const g of state.parts.groups) for (const l of g.lines) if (l.key === d.id)
-      price = l.unlisted ? 'Not in the price list' : l.unit == null ? 'On request' : `${money(l.unit, currency)}${l.note ? ` (${l.note})` : ''}`;
-    info.deskPart(d, price);
+    info.deskPart(d);
     return;
   }
   const i = desk.selected ? +desk.selected.slice(4) : 0, product = desk.cfg.devices[i] ?? desk.cfg.devices[0];
@@ -255,30 +249,29 @@ function deskInfo() {
 
 /**
  * Products no longer sold (units.json withdrawn, from catalog/withdrawn.json) -> their replacements,
- * in a rack configuration. -> {cfg, swapped: ['HIL506 -> HIL506+', ...]}
+ * in a rack configuration. -> {cfg, swapped: ['the earlier HIL506 → today\'s HIL506', ...]}
  */
 function replaceWithdrawn(cfg) {
   const W = lib.units.withdrawn ?? {}, swapped = new Set();
-  const swap = (id) => { const w = W[id]; if (!w) return id; swapped.add(`${w.name} → ${w.replacement_name}`); return w.replaced_by; };
+  const swap = (id) => { const w = W[id]; if (!w) return id; swapped.add(w.name === w.replacement_name ? `the earlier ${w.name} → today's ${w.name}` : `${w.name} → ${w.replacement_name}`); return w.replaced_by; };
   const items = (cfg?.items ?? []).map(it => ({ ...it, product: swap(it.product), ...(it.carries ? { carries: swap(it.carries) } : {}) }));
   return { cfg: cfg ? { ...cfg, items } : cfg, swapped: [...swapped] };
 }
 
-/** Academic or commercial pricing (configurator), remembered per viewer. */
+/** A university setup or a commercial one. It changes the names and part numbers of the HIL devices and what comes with them. */
 function setAcademic(on) {
   academic = on;
-  try { localStorage.setItem(ACAD_KEY, on ? '1' : '0'); } catch {}
-  renderPrices();
+  renderParts();
   select(state.selectedId);
   if (state.mode === 'hilconnect') hcPanel(hc.draft, hc.selected);
 }
 
-/** Commercial pricing: HILCore tier of the selected HIL device (Base included, Pro / Max on request). */
+/** Commercial setup: the HILCore tier of the selected HIL device. Base comes with it; Pro and Max are for sales to advise on. */
 function tierControl(it, set = null) {
-  if (!prices || academic) return null;
+  if (!acadData || academic) return null;
   const dev = it.carries ?? it.product;
   if (lib.product(dev)?.kind !== 'hil-device') return null;
-  const allowed = tiersFor(lib, dev, prices), cur = it.hilcore ?? 'base';
+  const allowed = tiersFor(dev, acadData), cur = it.hilcore ?? 'base';
   const box = document.createElement('div'); box.className = 'tier-pick field';
   const lbl = document.createElement('span'); lbl.textContent = 'HILCore (commercial)';
   const seg = document.createElement('div'); seg.className = 'seg'; seg.setAttribute('role', 'group');
@@ -296,37 +289,20 @@ function tierControl(it, set = null) {
     seg.append(b);
   }
   const hint = document.createElement('span'); hint.className = 'hint';
-  hint.textContent = cur === 'base' ? 'Base is included in the device price; Pro and Max need consultation with sales.' : `${TIERS[cur]} is on request.`;
+  hint.textContent = cur === 'base' ? 'Base comes with the device. Pro and Max need consultation with sales.' : `${TIERS[cur]} needs consultation with sales.`;
   box.append(lbl, seg, hint);
   return box;
 }
 
-function setCurrency(c) {
-  currency = c;
-  try { localStorage.setItem(CUR_KEY, c); } catch {}
-  renderPrices();
-  editor.render();
-  if (state.mode === 'hilconnect') hcPanel(hc.draft, hc.selected);
-}
-
-/** HIL Connect mode: the selected card's details and the draft's price. */
+/** HIL Connect mode: the selected card's details. */
 function hcPanel(draft, slot) {
   if (!draft) return;
-  let text = null;
-  if (prices && SHOW) {
-    const hp = hilConnectPrice(lib, draft.slots, prices, currency);
-    text = hp.unit != null ? `${money(hp.unit, currency)} · ${hp.name}`
-      : `from ${money(hp.from, currency)}, plus ${hp.open} card${hp.open > 1 ? 's' : ''} on request`;
-  }
-  info?.hilConnect(draft.slots, slot, `HIL Connect, ${hc.title()}`, text);
-  // with the info panel showing, the right panel keeps only the card's price (no duplicate key data)
-  $('#hc-details').replaceChildren(...[describeCard(lib, draft.slots[slot], pricing(), infoShown())].filter(Boolean));
-  const pe = $('#hc-price');
-  pe.hidden = !(prices && SHOW);
-  if (text) pe.textContent = text;
+  info?.hilConnect(draft.slots, slot, `HIL Connect, ${hc.title()}`);
+  // with the info panel showing, the card's details are there already
+  $('#hc-details').replaceChildren(...[describeCard(lib, draft.slots[slot], infoShown())].filter(Boolean));
 }
 
-/** Is the info panel on and wide enough to show (desktop)? Then the right panel shows prices only. */
+/** Is the info panel on and wide enough to show (desktop)? Then the right panel does not repeat the details. */
 const WIDE = matchMedia('(min-width:1100px)');
 function infoShown() { return $('#app').classList.contains('info-on') && WIDE.matches; }
 
@@ -517,14 +493,12 @@ function draftFields(draft) {
   return f;
 }
 
-/** The price box and parts list live in the rack panel; desk mode borrows them. */
-const priceHome = {};
-function movePrices(toDesk) {
-  for (const [id, slot] of [['#price-box', '#desk-price-slot'], ['#parts-section', '#desk-parts-slot']]) {
-    const e = $(id);
-    if (!priceHome[id]) { priceHome[id] = document.createComment(id); e.before(priceHome[id]); }
-    (toDesk ? $(slot) : priceHome[id].parentNode).insertBefore(e, toDesk ? null : priceHome[id].nextSibling);
-  }
+/** The parts list lives in the rack panel; desk mode borrows it. */
+let partsHome = null;
+function moveParts(toDesk) {
+  const e = $('#parts-section');
+  if (!partsHome) { partsHome = document.createComment('#parts-section'); e.before(partsHome); }
+  (toDesk ? $('#desk-parts-slot') : partsHome.parentNode).insertBefore(e, toDesk ? null : partsHome.nextSibling);
 }
 
 /** Switch mode: rack, desk or hilconnect. Each keeps its own configuration.
@@ -542,21 +516,21 @@ async function setMode(mode, draft = null, rackItem = null) {
   scenery.rackShadow.visible = inRack;
   $('#rack-panel').hidden = !inRack;
   if (was === 'hilconnect' && mode !== 'hilconnect') hc.close();
-  if (was === 'desk' && mode !== 'desk') { desk.close(); movePrices(false); }
+  if (was === 'desk' && mode !== 'desk') { desk.close(); moveParts(false); }
   const hash = (h) => { try { history.replaceState(null, '', h || location.pathname + location.search); } catch {} };
   if (inRack) {
     viewer.pickables = state.rackPicks;
     viewer.setStock(STOCK_VIEW);
     select(state.selectedId);
-    renderPrices();
+    renderParts();
     if (location.hash) hash('');
   } else if (mode === 'desk') {
     hilite.visible = false;
-    movePrices(true);
+    moveParts(true);
     await desk.open();
     viewer.pickables = desk.picks;
     viewer.setStock(DESK_VIEW);
-    renderPrices();
+    renderParts();
     deskInfo();
     hash('#desk');
   } else {
@@ -649,8 +623,6 @@ function wireControls() {
     else if (b.dataset.do === 'copy') editor.duplicateSelected();
     else if (b.dataset.do === 'remove') editor.removeSelected();
   });
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
-  new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 }
 
 /** The loading note under the 3D view: what is happening and how far along it is (share: 0 to 1). */
@@ -671,7 +643,7 @@ function fail(err) {
 
 async function start() {
   const loading = $('#loading');
-  performance.mark('hil:code');             // the code has arrived and the server has said what the site offers
+  performance.mark('hil:code');             // the code has arrived
   if (!early.viewer) throw early.error ?? new Error('This device cannot show 3D.');
   viewer = early.viewer;
   viewer.onPick = (i) => {
@@ -683,23 +655,23 @@ async function start() {
     } else if (state.mode === 'desk') { if (i?.desk) desk.click(i.desk); else desk.select(null); }
     else if (i >= 0) hc.select('ABCDEFGH'[i]);
   };
-  hilite = highlightBox('#c4161c');
+  hilite = highlightBox('#e90c17');
   viewer.scene.add(hilite);
   progress('Loading the catalogue…', 0.35);
   // Everything the first picture needs is asked for at once. Nothing below waits for something it does not need.
   // The texts drawn in 3D (door, labels) use the page font; if it arrives after the first picture they are drawn again.
   let fontIn = false;
-  document.fonts.load('700 20px Barlow').catch(() => {}).then(() => {
+  Promise.all([500, 700].map((w) => document.fonts.load(`${w} 20px ${FONT}`))).catch(() => {}).then(() => {
     fontIn = true;
     if (!loaded) return;
     viewer.cube.paint(); applyTheme(); rebuild();
   });
   scenery = buildScenery(adapter, viewer.renderer, STOCK_VIEW.position, () => viewer.invalidate());
   viewer.scene.add(scenery.group);
-  const [lib_, channels, prices_, specs, [anchors, compat, passthrough, stack], sample] = await Promise.all([
+  const [lib_, channels, acad_, specs, [anchors, compat, passthrough, stack], sample] = await Promise.all([
     Library.create(adapter),
     adapter.loadJSON('packed/hilconnect-channels.json'),
-    CONFIGURATOR ? adapter.loadPrices() : null,
+    CONFIGURATOR ? adapter.loadJSON('packed/academic.json') : null,
     adapter.loadJSON('packed/specs.json'),
     Promise.all(['hil_front_row_anchors', 'compatibility', 'passthrough', 'desk-stack'].map(n => adapter.loadJSON(`packed/interfaces/${n}.json`))),
     adapter.loadJSON(SAMPLE),
@@ -709,20 +681,14 @@ async function start() {
   await loadThumbs(adapter);
   performance.mark('hil:data');             // catalogue, rules and the server's answers are in
   if (CONFIGURATOR) {
-    prices = prices_;
-    try { const c = localStorage.getItem(CUR_KEY); if (prices.currencies.includes(c)) currency = c; } catch {}
-    quote = new QuoteForm({ getRequest: () => ({ parts: state.parts, config: currentSetup(), academic, currency }), onPdf: savePdf, onAcademic: (on) => { if (on !== academic) setAcademic(on); } });
-    priceView = new PriceView({ onCurrency: setCurrency, onAcademic: setAcademic, showPrices: SHOW, sitePrices: site.prices === true, saveFile: adapter.saveFile, onQuote: () => quote.open(), onPdf: () => savePdf(quote.sent) });
-    // first visit: the page's default (academic for this version); afterwards the viewer's own choice
-    academic = document.querySelector('meta[name="hil-pricing-default"]')?.content === 'academic';
-    // no prices on the site: the box with the total stays away, and "academic" comes from the quote form's vertical
-    if (site.prices === true) { try { const a = localStorage.getItem(ACAD_KEY); if (a != null) academic = a === '1'; } catch {} }
-    else academic = false;
+    acadData = acad_;
+    // the setup link goes along with the request, so the email to the visitor can open the same setup again
+    quote = new QuoteForm({ getRequest: () => ({ parts: state.parts, config: currentSetup(), academic }), getLink: () => setupLink(currentSetup()),
+      onPdf: savePdf, onAcademic: (on) => { if (on !== academic) setAcademic(on); } });
+    partsView = new PartsView({ onQuote: () => quote.open(), onPdf: () => savePdf(quote.sent) });
     $('#parts-section').hidden = false;
-    $('#price-box').hidden = site.prices !== true;
   }
-  info = new InfoPanel({ lib, specs, mode: () => ({ priced: !!prices && SHOW, academic }), getItem: (id) => state.config.items.find(i => i.id === id),
-    priceFor: (it, li) => (prices && SHOW ? describeItem(lib, state.config, li, it, pricing(), true) : null) });
+  info = new InfoPanel({ lib, specs, getItem: (id) => state.config.items.find(i => i.id === id) });
   WIDE.addEventListener('change', refreshPanels);
   setInfo(false);   // the left info panel has no switch on the page; a selected unit's details show in the right panel
   info.empty();
@@ -731,9 +697,9 @@ async function start() {
   hc.onRender = hcPanel;
   desk = new DeskMode({ viewer, lib, adapter, anchors, compat, passthrough, stack });
   desk.onRackMode = () => setMode('rack').catch(fail);
-  desk.onChange = () => { if (state.mode === 'desk') { renderPrices(); deskInfo(); } };
+  desk.onChange = () => { if (state.mode === 'desk') { renderParts(); deskInfo(); } };
   desk.onSelect = () => { if (state.mode === 'desk') deskInfo(); };
-  hoverBox = highlightBox('#c4161c', 1.5); hoverBox.children[0].visible = false;
+  hoverBox = highlightBox('#e90c17', 1.5); hoverBox.children[0].visible = false;
   ghostBox = highlightBox('#1a8f3c', 2.5);
   viewer.scene.add(hoverBox, ghostBox);
   editor = new RackEditor({ lib, adapter, getState: () => state, onChange, onSelect: (id) => select(id, true), onConfigure: configure, unitAt,
@@ -748,7 +714,7 @@ async function start() {
       ghostBox.userData.show(unit != null && state.mode === 'rack' ? unitBox(unit, units) : null);
       viewer.invalidate(2, false);
     }, onSelectCable: (i) => selectCable(i),
-    describe: (it) => describeItem(lib, state.config, state.layout?.items.find(l => l.id === it.id), it, pricing(), infoShown()), tierControl });
+    describe: (it) => describeItem(lib, state.config, state.layout?.items.find(l => l.id === it.id), it, infoShown()), tierControl });
   // every rack that is opened (saved, shared, sample) gets the replacement of a withdrawn product, and says so
   const load0 = editor.load.bind(editor);
   editor.load = (cfg, ...rest) => {

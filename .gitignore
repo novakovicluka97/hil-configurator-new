@@ -18,3 +18,7 @@ node_modules/
 
 # What the speed test measured on this PC.
 tests/results/
+
+# Typhoon's Helvetica files. The website may use them, but they are never handed out as files, so not on GitHub.
+/app/fonts/*.woff2
+/app/fonts/*.ttf

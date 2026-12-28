@@ -263,7 +263,7 @@
   },
   "hil606": {
    "sku": "21446",
-   "description": "19\" Rackmount real-time device. 4th generation flagship. Perpetual license for HILCore (base tier). Licensed per device. Volume model applies. One year of maintenance included.\nIO Channels: 32 x Analog inputs (AI); 64 x Analog outputs (AO); 64 x Digital inputs (DI); 64 x Digital outputs (DO).\nAnalog IO resolution and signal range: 16 bit, +/- 10V.\nGDS Oversampling resolution: 3.5ns.\nMinimal time-step: 200ns for General electrical system simulation, 25ns for fast DC-DC converters.\nCommunication: Ethernet, EtherCAT (master and slave), CAN, FDCAN, RS232, GPIO, HSSL, JTAG, USB 3.0, SFP, QSFP, IRIG-B.\nParalleling: Yes (up to 16 HIL506+ and HIL606 devices)."
+   "description": "19\" Rackmount real-time device. 4th generation flagship. Perpetual license for HILCore (base tier). Licensed per device. Volume model applies. One year of maintenance included.\nIO Channels: 32 x Analog inputs (AI); 64 x Analog outputs (AO); 64 x Digital inputs (DI); 64 x Digital outputs (DO).\nAnalog IO resolution and signal range: 16 bit, +/- 10V.\nGDS Oversampling resolution: 3.5ns.\nMinimal time-step: 200ns for General electrical system simulation, 25ns for fast DC-DC converters.\nCommunication: Ethernet, EtherCAT (master and slave), CAN, FDCAN, RS232, GPIO, HSSL, JTAG, USB 3.0, SFP, QSFP, IRIG-B.\nParalleling: Yes (up to 16 HIL506 and HIL606 devices)."
   },
   "mydrive-hil-ic7-frequency-converter": {
    "sku": null,
@@ -431,7 +431,7 @@
   },
   "hil506-plus": {
    "sku": "26841",
-   "description": "19\" Rackmount real-time device of 4th generation. Perpetual license for HILCore (base tier). Licensed per device. Volume model applies. One year of maintenance included.\nIO Channels: 16 x Analog inputs (AI); 32 x Analog outputs (AO); 8 analog outputs with 140 MSPS update rate; 32 x Digital inputs (DI); 32 x Digital outputs (DO),\nAnalog IO resolution and signal range: 16 bit, +/- 10V.\nGDS Oversampling resolution: 3.5ns.\nMinimal time-step: 200ns for General electrical system simulation, 25ns for fast DC-DC converters. Communication: Ethernet, EtherCAT (master and slave), CAN, FDCAN, RS232, GPIO, HSSL, JTAG, USB 3.0, SFP, QSFP, IRIG-B.\nParalleling: Yes (up to 16 HIL506+ and HIL606 devices)."
+   "description": "19\" Rackmount real-time device of 4th generation. Perpetual license for HILCore (base tier). Licensed per device. Volume model applies. One year of maintenance included.\nIO Channels: 16 x Analog inputs (AI); 32 x Analog outputs (AO); 8 analog outputs with 140 MSPS update rate; 32 x Digital inputs (DI); 32 x Digital outputs (DO),\nAnalog IO resolution and signal range: 16 bit, +/- 10V.\nGDS Oversampling resolution: 3.5ns.\nMinimal time-step: 200ns for General electrical system simulation, 25ns for fast DC-DC converters. Communication: Ethernet, EtherCAT (master and slave), CAN, FDCAN, RS232, GPIO, HSSL, JTAG, USB 3.0, SFP, QSFP, IRIG-B.\nParalleling: Yes (up to 16 HIL506 and HIL606 devices)."
   }
  },
  "compatibles": {
@@ -443,7 +443,7 @@
     "Grid Converter"
    ],
    "hil_devices": [
-    "HIL506+",
+    "HIL506",
     "HIL602+",
     "HIL604",
     "HIL606"
@@ -465,7 +465,7 @@
     "Grid Converter"
    ],
    "hil_devices": [
-    "HIL506+",
+    "HIL506",
     "HIL604",
     "HIL606"
    ],
@@ -486,7 +486,7 @@
     "Grid Converter"
    ],
    "hil_devices": [
-    "HIL506+",
+    "HIL506",
     "HIL604",
     "HIL606"
    ],
@@ -544,7 +544,7 @@
     "Drive"
    ],
    "hil_devices": [
-    "HIL506+",
+    "HIL506",
     "HIL606"
    ],
    "io_requirements": "Single row",
@@ -563,7 +563,7 @@
     "Drive"
    ],
    "hil_devices": [
-    "HIL506+",
+    "HIL506",
     "HIL606"
    ],
    "io_requirements": "Single row",
@@ -583,7 +583,7 @@
     "Protection"
    ],
    "hil_devices": [
-    "HIL506+",
+    "HIL506",
     "HIL602+",
     "HIL604",
     "HIL606"
@@ -604,7 +604,7 @@
     "Protection"
    ],
    "hil_devices": [
-    "HIL506+",
+    "HIL506",
     "HIL602+",
     "HIL604",
     "HIL606"
@@ -625,7 +625,7 @@
     "Genset"
    ],
    "hil_devices": [
-    "HIL506+",
+    "HIL506",
     "HIL602+",
     "HIL604",
     "HIL606"
@@ -647,7 +647,7 @@
     "Protection"
    ],
    "hil_devices": [
-    "HIL506+",
+    "HIL506",
     "HIL602+",
     "HIL604",
     "HIL606"
@@ -668,7 +668,7 @@
     "Genset"
    ],
    "hil_devices": [
-    "HIL506+",
+    "HIL506",
     "HIL602+",
     "HIL604",
     "HIL606"
@@ -689,7 +689,7 @@
     "Genset"
    ],
    "hil_devices": [
-    "HIL506+",
+    "HIL506",
     "HIL602+",
     "HIL604",
     "HIL606"
@@ -710,7 +710,7 @@
     "Protection"
    ],
    "hil_devices": [
-    "HIL506+",
+    "HIL506",
     "HIL602+",
     "HIL604",
     "HIL606"
@@ -731,7 +731,7 @@
     "Protection"
    ],
    "hil_devices": [
-    "HIL506+",
+    "HIL506",
     "HIL602+",
     "HIL604",
     "HIL606"
@@ -752,7 +752,7 @@
     "Protection"
    ],
    "hil_devices": [
-    "HIL506+",
+    "HIL506",
     "HIL602+",
     "HIL604",
     "HIL606"
@@ -773,7 +773,7 @@
     "Genset"
    ],
    "hil_devices": [
-    "HIL506+",
+    "HIL506",
     "HIL602+",
     "HIL604",
     "HIL606"
@@ -794,7 +794,7 @@
     "Protection"
    ],
    "hil_devices": [
-    "HIL506+",
+    "HIL506",
     "HIL602+",
     "HIL604",
     "HIL606"
@@ -813,7 +813,7 @@
    "manufacturer": "Eaton",
    "applications": [],
    "hil_devices": [
-    "HIL506+",
+    "HIL506",
     "HIL602+",
     "HIL604",
     "HIL606"
@@ -834,7 +834,7 @@
     "Protection"
    ],
    "hil_devices": [
-    "HIL506+",
+    "HIL506",
     "HIL602+",
     "HIL604",
     "HIL606"
@@ -855,7 +855,7 @@
     "Protection"
    ],
    "hil_devices": [
-    "HIL506+",
+    "HIL506",
     "HIL602+",
     "HIL604",
     "HIL606"

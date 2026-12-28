@@ -44,7 +44,7 @@ export function rackBox(g, name, renderer) {
   plate.position.set(0, y, -0.0015);
   const c = new THREE.Color(g.colour), light = c.r * 0.3 + c.g * 0.59 + c.b * 0.11 > 0.5;
   const lh = Math.min(0.016, h * 0.45);
-  const label = textPlane(0.36, lh, 4000, drawLabel(name, light ? '#1a1e23' : '#e8eaed'), renderer);
+  const label = textPlane(0.36, lh, 4000, drawLabel(name, light ? '#414042' : '#ffffff'), renderer);
   label.position.set(0, y, 0.0004);
   label.renderOrder = 2;
   return { body, plate, label, mat };

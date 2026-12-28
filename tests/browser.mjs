@@ -1,7 +1,7 @@
 // Browser tests: the real pages in the Chrome of this PC, clicked the way a person would.
 import fs from 'node:fs';
 import { SITE, SCREENS, section, check, note, wait, call, asOwner, sweep, removeTestQuotes, randomPassword, openChrome, quietContext, appReady, declineCookies,
-  TEST_EMAIL, TEST_EMAIL_2, TEST_PRODUCT } from './lib.mjs';
+  TEST_EMAIL, TEST_EMAIL_2, TEST_PRODUCT, QUOTE_EMAIL_REAL } from './lib.mjs';
 
 const GUIDE_STEPS = { rack: 9, Desk: 5, 'HIL Connect': 6 };
 
@@ -284,15 +284,19 @@ export async function savingTests(browser) {
   await ctx.close();
 }
 
-/** Is this file a PDF of a sensible size? `racks`: how many tall pictures (the rack, front and back) it holds; `wide`: how many others. */
+/**
+ * Is this file a PDF of a sensible size? `racks`: how many tall pictures (the rack, front and back) it holds; `logo`: Typhoon's logo,
+ * told by its shape; `wide`: how many other pictures; `font`: the brand's own font is inside.
+ */
 async function isPdf(download) {
   const file = await download.path();
   const buf = fs.readFileSync(file);
   const raw = buf.toString('latin1'), num = (o, k) => Number(new RegExp(`/${k} (\\d+)`).exec(o)?.[1]);
   const pics = (raw.match(/<<[^>]*\/Subtype \/Image[^>]*>>/g) ?? []).map((o) => ({ w: num(o, 'Width'), h: num(o, 'Height') }));
   const racks = pics.filter((p) => p.h > 2000 && p.h > p.w * 2).length;
+  const logo = pics.filter((p) => p.w === 1200 && Math.abs(p.w / p.h - 1.317) < 0.01).length;
   return { ok: buf.subarray(0, 5).toString() === '%PDF-' && buf.length > 30000, kb: Math.round(buf.length / 1024), name: download.suggestedFilename(),
-    pages: (raw.match(/\/Type \/Page\b/g) ?? []).length, racks, wide: pics.length - racks };
+    pages: (raw.match(/\/Type \/Page\b/g) ?? []).length, racks, logo, wide: pics.length - racks - logo, font: /\/BaseFont \/HelveticaNeue\b/.test(raw) };
 }
 
 export async function visitorTests(browser) {
@@ -308,25 +312,35 @@ export async function visitorTests(browser) {
     await page.waitForFunction(() => document.querySelectorAll('#parts tr').length > 3, null, { timeout: 30000 });
     const seen = await page.evaluate(() => ({
       text: document.body.innerText, adminLink: !!document.querySelector('a[href*="admin"]'),
-      priceBox: !document.getElementById('price-box').hidden, parts: document.getElementById('parts').innerText,
+      priceBox: !!document.getElementById('price-box') || !!document.getElementById('currency'), parts: document.getElementById('parts').innerText,
       canvas: !!document.querySelector('#view canvas'), triangles: window.hilViewer.stats().triangles,
     }));
     check('the 3D picture is drawn', seen.canvas && seen.triangles > 1000, `${seen.triangles} triangles`);
     check('no sign-in link and no admin control', !/sign in|sign out|admin/i.test(seen.text) && !seen.adminLink);
+    const look = await page.evaluate(() => ({ weights: [400, 500, 700].filter((w) => [...document.fonts].some((f) => f.status === 'loaded' && f.weight === String(w))), first: getComputedStyle(document.body).fontFamily.split(',')[0] }));
+    check("the page uses Typhoon's own font", look.first.includes('Helvetica Neue LT Pro') && look.weights.length === 3, JSON.stringify(look));
+    const names = await page.evaluate(() => [...document.querySelectorAll('#ed-products, #ed-cats, #parts')].map((e) => e.innerText).join(' '));
+    check('product names follow the brand: HIL506 without a plus, HIL Compatible with capitals', /HIL506(?!\+)/.test(names) && !/HIL506\+/.test(names) && /HIL Compatible/.test(names) && !/HIL compatible/.test(names));
+    await page.emulateMedia({ colorScheme: 'dark' });
+    check('the page stays light on a computer set to dark', await page.evaluate(() => getComputedStyle(document.querySelector('.panel')).backgroundColor) === 'rgb(255, 255, 255)');
+    await page.emulateMedia({ colorScheme: null });
     check('no price box and no prices in the parts list', !seen.priceBox && !/€|\$|\bEUR\b|\bUSD\b|\bCHF\b/.test(seen.parts));
-    check('the page never asks the server for prices or sign-in', !asked.some((u) => /^api\/(prices|login|admin)/.test(u)), asked.join(', '));
+    const priceWord = /[^.\n]*\b(prices?|pricing|priced)\b[^.\n]*/i.exec(seen.text);
+    check('the word "price" is nowhere on the page', !priceWord, priceWord?.[0].trim().slice(0, 120));
+    check('the page never asks the server for prices or sign-in', !asked.some((u) => /^api\/(prices|site|login|admin)/.test(u)), asked.join(', '));
 
     let dl = page.waitForEvent('download', { timeout: 60000 });
     await page.locator('#parts-pdf').click();
     let pdf = await isPdf(await dl);
     check('"Download PDF" under the parts list saves a PDF', pdf.ok, `${pdf.name}, ${pdf.kb} KB`);
     check('the PDF shows the rack large, front and back, on a page after the parts list', pdf.racks === 2 && pdf.wide === 0 && pdf.pages >= 2, JSON.stringify(pdf));
+    check("the PDF carries Typhoon's logo and font", pdf.logo === 1 && pdf.font, JSON.stringify(pdf));
 
     await page.locator('#rfq').click();
     const form = page.locator('dialog.qdlg[open] form');
     await form.locator('[name=firstname]').fill('TEST');
     await form.locator('[name=lastname]').fill('Delete-me');
-    await form.locator('[name=email]').fill('test-delete-me@example.com');
+    await form.locator('[name=email]').fill(QUOTE_EMAIL_REAL);
     await form.locator('[name=company]').fill('TEST University');
     await form.locator('[name=country]').selectOption('Serbia');
     await form.locator('[name=job]').selectOption('Researcher');
@@ -334,8 +348,10 @@ export async function visitorTests(browser) {
     await form.locator('[name=consent]').check();
     await form.locator('#q-send').click();
     await page.waitForFunction(() => !document.querySelector('.rfq-done').hidden || !document.querySelector('#q-err').hidden, null, { timeout: 30000 });
-    const done = await page.evaluate(() => ({ ok: !document.querySelector('.rfq-done').hidden, err: document.querySelector('#q-err').textContent, parts: document.getElementById('parts').innerText }));
+    const done = await page.evaluate(() => ({ ok: !document.querySelector('.rfq-done').hidden, err: document.querySelector('#q-err').textContent, parts: document.getElementById('parts').innerText,
+      mailed: document.querySelector('#q-mailed').hidden ? '' : document.querySelector('#q-mailed').textContent }));
     check('the quote form sends and says thank you', done.ok, done.err);
+    check('it says that an email is on its way to the visitor', done.mailed.includes(QUOTE_EMAIL_REAL), done.mailed || 'no line about the email');
     check('"Academia" switches the parts list to the academic items', /for Academia/.test(done.parts));
     dl = page.waitForEvent('download', { timeout: 60000 });
     await page.locator('#q-pdf').click();
@@ -344,7 +360,7 @@ export async function visitorTests(browser) {
 
     const rows = (await asOwner('admin/quotes')).data;
     const q = Array.isArray(rows) ? rows.find((x) => x.name === 'TEST Delete-me') : null;
-    check('the request is stored with all its fields', q && q.vertical === 'Academia' && q.pricing === 'academic' && q.job_function === 'Researcher' && q.country === 'Serbia' && (q.parts ?? []).length > 0, JSON.stringify(q ?? rows).slice(0, 200));
+    check('the request is stored with all its fields', q && q.vertical === 'Academia' && q.email_state === 'sent' && q.job_function === 'Researcher' && q.country === 'Serbia' && (q.parts ?? []).length > 0, JSON.stringify(q ?? rows).slice(0, 200));
   } catch (e) { check('the visitor page test ran to the end', false, e.message.split('\n')[0]); }
   await ctx.close();
   const left = removeTestQuotes();

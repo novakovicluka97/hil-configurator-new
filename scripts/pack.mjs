@@ -7,7 +7,7 @@
 //   - pictures are re-saved as WebP: the ones inside models without any loss, photos (the monitor screens) a little smaller
 //   - fonts, pictures, models and code get a fingerprint of their content in their name and live in dist/a/.
 //     A changed file gets a new name, so browsers and Cloudflare may keep everything in a/ for a year (server/.htaccess).
-//     File types are chosen from the list Cloudflare keeps without a special rule (js, css, bin, jpg, png, webp, woff2).
+//     File types are chosen from the list Cloudflare keeps without a special rule (js, css, bin, jpg, png, webp, svg, woff2, ttf).
 // app/ stays the working copy: plain files, no pack needed for the local preview.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -113,6 +113,9 @@ export async function pack() {
     urls[p] = keep(path.basename(p, path.extname(p)), small ? 'webp' : ext, small ?? buf);
   }
 
+  // The quote PDF carries the brand's font inside, which needs the ttf form (src/quotepdf.js asks for it).
+  for (const f of fs.readdirSync(path.join(APP, 'fonts')).filter((n) => n.endsWith('.ttf'))) urls['fonts/' + f] = keep(path.basename(f, '.ttf'), 'ttf', fs.readFileSync(path.join(APP, 'fonts', f)));
+
   // 2. Models: the GLB out of its text wrapper, gzip-squeezed. The app unsqueezes it itself (src/adapters/artifact.js),
   //    so the size on the wire does not depend on how the server or Cloudflare is set up.
   let modelBytes = 0;
@@ -126,7 +129,10 @@ export async function pack() {
 
   // 3. Fonts: the files get fingerprints; their rules go into the page itself (one request fewer, and nothing waits for it).
   let fontCss = fs.readFileSync(path.join(APP, 'fonts', 'fonts.css'), 'utf8').replace(/\/\*[\s\S]*?\*\/\s*/g, '');
-  const fontUrl = {};
+  const fontUrl = {}, missing = new Set();
+  // git does not carry the brand's font files (see fonts.css): without them the page falls back to Helvetica or Arial
+  fontCss = fontCss.replace(/@font-face\{[^}]*url\(([^)]+\.woff2)\)[^}]*\}\s*/g, (rule, f) => (fs.existsSync(path.join(APP, 'fonts', f)) ? rule : (missing.add(f), '')));
+  if (missing.size) console.warn(`Not in app/fonts: ${[...missing].join(', ')}. The page will show Helvetica or Arial instead of the brand's font.`);
   fontCss = fontCss.replace(/url\(([^)]+\.woff2)\)/g, (_, f) => `url(${(fontUrl[f] ??= keep(path.basename(f, '.woff2'), 'woff2', fs.readFileSync(path.join(APP, 'fonts', f))))})`).trim();
 
   // 4. The first scene: which models does the sample rack need? The page starts fetching them at once,
@@ -170,8 +176,8 @@ export async function pack() {
     ['packed/scenery/' + json['packed/scenery/tesla-silhouette.json'].image, false]].filter(([p]) => urls[p]);
 
   // 6. The pages.
-  const preloadFonts = ['barlow-500-latin.woff2', 'barlow-600-latin.woff2', 'barlow-700-latin.woff2'].filter((f) => fontUrl[f]);
-  // the start picture's four versions: the page picks one by screen shape and theme (see index.html)
+  const preloadFonts = ['helvetica-neue-400.woff2', 'helvetica-neue-500.woff2', 'helvetica-neue-700.woff2'].filter((f) => fontUrl[f]);
+  // the start picture's two versions: the page picks one by screen shape (see index.html)
   const posters = Object.fromEntries(Object.entries(urls).filter(([p]) => p.startsWith('packed/poster/')).map(([p, u]) => [path.basename(p, path.extname(p)), u]));
   const head = [
     `<style>${fontCss}</style>`,

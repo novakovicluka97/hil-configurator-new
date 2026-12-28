@@ -18,14 +18,14 @@ const GUIDES = {
     ['#tour-map', 'Your rack, to scale', 'Click a unit to select it. Drag it to move it, or use the small buttons that appear on it in the 3D view.', 'left'],
     ['#cab-routing', 'Cables', 'Cables are drawn for you. Here you choose how they run. The cable products you need are listed below.', 'left'],
     ['#tour-rack', 'Start over, examples, save', 'Undo a step, load an example rack, save your rack, or copy a link to it. Rack height and door are just below.', 'left'],
-    ['#rfq', 'Request a Quote', 'Done building? This button sends the setup to Typhoon HIL. You also get a PDF with pictures and the parts list.', 'top', { look: true }],
+    ['#rfq', 'Request a Quote', 'Done building? This button sends the setup to Typhoon HIL®. You also get a PDF with pictures and the parts list.', 'top', { look: true }],
   ],
   desk: [
     ['#view', 'Your desk setup', 'A small setup on a lab desk. Drag to turn it, scroll or pinch to zoom.', 'over', { corner: true }],
     ['#tour-desk-hil', 'HIL devices', 'Pick the HIL device and how many you need, from one to four.', 'left'],
     ['#desk-rows', 'Rows, top to bottom', 'Each device has two rows. Choose the row you want to fill.', 'left'],
     ['#desk-parts', 'Parts', 'Click a board to put it on the chosen row. A controller sits on its board.', 'left'],
-    ['#rfq', 'Request a Quote', 'Done? This button sends the setup to Typhoon HIL.', 'top', { look: true }],
+    ['#rfq', 'Request a Quote', 'Done? This button sends the setup to Typhoon HIL®.', 'top', { look: true }],
   ],
   hilconnect: [
     ['#view', 'Your HIL Connect', 'You see it from behind, where the cards go in. Drag to turn it.', 'over', { corner: true }],
@@ -96,8 +96,8 @@ export async function startGuide(name, ensure = null) {
       popover: { title, description: phone ? touchWords(description) : description, ...(side ? { side, align: 'center' } : {}), popoverClass: `hil-tour${o.corner ? ' hil-tour-corner' : ''}` },
     }));
     const d = driver({
-      steps, showProgress: true, progressText: '{{current}} of {{total}}', stagePadding: PAD, stageRadius: 4,
-      overlayColor: '#14161a', overlayOpacity: 0.45, popoverClass: 'hil-tour',
+      steps, showProgress: true, progressText: '{{current}} of {{total}}', stagePadding: PAD, stageRadius: 0,
+      overlayColor: '#000000', overlayOpacity: 0.45, popoverClass: 'hil-tour',
       overlayClickBehavior: 'none', allowKeyboardControl: false,          // only the X closes the guide
       nextBtnText: 'Next', prevBtnText: 'Back', doneBtnText: list.length > 6 ? 'Start building' : 'Got it',
       onHighlightStarted: (el) => { if (phone) toTop(el); },

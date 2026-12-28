@@ -35,7 +35,7 @@
   {
    "id": "HIL506plus",
    "kind": "hil-device",
-   "name": "HIL506+",
+   "name": "HIL506",
    "file": "models/HIL506plus.model.json",
    "desc": "desc/HIL506plus.json",
    "size_mm": {

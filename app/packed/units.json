@@ -7,7 +7,7 @@
    "rows": 1,
    "takes_io": true,
    "hil_devices": [
-    "HIL506+",
+    "HIL506",
     "HIL602+",
     "HIL604",
     "HIL606"
@@ -19,7 +19,7 @@
    "rows": 0,
    "takes_io": false,
    "hil_devices": [
-    "HIL506+",
+    "HIL506",
     "HIL604",
     "HIL606"
    ]
@@ -30,7 +30,7 @@
    "rows": 1,
    "takes_io": true,
    "hil_devices": [
-    "HIL506+",
+    "HIL506",
     "HIL604",
     "HIL606"
    ]
@@ -63,7 +63,7 @@
    "rows": 0,
    "takes_io": false,
    "hil_devices": [
-    "HIL506+",
+    "HIL506",
     "HIL606"
    ]
   },
@@ -73,7 +73,7 @@
    "rows": 1,
    "takes_io": true,
    "hil_devices": [
-    "HIL506+",
+    "HIL506",
     "HIL606"
    ]
   }
@@ -127,7 +127,7 @@
    "name": "HIL506",
    "model": "HIL506",
    "replaced_by": "hil506-plus",
-   "replacement_name": "HIL506+",
+   "replacement_name": "HIL506",
    "replacement_model": "HIL506plus",
    "from": "2026-12",
    "decided": "CBO and CSO, 2026-11-20: the HIL506+ replaces the HIL506 from December; the HIL506 is no longer sold."

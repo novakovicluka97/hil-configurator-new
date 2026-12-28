@@ -1,6 +1,7 @@
 // "Request a Quote": the same form as on typhoon-hil.com/hil-configurator (the HubSpot form there):
-// same fields, same choices, same wording. It sends the current setup (parts without prices) to the server.
-// In production the server also forwards it to HubSpot, where Marketing already handles leads.
+// same fields, same choices, same wording. It sends the current setup (parts list and the setup itself) to the server.
+// The server stores the request and emails the visitor the parts list and a link that opens the setup again.
+// Passing the request on to HubSpot, where Marketing already handles leads, comes later.
 import { api } from './session.js';
 
 const h = (tag, attrs = {}, ...kids) => {
@@ -10,7 +11,7 @@ const h = (tag, attrs = {}, ...kids) => {
   return e;
 };
 
-/** Parts list without any prices: what the customer asked for. */
+/** The parts list as it is sent: what the customer asked for. */
 function cleanParts(list) {
   if (!list) return null;
   return list.groups.map(g => ({ group: g.name, lines: g.lines.map(l => ({ part: l.part || null, name: l.name, qty: l.qty, ...(l.included ? { included: true } : {}) })) }));
@@ -30,12 +31,17 @@ const select = (name, options) => h('select', { name, required: true },
   h('option', { value: '' }, 'Please Select'), ...options.map(o => h('option', { value: o }, o)));
 
 export class QuoteForm {
-  /** onPdf(visitor): saves the setup as a PDF; `sent` keeps the details of the last request for it. */
-  constructor({ getRequest, onPdf = null, onAcademic = null }) {
+  /**
+   * getRequest() -> {parts, config, academic}. getLink() -> the address that opens this setup again (it goes into the email).
+   * onPdf(visitor): saves the setup as a PDF; `sent` keeps the details of the last request for it.
+   */
+  constructor({ getRequest, getLink = null, onPdf = null, onAcademic = null }) {
     this.onAcademic = onAcademic;
     this.getRequest = getRequest;
+    this.getLink = getLink;
     this.onPdf = onPdf;
     this.sent = null;
+    const title = h('h2', { className: 'ruled', id: 'q-title' }, 'Request a Quote');
     this.form = h('form', { className: 'rfq-form', method: 'dialog' },
       h('div', { className: 'rfq-grid' },
         field('First Name', text('firstname', { autocomplete: 'given-name', maxLength: 60 })),
@@ -56,14 +62,15 @@ export class QuoteForm {
     );
     this.done = h('div', { className: 'rfq-done', hidden: true },
       h('p', { className: 'tdlg-lead' }, 'Thank you. Your request is with Typhoon HIL.'),
+      h('p', { id: 'q-mailed', hidden: true }),
       h('p', {}, 'A Typhoon HIL engineer will check your setup and reply by email.'),
       h('p', { className: 'tdlg-err', id: 'q-pdf-msg', role: 'status', hidden: true }),
       h('div', { className: 'tdlg-actions' },
         h('button', { type: 'button', className: 'tbtn ghost', id: 'q-pdf', hidden: !onPdf }, 'Download PDF'),
         h('button', { type: 'button', className: 'tbtn', id: 'q-close' }, 'Close')));
-    this.dlg = h('dialog', { className: 'tdlg qdlg', 'aria-label': 'Request a Quote' },
+    this.dlg = h('dialog', { className: 'tdlg qdlg', 'aria-labelledby': 'q-title' },
       h('button', { type: 'button', className: 'rfq-x', 'aria-label': 'Close' }, '×'),
-      this.form, this.done);
+      title, this.form, this.done);
     document.body.append(this.dlg);
     this.dlg.querySelector('.rfq-x').addEventListener('click', () => this.dlg.close());
     this.done.querySelector('#q-close').addEventListener('click', () => this.dlg.close());
@@ -90,11 +97,17 @@ export class QuoteForm {
     const r = this.getRequest();
     btn.disabled = true; btn.textContent = 'Sending…'; err.hidden = true;
     try {
-      await api('quote', { method: 'POST', body: {
-        firstname: f.firstname.value, lastname: f.lastname.value, email: f.email.value, company: f.company.value,
+      const link = await Promise.resolve(this.getLink?.()).catch(() => null);
+      const email = f.email.value.trim();
+      const res = await api('quote', { method: 'POST', body: {
+        firstname: f.firstname.value, lastname: f.lastname.value, email, company: f.company.value,
         country: f.country.value, job: f.job.value, vertical: f.vertical.value, consent: f.consent.checked,
-        pricing: r.academic ? 'academic' : 'commercial', currency: r.currency, parts: cleanParts(r.parts), config: r.config,
+        parts: cleanParts(r.parts), config: r.config, link,
       } });
+      // the server says whether its email to the visitor went out
+      const mailed = this.done.querySelector('#q-mailed');
+      mailed.hidden = res.emailed !== true;
+      mailed.textContent = res.emailed === true ? `We sent the parts list and a link to this setup to ${email}.` : '';
       this.sent = { name: `${f.firstname.value} ${f.lastname.value}`.trim(), company: f.company.value, country: f.country.value };
       form.reset();
       form.hidden = true; this.done.hidden = false;

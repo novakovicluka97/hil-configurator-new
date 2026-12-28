@@ -2,6 +2,7 @@
 // clicking a face snaps the view to front, back, left, right or top.
 import * as THREE from 'three';
 import { redraw } from './redraw.js';
+import { FONT } from './textures.js';
 
 // BoxGeometry face order: +x, -x, +y, -y, +z, -z. The rack's front faces +z.
 const FACES = ['right', 'left', 'top', 'bottom', 'front', 'back'];
@@ -21,7 +22,7 @@ export class ViewCube {
     this.cube = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.15, 1.15), this.materials);
     this.scene.add(this.cube);
     this.hover = -1;
-    this.colors = { face: '#f2f3f5', ink: '#30363d', edge: '#b9c0c8', hot: '#c4161c', hotInk: '#fff' };
+    this.colors = { face: '#ffffff', ink: '#414042', edge: '#d6d6d6', hot: '#414042', hotInk: '#ffffff' };
     this.ray = new THREE.Raycaster();
     const ndc = (e) => {
       const r = el.getBoundingClientRect();
@@ -46,7 +47,7 @@ export class ViewCube {
       g.fillStyle = hot ? this.colors.hot : this.colors.face; g.fillRect(0, 0, 128, 128);
       g.strokeStyle = this.colors.edge; g.lineWidth = 6; g.strokeRect(3, 3, 122, 122);
       g.fillStyle = hot ? this.colors.hotInk : this.colors.ink;
-      g.font = `700 ${name.length > 5 ? 22 : 26}px Barlow, Arial, sans-serif`;
+      g.font = `700 ${name.length > 5 ? 22 : 26}px ${FONT}`;
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(name.toUpperCase(), 64, 66);
       this.materials[i].map.needsUpdate = true;

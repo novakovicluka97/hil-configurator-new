@@ -217,7 +217,7 @@ function ioNeed(lib, it) {
   if (p?.model === CHASSIS) return { rows: 1, compat: null };
   if (p?.kind === 'hil-compatible') {
     const c = lib.units.compatibles[it.product];
-    if (!c) return { reason: `${name} isn't in the HIL compatibles list, so how it connects isn't known.` };
+    if (!c) return { reason: `${name} isn't in the list of HIL Compatible® devices, so how it connects isn't known.` };
     if (!c.takes_io) {
       if (c.io_requirements && /row/i.test(c.io_requirements)) {
         return { reason: `${name} takes no IO rows itself: it belongs to ${c.system}. Connect that system's IO unit instead.` };
@@ -226,7 +226,7 @@ function ioNeed(lib, it) {
     }
     return { rows: c.rows, compat: c };
   }
-  return { reason: `Only a HIL Connect or a HIL compatible can be connected to a HIL device; ${name} can't.` };
+  return { reason: `Only a HIL Connect or a HIL Compatible® device can be connected to a HIL device; ${name} can't.` };
 }
 
 /** Connection rules: may unit `fromId` connect to HIL device `toId`? -> null or the reason. */
@@ -271,7 +271,7 @@ export function checkParallel(lib, cfg, aId, bId) {
   if (ca && ca === cb) return `These two ${da === db ? da : 'devices'} are already in the same chain.`;
   const H = lib.rules.hil_devices;
   if (H[da].paralleling_group !== H[db].paralleling_group) {
-    return `${da} and ${db} can't be paralleled: only devices of the same model, or HIL506+ and HIL606 mixed.`;
+    return `${da} and ${db} can't be paralleled: only devices of the same model, or HIL506 and HIL606 mixed.`;
   }
   const members = [...(ca ?? [aId]), ...(cb ?? [bId])];
   const max = Math.min(...members.map(id => H[deviceName(lib, find(cfg, id))].max_in_chain));

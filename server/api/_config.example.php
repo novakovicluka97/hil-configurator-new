@@ -10,5 +10,10 @@ return [
   'HILCFG_DB_NAME' => 'hilcfg',
   'HILCFG_DB_USER' => 'hilcfg_app',
   'HILCFG_DB_PASSWORD' => '',
-  'HILCFG_PRICES' => 'off',        // 'on' shows prices to staff and admins (planned for version 2)
+  // The email to the visitor after a quote request (see _mail.php). Leave the key empty and no email is sent.
+  'HILCFG_RESEND_KEY' => '',       // API key of the Resend account
+  'HILCFG_MAIL_FROM' => '',        // sender, e.g. 'Typhoon HIL Configurator <configurator@example.com>'; its domain must be set up in Resend
+  'HILCFG_MAIL_REPLY_TO' => '',    // optional: where a reply goes
+  'HILCFG_MAIL_COPY_TO' => '',     // optional: an inbox that gets a hidden copy of every email
+  'HILCFG_SITE_URL' => '',         // the configurator's own address; the link in the email starts with it
 ];
