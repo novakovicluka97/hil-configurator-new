@@ -3,7 +3,7 @@
   "version": 2,
   "scene": "rack",
   "rack": "rack-42u",
-  "testbedName": "Typhoon HIL Microgrid Testbed",
+  "testbedName": "Typhoon HIL Sample Testbed",
   "items": [
     { "id": "i4", "product": "hil-connect-chassis", "unit": 36, "configuration": "universal" },
     { "id": "i1", "product": "hil606", "unit": 33 },

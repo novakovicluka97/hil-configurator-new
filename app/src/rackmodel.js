@@ -12,6 +12,7 @@
 //   cables:      { rings: [first itemId of a closed chain] }
 
 import { CHASSIS, parallelOk, parallelNames, hilOk, worksWith, ioRows } from './fits.js';
+import { deepEnough, roomBehind } from './racks.js';
 
 export const SHELF = 'rack-shelf-1u';
 
@@ -205,6 +206,29 @@ export function rackMap(lib, cfg) {
   return rows;
 }
 
+// ---------- depth: a deep unit needs a deep rack ----------
+
+/** How far a unit reaches behind the front of the rails, in mm. A size nobody knows counts as 0. */
+export function reach(lib, it) {
+  if (genericBox(lib, it.product)) return lib.units.generic_box.depth_mm;
+  const p = lib.product(it.product), d = (p?.model ? lib.desc(p.model) : null)?.dimensions_mm;
+  return d?.depth_overall ? d.depth_overall - (d.front_projection ?? d.handle_projection_front ?? d.pull_handle_projection_front ?? 0) : 0;
+}
+
+/** The unit that is too deep for rack `rack` (the deepest one), or null when all fit. */
+export function tooDeep(lib, cfg, rack = cfg.rack) {
+  const d = lib.desc(rack), deepest = cfg.items.reduce((a, it) => (a && reach(lib, a) >= reach(lib, it) ? a : it), null);
+  return d && deepest && reach(lib, deepest) > roomBehind(d) ? deepest : null;
+}
+
+/** The same setup in a rack that is deep enough for it. -> {cfg, because: the unit that needed it, or null} or {error} */
+export function inDeepRack(lib, cfg) {
+  const because = tooDeep(lib, cfg);
+  if (!because) return { cfg, because };
+  const rack = deepEnough(lib, cfg.rack, reach(lib, because));
+  return rack ? { cfg: { ...cfg, rack }, because } : { error: `${itemName(lib, because)} is too deep for every rack of this height or taller.` };
+}
+
 // ---------- connections ----------
 
 function find(cfg, id) { return cfg.items.find(i => i.id === id) ?? null; }
@@ -298,7 +322,8 @@ export function addItem(lib, cfg, cand) {
   if (why) return { error: why };
   const c = clone(cfg), it = { id: newId(c), ...clone(cand) };
   c.items.push(it);
-  return { cfg: c, id: it.id };
+  const r = tooDeep(lib, { rack: c.rack, items: [it] }) ? inDeepRack(lib, c) : { cfg: c, because: null };
+  return r.error ? r : { cfg: r.cfg, id: it.id, because: r.because };
 }
 
 export function moveItem(lib, cfg, id, unit) {
@@ -418,7 +443,7 @@ function gapBetween(lib, a, b) {
 /**
  * Add a unit together with its IO cables. A unit that needs one goes to the nearest HIL device with a free row; a new
  * HIL device takes the units that still wait, the nearest first. `leave`: ids of units whose cable the visitor took off,
- * so they stay without one. -> {cfg, id, cabled: [ids of the units at the other end]} or {error}
+ * so they stay without one. -> {cfg, id, cabled: [ids of the units at the other end], because: the unit that needed a deeper rack, or null} or {error}
  */
 export function addCabled(lib, cfg, cand, leave = new Set()) {
   const r = addItem(lib, cfg, cand);
@@ -438,7 +463,7 @@ export function addCabled(lib, cfg, cand, leave = new Set()) {
       if (!k.error) { c = k.cfg; cabled.push(h.id); break; }
     }
   }
-  return { cfg: c, id: r.id, cabled };
+  return { cfg: c, id: r.id, cabled, because: r.because };
 }
 
 /** Problems of a loaded configuration (connections and chains re-checked). */

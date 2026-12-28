@@ -8,6 +8,13 @@ export function thumbId(cand) {
   return id.replace(/[^A-Za-z0-9+_.-]/g, '-');
 }
 
+/**
+ * The side a product is shown from at first (x right, y up, z front), for the still pictures and the 3D view alike.
+ * A HIL Connect card has its plate and connectors at the back of the HIL Connect. From the front it is only a bare board.
+ * `turn`: how far the lamps go round with the camera, so the side that is shown is also the lit one.
+ */
+export const firstLook = (kind) => (kind === 'card' ? { from: [-0.75, 0.3, -1], turn: Math.PI } : { from: [0.85, 0.5, 1], turn: 0 });
+
 let have = null;
 /** Load the list of pictures once. Without it (never drawn yet) there are simply no pictures. */
 export async function loadThumbs(adapter) {

@@ -57,7 +57,7 @@ function serve() {
  */
 const POSTERS = {
   wide: { w: 2076, h: 1200, tall: false },   // screens wider than tall
-  tall: { w: 744, h: 1200, tall: true },     // phones held upright
+  tall: { w: 864, h: 1200, tall: true },     // phones held upright
 };
 const SEEN = ['hil-visualizer.guide-seen', 'hil-visualizer.guide-seen.desk', 'hil-visualizer.guide-seen.hilconnect'];
 

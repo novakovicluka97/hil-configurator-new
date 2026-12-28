@@ -15,10 +15,10 @@ import { racks, withHeight, offered } from './racks.js';
 import { buildScenery, pcPort, deskShift } from './scenery.js';
 import { planCables } from './cables.js';
 import { drawCables } from './cabledraw.js';
-import { STOCK_VIEW } from './viewer.js';
+import { STOCK_VIEW, STOCK_VIEW_WITH_DESK } from './viewer.js';
 import { HilConnectMode, HC_VIEW, savedDraft } from './hilconnect.js';
 import { RackEditor } from './rackeditor.js';
-import { replaceItem, lowestFree, itemUnits } from './rackmodel.js';
+import { replaceItem, lowestFree, itemUnits, itemName, tooDeep } from './rackmodel.js';
 import { partsList } from './parts.js';
 import { PartsView } from './partsview.js';
 import { describeItem, describeCard } from './details.js';
@@ -43,7 +43,7 @@ const SAMPLE = 'configs/sample-rack.json';
 const PLUG = 'io-cable-plug';           // the model of the IO cables' plug
 const EMPTY = { format: 'hil-visualizer/configuration', version: 2, scene: 'rack', rack: 'rack-42u', testbedName: 'Typhoon HIL Testbed', items: [], connections: [], parallel: [] };
 
-const state = { mode: 'rack', config: null, rack: null, layout: null, rackObj: null, items: null, selected: -1, selectedId: null, door: 'closed', sides: 'closed', dims: null, showDims: true, rackPicks: [],
+const state = { mode: 'rack', config: null, rack: null, layout: null, rackObj: null, items: null, selected: -1, selectedId: null, door: 'hidden', sides: 'hidden', dims: null, showDims: true, rackPicks: [],
   cables: null, cableDraw: null, selectedCable: null, cableGroup: [], showCables: { io: true, par: true, pc: true } };
 let viewer, lib, scenery, hilite, hc, editor, info, desk;
 let hoverBox, ghostBox;          // outlines in the 3D view: the unit under the pointer in the rack strip, and where a dragged block would land
@@ -214,7 +214,7 @@ async function openLink() {
       await desk.commit(cfg, ['Setup opened from your link.', 'ok']);
     } else {
       if (state.mode !== 'rack') await setMode('rack');
-      editor.load(cfg);
+      editor.load(cfg, await editor.readyKey(cfg).catch(() => null));
     }
   } catch (e) {
     console.warn('Setup link not opened:', e);
@@ -393,6 +393,12 @@ function placeDoors() {
   viewer.invalidate();
 }
 
+/** The desk beside the rack: off until the visitor ticks it in the View menu. */
+function showDesk() { scenery.desk.visible = state.mode === 'rack' && $('#show-desk').checked; }
+
+/** The start view of rack mode, with or without the desk in the picture. */
+const rackView = () => ($('#show-desk').checked ? STOCK_VIEW_WITH_DESK : STOCK_VIEW);
+
 /** Cable switches: per type, and network cables to the PC only while the desk is shown. */
 function showCables() {
   const d = state.cableDraw;
@@ -512,21 +518,28 @@ function selectCable(i, group = null) {
   select(null);
 }
 
-/** The rack buttons: one per height, and under them the floor sizes this height comes in. */
+/**
+ * The rack buttons: one per height, and under them the floor sizes this height comes in. A height button takes a floor size
+ * that is deep enough for the units in the rack. A button that has none is grey and says why.
+ */
 function renderRackButtons() {
-  const now = state.config.rack, all = racks(lib, now), units = all.find((r) => r.id === now)?.units, bases = all.filter((r) => r.units === units);
+  const now = state.config.rack, all = racks(lib, now), deep = all.filter((r) => r.id === now || !tooDeep(lib, state.config, r.id)), units = all.find((r) => r.id === now)?.units, bases = all.filter((r) => r.units === units);
   const heights = [...new Set(all.map((r) => r.units))];
   // two racks of the same size are told apart by their names
   const text = (r) => (bases.some((x) => x !== r && x.base === r.base) ? r.name : `${r.base} cm`);
+  const height = (u) => (deep.some((r) => r.units === u) ? withHeight(deep, now, u) : withHeight(all, now, u));
   const button = (label, rack, on, title) => {
+    const unit = deep.some((r) => r.id === rack) ? null : tooDeep(lib, state.config, rack);
+    if (unit) title = `${itemName(lib, unit)} is too deep for this size. Take it out first, or choose a deeper rack.`;
     const b = document.createElement('button');
     b.type = 'button'; b.textContent = label; b.dataset.rack = rack; b.title = title;
     b.setAttribute('aria-pressed', String(on));
-    b.addEventListener('click', () => { if (rack !== state.config.rack) editor.commit({ cfg: { ...state.config, rack } }); });
+    if (unit) b.setAttribute('aria-disabled', 'true');
+    b.addEventListener('click', () => { if (unit) editor.message(title); else if (rack !== state.config.rack) editor.commit({ cfg: { ...state.config, rack } }); });
     return b;
   };
   const had = document.activeElement?.closest?.('#rack-size, #rack-base'), at = had ? [...had.children].indexOf(document.activeElement) : -1;
-  $('#rack-size').replaceChildren(...heights.map(u => button(`${u}U`, withHeight(all, now, u), u === units, `A rack with ${u} units of height`)));
+  $('#rack-size').replaceChildren(...heights.map(u => button(`${u}U`, height(u), u === units, `A rack with ${u} units of height`)));
   $('#rack-base').replaceChildren(...bases.map(r => button(text(r), r.id, r.id === now, `${r.name}: ${r.width} cm wide, ${r.depth} cm deep`)));
   had?.children[at]?.focus();          // the buttons are new: the keyboard stays where it was
 }
@@ -583,7 +596,7 @@ async function setMode(mode, draft = null, rackItem = null) {
   state.rackObj.root.visible = state.items.group.visible = inRack;
   if (state.cableDraw) state.cableDraw.group.visible = inRack;
   if (!inRack) clearEnds();
-  scenery.desk.visible = inRack && $('#show-desk').checked;
+  showDesk();
   scenery.rackShadow.visible = inRack;
   if (state.dims) state.dims.group.visible = inRack && state.showDims;
   $('#rack-panel').hidden = !inRack;
@@ -592,7 +605,7 @@ async function setMode(mode, draft = null, rackItem = null) {
   const hash = (h) => { try { history.replaceState(null, '', h || location.pathname + location.search); } catch {} };
   if (inRack) {
     aim();
-    viewer.setStock(STOCK_VIEW);
+    viewer.setStock(rackView());
     select(state.selectedId);
     renderParts();
     if (location.hash) hash('');
@@ -643,27 +656,12 @@ function wireControls() {
   for (const b of document.querySelectorAll('#mode button')) b.addEventListener('click', () => {
     if (b.dataset.mode !== state.mode) setMode(b.dataset.mode).catch(fail);
   });
-  // empty the rack: asks first (no browser dialogs in an artifact, so the page asks); undo still brings it back
-  const confirmBox = $('#ed-confirm');
+  // empty the rack at once, no question: undo brings it back
   $('#ed-new').addEventListener('click', () => {
-    const n = state.config.items.length;
-    if (!n) { editor.message('The rack is already empty.'); return; }
-    $('#ed-confirm-text').textContent = `Remove all ${n} unit${n > 1 ? 's' : ''}, their connections and cables from the rack?`;
-    confirmBox.hidden = false;
-    $('#ed-confirm-no').focus();
-  });
-  $('#ed-confirm-no').addEventListener('click', () => { confirmBox.hidden = true; });
-  $('#ed-confirm-yes').addEventListener('click', () => {
-    confirmBox.hidden = true;
+    if (!state.config.items.length) { editor.message('The rack is already empty.'); return; }
     editor.commit({ cfg: { ...EMPTY, rack: state.config.rack, testbedName: state.config.testbedName } });
     editor.savedAs = null;            // a new rack: saving it must not silently replace the saved one
     select(null);
-  });
-  $('#ed-open').addEventListener('change', async (e) => {
-    const [, kind, name] = /^(ready|saved):(.*)$/.exec(e.target.value) ?? [];
-    e.target.value = '';
-    if (kind === 'ready') editor.load(await adapter.loadJSON(`configs/${name}.json`));
-    else if (kind) await editor.openRack(name);
   });
   hc.onUseInRack = async (draft) => {
     const id = hc.rackItem.id;
@@ -686,7 +684,11 @@ function wireControls() {
     const want = location.hash === '#hil-connect' ? 'hilconnect' : location.hash === '#desk' ? 'desk' : 'rack';
     if (want !== state.mode) setMode(want).catch(fail);
   });
-  $('#show-desk').addEventListener('change', e => { scenery.desk.visible = e.target.checked && state.mode === 'rack'; showCables(); });
+  $('#show-desk').addEventListener('change', () => {
+    showDesk();
+    if (state.mode === 'rack') viewer.stock = rackView();     // the camera stays; the next click on the view cube frames the desk too
+    showCables();
+  });
   for (const [id, type] of [['#show-io', 'io'], ['#show-par', 'par'], ['#show-pc', 'pc']]) {
     $(id).addEventListener('change', e => { state.showCables[type] = e.target.checked; showCables(); });
   }
@@ -745,6 +747,7 @@ async function start() {
     viewer.cube.paint(); applyTheme(); rebuild();
   });
   scenery = buildScenery(adapter, STOCK_VIEW.position, () => viewer.invalidate());
+  showDesk();
   viewer.scene.add(scenery.group);
   const [lib_, channels, acad_, specs, [anchors, compat, passthrough, stack], sample] = await Promise.all([
     Library.create(adapter),
@@ -809,7 +812,7 @@ async function start() {
   progress('Loading models…', 0.5);
   applyTheme();
   wireControls();
-  editor.load({ ...sample, rack: offered(lib, sample.rack) });
+  editor.load({ ...sample, rack: offered(lib, sample.rack) }, 'ready:sample-rack');
   editor.refreshSaved();
   // the desk joins the picture when its files are in; then it also stops clicks that land on it
   scenery.ready.then(() => { applyTheme(); refreshPicks(); showCables(); }).catch((e) => console.warn('Scenery not loaded:', e.message ?? e));

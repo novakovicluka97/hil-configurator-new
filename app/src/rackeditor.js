@@ -7,6 +7,7 @@ import { savedDraft } from './hilconnect.js';
 import { renderSavedList } from './savedlist.js';
 import { thumbUrl } from './thumbs.js';
 import { setupLink } from './quotepdf.js';
+import { ownSize } from './racks.js';
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -15,6 +16,8 @@ const btn = (text, onClick, cls = 'btn small') => { const b = el('button', cls, 
 const CATS = [['device', 'Devices', 'HIL devices'], ['hc', 'HIL Connect', 'HIL Connect'], ['compat', 'HIL Compatible', 'HIL Compatible® devices'], ['more', 'More', 'Accessories and extras']];
 // the racks everybody can open: [file in configs/, name]
 const READY = [['sample-rack', 'Sample rack'], ['example-microgrid', 'Microgrid'], ['example-e-drive', 'e-Drive'], ['example-bms', 'BMS']];
+// a rack that is none of those, or no longer is one: what the dropdown calls it, and the name it gets
+const CUSTOM = 'Custom rack', CUSTOM_NAME = 'Custom HIL Configuration';
 const HISTORY_MAX = 100;
 const SVG = 'http://www.w3.org/2000/svg';
 const cross = (title, onClick) => { const b = btn('✕', onClick, 'btn small rm'); b.title = title; b.setAttribute('aria-label', title); return b; };
@@ -45,6 +48,7 @@ export class RackEditor {
     this.link = null;               // {from, targets: Set of ids}: the cable button was pressed, and the visitor picks the other end
     this.leave = new Set();         // units whose IO cable the visitor took off: a new HIL device does not bring it back
     this.savedAs = null;            // name under which the rack on screen is saved; saving over any other saved rack asks first
+    this.opened = null;             // {key: its value in the dropdown, was: JSON}: the ready-made or saved rack that was opened, as it was then
     this._wire();
   }
 
@@ -52,9 +56,11 @@ export class RackEditor {
 
   // ---------- history ----------
 
-  /** Start over from `cfg` (clears undo); returns the problems found on loading. */
-  load(cfg) {
-    const { cfg: c, problems } = M.validate(this.lib, M.normalize(cfg));
+  /** Start over from `cfg` (clears undo); returns the problems found on loading. `key`: what it is called in the dropdown ('ready:…', 'saved:…'). */
+  load(cfg, key = null) {
+    const { cfg: valid, problems } = M.validate(this.lib, M.normalize(cfg)), r = M.inDeepRack(this.lib, valid), c = r.cfg ?? valid;
+    if (r.because || r.error) problems.push(r.error ?? this.deeperText(c, r.because));       // a rack saved before the app looked at depth
+    this.opened = key ? { key, was: JSON.stringify(c) } : null;
     this.past = []; this.future = []; this.pending = null;
     this.leave.clear();
     this.savedAs = null;
@@ -71,9 +77,33 @@ export class RackEditor {
     if (this.past.length > HISTORY_MAX) this.past.shift();
     this.future = [];
     this.message('');
-    this.onChange(result.cfg);
+    // The name of an opened rack belongs to that rack as it was. A name the visitor typed for a rack of their own stays.
+    const now = JSON.stringify(this.cfg), same = (result.cfg.testbedName ?? '') === (this.cfg.testbedName ?? '');
+    this.onChange(this.openKey() && same && JSON.stringify(result.cfg) !== now ? { ...result.cfg, testbedName: CUSTOM_NAME } : result.cfg);
     return true;
   }
+
+  /** The dropdown value of the opened rack while it is still exactly as it was opened, else ''. */
+  openKey() { return this.opened?.was === JSON.stringify(this.cfg) ? this.opened.key : ''; }
+
+  /** The dropdown says which rack this is. */
+  showOpen() {
+    const s = $('#ed-open'), key = this.openKey();
+    s.value = [...s.options].some(o => o.value === key) ? key : '';
+  }
+
+  /** Which ready-made rack is this, unchanged? (a rack that came with a link) -> its dropdown value or null */
+  async readyKey(cfg) {
+    for (const [id] of READY) {
+      const r = await this.adapter.loadJSON(`configs/${id}.json`);
+      if (r.testbedName === cfg.testbedName) return JSON.stringify(M.normalize(r)) === JSON.stringify(M.normalize(cfg)) ? `ready:${id}` : null;
+    }
+    return null;
+  }
+
+  /** "Now in a deeper rack", and why. */
+  deeperText(cfg, because) { return `The rack is now ${this.rackText(cfg.rack)}, because ${M.itemName(this.lib, because)} is too deep for the one before.`; }
+  rackText(id) { const s = ownSize(this.lib.desc(id)); return `${s.units}U, ${s.width} × ${s.depth} cm`; }
 
   undo() {
     if (!this.past.length) return;
@@ -140,21 +170,32 @@ export class RackEditor {
     const racks = await this.adapter.listRacks();
     // one list: the ready-made racks, and under them the visitor's own
     const group = (label, kind, options) => { const g = el('optgroup'); g.label = label; g.dataset.kind = kind; g.append(...options.map(([id, name]) => new Option(name, `${kind}:${id}`))); return g; };
-    $('#ed-open').replaceChildren(new Option('Open a rack…', ''), group('Ready-made', 'ready', READY),
+    $('#ed-open').replaceChildren(new Option(CUSTOM, ''), group('Ready-made', 'ready', READY),
       ...(racks.length ? [group('Saved by you', 'saved', racks.map(r => [r.name, r.name]))] : []));
+    this.showOpen();
     const shared = (await this.adapter.storageKind()) === 'shared';
     $('#ed-manage').hidden = !racks.length;
     renderSavedList($('#ed-saved'), racks, { what: 'rack', shared, open: (n) => this.openRack(n),
-      rename: (a, b) => this.renameSaved(a, b), remove: (n) => this.adapter.deleteRack(n),
+      rename: (a, b) => this.renameSaved(a, b), remove: (n) => this.removeSaved(n),
       done: () => this.refreshSaved() });
     this.renderProducts();
+  }
+
+  /** The visitor chose a line of the dropdown. "Custom rack" keeps the units and makes the rack their own. */
+  async open(value) {
+    const [, kind, id] = /^(ready|saved):(.*)$/.exec(value) ?? [];
+    try {
+      if (kind === 'ready') this.load(await this.adapter.loadJSON(`configs/${id}.json`), value);
+      else if (kind) await this.openRack(id);
+      else this.setName(CUSTOM_NAME);
+    } finally { this.showOpen(); }
   }
 
   /** Open a saved rack by name (it replaces the current one; undo starts afresh). */
   async openRack(name) {
     const r = await this.adapter.loadRack(name);
     if (!r) { this.message(`The rack “${name}” no longer exists.`); return; }
-    this.load({ ...r, testbedName: r.name });   // one name: the saved name is also the one on the door
+    this.load({ ...r, testbedName: r.name }, `saved:${r.name}`);   // one name: the saved name is also the one on the door
     this.savedAs = r.name;
   }
 
@@ -165,8 +206,21 @@ export class RackEditor {
 
   /** Rename a saved rack; when it is the one on screen, its door follows. */
   async renameSaved(from, to) {
-    const r = await this.adapter.renameRack(from, to);
-    if (r.ok && this.savedAs === from) { this.savedAs = to.trim(); this.setName(this.savedAs); }
+    const r = await this.adapter.renameRack(from, to), name = to.trim();
+    if (!r.ok) return r;
+    if (this.savedAs === from) this.savedAs = name;
+    if (this.opened?.key === `saved:${from}`) {
+      const here = this.openKey();
+      this.opened = { key: `saved:${name}`, was: JSON.stringify({ ...JSON.parse(this.opened.was), testbedName: name }) };
+      if (here) this.setName(name);
+    }
+    return r;
+  }
+
+  /** Delete a saved rack. When it is the one on screen it stays there, as a rack of the visitor's own. */
+  async removeSaved(name) {
+    const r = await this.adapter.deleteRack(name);
+    if (r.ok && this.opened?.key === `saved:${name}`) this.opened = null;
     return r;
   }
 
@@ -192,7 +246,7 @@ export class RackEditor {
     const { name: _n, savedAt: _s, ...cfg } = this.cfg;
     const r = await this.adapter.saveRack(name, cfg);
     this.saveNote(r.ok ? `Saved “${name}”.` : r.reason);
-    if (r.ok) { this.savedAs = name; this.refreshSaved(); }
+    if (r.ok) { this.savedAs = name; this.opened = { key: `saved:${name}`, was: JSON.stringify(this.cfg) }; this.refreshSaved(); }
   }
 
   /** Copy an address that opens this rack anywhere. The rack travels inside the address; nothing is stored. */
@@ -284,14 +338,17 @@ export class RackEditor {
     const r = this.add({ ...e.cand, unit });
     if (r.id) {
       this.pending = null;
-      this.note(e.key, `✓ Added at U${unit}${this.cabledText(r)}`);
+      this.note(e.key, `✓ Added at U${unit}${r.because ? ' in a deeper rack' : ''}${this.cabledText(r)}`);
     } else this.note(e.key, r?.error ?? 'That change is not possible.', true);
   }
 
   /** Put `cand` ({..., unit}) in the rack, with the cables it gets by itself, and select it. -> {cfg, id, cabled} or {error} */
   add(cand) {
     const r = M.addCabled(this.lib, this.cfg, cand, this.leave);
-    if (this.commit(r)) this.onSelect(r.id);
+    if (this.commit(r)) {
+      this.onSelect(r.id);
+      if (r.because) this.message(this.deeperText(r.cfg, r.because));
+    }
     return r;
   }
 
@@ -363,6 +420,7 @@ export class RackEditor {
     $('#ed-undo').disabled = !this.past.length;
     $('#ed-redo').disabled = !this.future.length;
     if (document.activeElement !== $('#ed-name')) $('#ed-name').value = cfg.testbedName ?? '';
+    this.showOpen();
 
     // pending banner
     const pb = $('#ed-pending');
@@ -638,6 +696,7 @@ export class RackEditor {
     $('#ed-undo').addEventListener('click', () => this.undo());
     $('#ed-redo').addEventListener('click', () => this.redo());
     $('#ed-name').addEventListener('change', (e) => { this.saveNote(''); this.setName(e.target.value.trim()); });
+    $('#ed-open').addEventListener('change', (e) => this.open(e.target.value).catch((err) => { console.warn(err); this.message('This rack could not be opened. Check your connection and try again.'); }));
     $('#ed-save').addEventListener('submit', (e) => { e.preventDefault(); this.save(); });
     $('#ed-replace-yes').addEventListener('click', () => this.save(true));
     $('#ed-replace-no').addEventListener('click', () => this.saveNote(''));

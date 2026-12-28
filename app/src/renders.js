@@ -2,11 +2,13 @@
 // the rack uses: a straight front view and an angled view. A small renderer of
 // its own (with its own lighting environment) keeps the main view untouched.
 // Three views: angled (front three-quarter), straight front, and back (where
-// the connectors, and on a HIL Connect the cards, are);
+// the connectors, and on a HIL Connect the cards, are). A HIL Connect card on
+// its own is angled from behind, where its connectors are (firstLook);
 // each unit is rendered once and cached by `key`.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { rackBox, toGLB } from './assembly.js';
+import { firstLook } from './thumbs.js';
 
 const W = 600, H = 400;
 const cache = new Map();
@@ -45,7 +47,9 @@ async function draw(lib, parts) {
   scene.environmentIntensity = 0.8;
   const key = new THREE.DirectionalLight(0xffffff, 1.5); key.position.set(2, 3, 4);
   const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(-3, 1, 2);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f96, 0.7), key, fill);
+  const look = firstLook(parts.every(p => p.model && lib.entries.get(p.model)?.kind === 'card') ? 'card' : null);
+  const lamps = new THREE.Group(); lamps.add(key, fill); lamps.rotation.y = look.turn;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f96, 0.7), lamps);
   const group = new THREE.Group();
   for (const p of parts) {
     if (p.box) { const b = rackBox(p.box, p.name, r); group.add(b.body, b.plate, b.label); continue; }
@@ -72,7 +76,7 @@ async function draw(lib, parts) {
     return r.domElement.toDataURL('image/png');
   };
   // the back slightly from above and the side, so the connectors read with some depth
-  const out = { angled: shot([0.85, 0.5, 1]), front: shot([0, 0.06, 1]), back: shot([-0.3, 0.22, -1]) };
+  const out = { angled: shot(look.from), front: shot([0, 0.06, 1]), back: shot([-0.3, 0.22, -1]) };
   scene.traverse(o => { if (o.isMesh && o.material?.map?.isCanvasTexture) o.material.map.dispose(); });
   return out;
 }

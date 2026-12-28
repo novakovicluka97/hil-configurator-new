@@ -2,7 +2,7 @@
   "format": "hil-visualizer/configuration",
   "version": 2,
   "scene": "rack",
-  "rack": "rack-42u",
+  "rack": "rack-42u-80",
   "cables": {
     "rings": []
   },

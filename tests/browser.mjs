@@ -124,7 +124,6 @@ export async function viewTests(browser) {
     const units = () => page.evaluate(() => window.hilViewer.state.config.items.length);
     const selected = () => page.evaluate(() => { const h = window.hilViewer, it = h.state.config.items.find((i) => i.id === h.state.selectedId); return it ? { product: it.product, unit: it.unit } : null; });
     await page.locator('#ed-new').click();
-    await page.locator('#ed-confirm-yes').click();
     await wait(900);
     // ---- the list offers only what can stand in a rack ----
     const list = await page.evaluate(() => {
@@ -231,7 +230,7 @@ export async function rackTests(browser) {
   };
   const rack = () => page.evaluate(() => {
     const { state } = window.hilViewer, r = state.rackObj, turn = (h) => ({ deg: Math.round(Math.abs(h.pivot.rotation.y) * 180 / Math.PI), shown: h.pivot.visible });
-    return { id: state.rack, front: Math.round(Math.abs(r.door.rotation.y) * 180 / Math.PI), back: r.backDoor.map(turn), sides: r.sides.map(turn), desk: Math.round(state.deskShift * 1000),
+    return { id: state.rack, frontShown: r.door.visible, front: Math.round(Math.abs(r.door.rotation.y) * 180 / Math.PI), back: r.backDoor.map(turn), sides: r.sides.map(turn), desk: Math.round(state.deskShift * 1000),
       dims: state.dims.group.visible ? state.dims.texts() : [], sidesRow: !document.querySelector('#sides-row').hidden, parts: document.querySelector('#parts').innerText,
       bases: [...document.querySelectorAll('#rack-base button')].map((b) => b.textContent) };
   });
@@ -240,12 +239,19 @@ export async function rackTests(browser) {
     await appReady(page);
     await declineCookies(page);
     let r = await rack();
-    check('the page opens with the 42U rack, everything closed, dimensions in millimeters', r.id === 'rack-42u' && r.front === 0 && r.dims.join() === 'Width 634 mm,Depth 634 mm,Height 2,164 mm' && [...r.back, ...r.sides].every((h) => h.deg === 0 && h.shown), JSON.stringify(r).slice(0, 200));
+    check('the page opens with the 42U rack, all doors hidden, dimensions in millimeters', r.id === 'rack-42u' && r.front === 0 && r.dims.join() === 'Width 634 mm,Depth 634 mm,Height 2,164 mm' && !r.frontShown && [...r.back, ...r.sides].every((h) => h.deg === 0 && !h.shown), JSON.stringify(r).slice(0, 200));
+    const first = await page.evaluate(() => {
+      const { viewer } = window.hilViewer, c = viewer.camera.position, t = viewer.controls.target, on = (id) => document.querySelector(id).checked;
+      const desk = viewer.scene.getObjectByName('Desk');
+      return { off: Math.hypot(c.x - t.x, c.y - t.y), front: c.z > t.z, centre: t.x, desk: on('#show-desk'), others: ['#show-dims', '#show-io', '#show-pc', '#show-par'].every(on), deskDrawn: desk ? desk.visible : null };
+    });
+    check('it looks straight at the front of the rack', first.off < 0.01 && first.front && first.centre === 0, JSON.stringify(first));
+    check('the desk is off, cables and dimensions are on', !first.desk && first.deskDrawn === false && first.others, JSON.stringify(first));
 
     // ---- the menu: the rack comes first, and nothing asks for a choice that changes nothing ----
     const menu = await page.evaluate(() => {
       const top = (s) => document.querySelector(s).getBoundingClientRect().top, pdf = document.querySelector('#parts-pdf'), box = document.querySelector('#parts');
-      return { order: ['#rack-size', '#ed-open', '#ed-search', '#ed-map', '#tour-cables', '#parts'].map(top), text: document.querySelector('.panel').innerText,
+      return { order: ['#ed-name', '#ed-open', '#rack-size', '#rack-base', '#ed-search', '#ed-map', '#tour-cables', '#parts'].map(top), text: document.querySelector('.panel').innerText,
         icons: ['#ed-undo', '#ed-redo'].every((s) => { const b = document.querySelector(s); return b.querySelector('svg') && !b.innerText.trim() && b.getAttribute('aria-label'); }),
         pdf: { under: pdf.getBoundingClientRect().top >= box.getBoundingClientRect().bottom, wide: Math.abs(pdf.offsetWidth - box.offsetWidth) < 2, color: getComputedStyle(pdf).backgroundColor } };
     });
@@ -268,6 +274,8 @@ export async function rackTests(browser) {
     await page.locator('#view-btn').click();
 
     // ---- doors ----
+    await click('#sides button[data-sides="closed"]');
+    check('the side doors come back closed, and the front and back door stay hidden', await rack().then((x) => x.sides.every((h) => h.shown && h.deg === 0) && !x.frontShown && x.back.every((h) => !h.shown)));
     await click('#door button[data-door="open"]');
     r = await rack();
     check('the back door opens together with the front door', r.front > 80 && r.back.length > 0 && r.back.every((h) => h.deg > 80), JSON.stringify([r.front, r.back]));
@@ -277,6 +285,17 @@ export async function rackTests(browser) {
     check('the side doors open, and the desk makes room', r.sides.every((h) => h.deg > 80) && r.desk > 200, JSON.stringify([r.sides, r.desk]));
     await click('#sides button[data-sides="hidden"]');
     check('the side doors can be hidden', (await rack()).sides.every((h) => !h.shown));
+
+    // ---- no logo on the glass of the front door, on any rack; the side panels keep theirs ----
+    const logos = await page.evaluate(async () => {
+      const { lib } = window.hilViewer, out = [];
+      for (const m of [...lib.entries.values()].filter((e) => /^rack-\d+u(-\d+)?$/.test(e.id))) {
+        const names = []; (await lib.template(m.id)).scene.traverse((o) => names.push(o.name));
+        out.push({ id: m.id, door: names.some((n) => /elephant/i.test(n)), glass: names.includes('DoorGlass'), side: names.some((n) => /sidelogo/.test(n)) });
+      }
+      return out;
+    });
+    check('no rack has the elephant on its front door, and the side panels keep their logo', logos.length === 9 && logos.every((l) => !l.door && l.glass) && logos.filter((l) => l.side).length === 7, JSON.stringify(logos));
 
     // ---- dimensions ----
     check('there is no scale figure to show', await page.locator('#show-figure').count() === 0);
@@ -368,7 +387,6 @@ export async function rackTests(browser) {
       await wait(1000);
     };
     await click('#ed-new');
-    await click('#ed-confirm-yes');
     await add('HIL Connect, Universal');
     let l = await links();
     check('a HIL Connect alone in the rack waits for a HIL device, and the Cables list says so', !l.io && /No cable yet/.test(l.list), JSON.stringify(l));
@@ -409,7 +427,6 @@ export async function rackTests(browser) {
 
     // ---- a small controller without rack ears ----
     await click('#ed-new');
-    await click('#ed-confirm-yes');
     await page.locator('#ed-search').fill('SEL735 Power');
     await page.locator('#ed-products li', { hasText: 'SEL735 Power Quality Meter' }).locator('.prod-add').click();
     await wait(1600);
@@ -417,6 +434,52 @@ export async function rackTests(browser) {
     check('a small controller comes on a rack shelf, and is not listed as a HIL device', JSON.stringify(sel.items) === '[["rack-shelf-1u","sel735-power-quality-meter"]]' && /Rack shelf, 1U/.test(sel.parts) && !/HILCore/.test(sel.parts), JSON.stringify(sel).slice(0, 200));
     check('no error on the page', !errors.length, errors.join('; '));
   } catch (e) { check('the rack test ran to the end', false, e.message.split('\n')[0]); }
+  await ctx.close();
+}
+
+/** A deep unit needs a deep rack. */
+export async function depthTests(browser) {
+  section('Racks: deep enough for what is in them');
+  const ctx = await quietContext(browser, SCREENS['desktop 1440×820']), page = await ctx.newPage();
+  const click = async (s) => {
+    await page.locator(s).click();
+    await wait(800);
+    await page.waitForFunction(() => window.hilViewer.state.rack === window.hilViewer.state.config.rack, null, { timeout: 20000 });     // the chosen rack stands in the 3D view
+  };
+  try {
+    await page.goto(SITE);
+    await appReady(page);
+    await declineCookies(page);
+    const PSU = 'Programmable Power Supply 3 channel', sizeNow = () => page.evaluate(() => { const c = window.hilViewer.state.config; return { rack: c.rack, psu: c.items.some((i) => i.product === 'programmable-power-supply-3-channel'), msg: document.querySelector('#ed-msg').innerText }; });
+    const addDeep = async (h) => {                       // an empty rack of this height, 60 × 60 cm, gets the deep power supply
+      if (await page.evaluate(() => window.hilViewer.state.config.items.length)) { await click('#ed-new'); }
+      await click(`#rack-size button:text-is("${h}")`);
+      await click('#rack-base button >> nth=0');
+      await page.locator('#ed-search').fill(PSU);
+      await click('#ed-products li .prod-add >> nth=0');
+      return sizeNow();
+    };
+    const d42 = await addDeep('42U');
+    check('a power supply that is too deep brings a deeper rack of the same height, and says so', d42.psu && d42.rack === 'rack-42u-80' && /60 × 80 cm, because Programmable Power Supply/.test(d42.msg), JSON.stringify(d42));
+    check('it ends inside that rack', await page.evaluate(() => { const { state } = window.hilViewer, box = [...state.items.boxes.values()][0]; return -box.min.z * 1000 < state.layout.rack.desc.footprint_mm.y[1]; }));
+    await page.locator('#rack-base button >> nth=0').click({ force: true });       // grey, but it answers
+    const no = await sizeNow();
+    check('the size that is too shallow for it is grey and says why', no.rack === 'rack-42u-80' && /too deep for this size/.test(no.msg) && await page.locator('#rack-base button >> nth=0').getAttribute('aria-disabled') === 'true', JSON.stringify(no));
+    await click('#rack-size button:text-is("27U")');
+    check('another height takes its deep version', (await sizeNow()).rack === 'rack-27u-80', (await sizeNow()).rack);
+    await page.locator('#ed-undo').click(); await click('#ed-undo');
+    const r = await sizeNow();
+    check('undo brings back the rack from before the power supply', !r.psu && r.rack === 'rack-42u', JSON.stringify(r));
+    const d37 = await addDeep('37U'), d12 = await addDeep('12U');
+    check('where a height has no deep rack of the same width, the nearest one is used', d37.rack === 'rack-37u-80' && d12.rack === 'rack-27u-80', JSON.stringify([d37.rack, d12.rack]));
+    const lost = await page.evaluate(async () => {
+      const { editor, state, lib } = window.hilViewer;
+      editor.load({ rack: 'rack-42u', testbedName: 'TEST old', items: [{ product: 'programmable-power-supply-3-channel', unit: 3 }] });
+      const msg = document.querySelector('#ed-msg').innerText;
+      return { rack: state.config.rack, name: state.config.testbedName, msg, known: !!lib.desc(state.config.rack) };
+    });
+    check('an older setup with the power supply in a shallow rack opens in a deeper one', lost.rack === 'rack-42u-80' && lost.name === 'TEST old' && /because Programmable/.test(lost.msg), JSON.stringify(lost));
+  } catch (e) { check('the depth test ran to the end', false, e.message.split('\n')[0]); }
   await ctx.close();
 }
 
@@ -441,7 +504,12 @@ export async function savingTests(browser) {
     check('saving puts the name on the door and in the saved list', (await state()).door === A && (await saved()).join() === A);
 
     await page.locator('#ed-new').click();
-    await page.locator('#ed-confirm-yes').click();
+    await wait(600);
+    check('the empty button empties the rack at once, with no question', (await state()).items.length === 0 && await page.locator('[role="alertdialog"]:visible').count() === 0);
+    await page.locator('#ed-undo').click();
+    await wait(600);
+    check('undo brings every unit back, name included', JSON.stringify(await state()) === JSON.stringify({ door: A, items: first.items }));
+    await page.locator('#ed-new').click();
     await wait(600);
     await save(A);
     await page.locator('#ed-replace').waitFor({ timeout: 10000 });
@@ -485,6 +553,45 @@ export async function savingTests(browser) {
 
     // ---- the ready-made racks sit in the same dropdown; each one opens with cables that take the short way ----
     const ready = page.locator('#ed-open optgroup[data-kind="ready"] option');
+    // ---- the dropdown and the name say which rack this is; a change makes it a custom one ----
+    const CUSTOM = 'Custom HIL Configuration';
+    const which = (p = page) => p.evaluate(() => { const s = document.querySelector('#ed-open'); return `${s.selectedOptions[0].text} | ${document.querySelector('#ed-name').value}`; });
+    const isNow = async (name, want, p = page) => { await wait(700); const got = await which(p); check(name, got === want, got); };
+    const choose = async (v) => { await page.locator('#ed-open').selectOption(v); };
+    const nudge = () => page.evaluate(() => { const { editor, state, select } = window.hilViewer; state.config.items.some((i) => { select(i.id); return editor.nudge(-1) || editor.nudge(1); }); });
+    await choose('ready:example-bms');
+    await isNow('a ready-made rack shows in the dropdown, and the name matches', 'BMS | Typhoon HIL BMS Testbed');
+    check('the BMS rack is deep enough for its power supply', await page.evaluate(() => window.hilViewer.state.config.rack === 'rack-42u-80' && document.querySelector('#ed-msg').hidden));
+    await page.locator('#ed-link').click();
+    await said('Link copied|Copying is blocked');
+    const bms = await page.locator('#ed-save-msg .copybox').inputValue(), guest = await quietContext(browser, SCREENS['desktop 1440×820']), g = await guest.newPage();
+    await g.goto(SITE);
+    await appReady(g);
+    await isNow('the page opens with the sample rack, and says so', 'Sample rack | Typhoon HIL Sample Testbed', g);
+    await g.goto('about:blank');       // a fresh start: the app takes the link out of the address once it has read it
+    await g.goto(bms);
+    await appReady(g);
+    await isNow('a link to an unchanged ready-made rack is recognised', 'BMS | Typhoon HIL BMS Testbed', g);
+    await guest.close();
+    await nudge();
+    await isNow('moving one unit by 1U makes it a custom rack, name included', `Custom rack | ${CUSTOM}`);
+    check('the door carries the new name', (await state()).door === CUSTOM);
+    await page.locator('#ed-undo').click();
+    await isNow('undo makes it the ready-made rack again', 'BMS | Typhoon HIL BMS Testbed');
+    await page.locator('#rack-size button:text-is("27U")').click();
+    await isNow('another rack size makes it custom too', `Custom rack | ${CUSTOM}`);
+    await name.fill('TEST own name'); await name.press('Tab');
+    await nudge();
+    await isNow('a name the visitor typed for a custom rack stays', 'Custom rack | TEST own name');
+    await choose('ready:example-e-drive');
+    await choose('');
+    await isNow('"Custom rack" in the dropdown keeps the units and changes the name', `Custom rack | ${CUSTOM}`);
+    await choose('TEST rack C');
+    await isNow('a saved rack shows its own name', 'TEST rack C | TEST rack C');
+    await nudge();
+    await isNow('and becomes custom after a change', `Custom rack | ${CUSTOM}`);
+    check('the saved rack itself did not change', JSON.stringify((await page.evaluate(async () => (await window.hilViewer.editor.adapter.loadRack('TEST rack C')).items.map((i) => [i.product, i.unit])))) === JSON.stringify(first.items));
+
     check('four ready-made racks are in the dropdown', (await ready.allInnerTexts()).join() === 'Sample rack,Microgrid,e-Drive,BMS', (await ready.allInnerTexts()).join());
     const texts = [], opened = [], long = [], spares = [];
     for (const value of await ready.evaluateAll((o) => o.map((x) => x.value))) {
@@ -649,6 +756,26 @@ export async function adminTests(browser) {
     await title.fill(was);
     check('the products show the app\'s own rules as ticks', (await ticked('hil404')).join() === 'hil404' && (await ticked('hil506-plus')).sort().join() === 'hil506-plus,hil606' && (await ticked('remote-io')).join() === 'hil606,HIL604',
       JSON.stringify([await ticked('hil404'), await ticked('hil506-plus'), await ticked('remote-io')]));
+    // a HIL Connect card is shown from behind, where its black connectors are. From the front it is a bare red board with no black on it.
+    const io = page.locator('.adm-row').filter({ has: page.locator('option[value="digital-input"]:checked') }).first(), ioPic = io.locator('.adm-pic');
+    const black = async () => page.evaluate(async (src) => {
+      const i = new Image(); i.src = src; await i.decode();
+      const c = document.createElement('canvas'); c.width = 240; c.height = 160;
+      const g = c.getContext('2d'); g.drawImage(i, 0, 0, 240, 160);
+      const d = g.getImageData(0, 0, 240, 160).data; let n = 0;
+      for (let k = 0; k < d.length; k += 4) if (d[k + 3] > 200 && Math.max(d[k], d[k + 1], d[k + 2]) < 45) n++;
+      return n;
+    }, 'data:image/png;base64,' + (await ioPic.screenshot()).toString('base64'));
+    await ioPic.scrollIntoViewIfNeeded();
+    await ioPic.locator('img').evaluate((i) => i.decode());
+    const still = await black();
+    check('the picture of a HIL Connect card shows its connectors', still > 200, `${still} black dots`);
+    await io.locator('button', { hasText: 'View in 3D' }).click();
+    await ioPic.locator('canvas').waitFor({ timeout: 30000 });
+    let live = 0;
+    for (let i = 0; i < 20 && live <= 200; i++) { await wait(1000); live = await black(); }      // the model comes over the internet first
+    check('the 3D view of a HIL Connect card opens on its connectors', live > 200, `${live} black dots`);
+    await io.locator('button', { hasText: 'Close 3D' }).click();
     await tab('Add a product').click();
     await add.locator('.adm-grid input').nth(0).fill(`${TEST_PRODUCT} tall rack`);
     await add.locator('select').nth(0).selectOption('rack');
@@ -670,7 +797,6 @@ export async function adminTests(browser) {
     await appReady(shop);
     check('a signed-in admin is still a plain visitor on the configurator page', !/sign out|admin/i.test(await shop.locator('body').innerText()));
     await shop.locator('#ed-new').click();
-    await shop.locator('#ed-confirm-yes').click();
     await shop.locator('#ed-search').fill(TEST_PRODUCT);
     const prod = shop.locator('#ed-products li', { hasText: name });
     check('the new product is in the visitor\'s product list', await prod.count() === 1);
@@ -761,7 +887,7 @@ export async function browserTests(only = null) {
   const phones = Object.keys(SCREENS).filter((s) => s.startsWith('phone')), wide = Object.keys(SCREENS).filter((s) => !s.startsWith('phone'));
   const halves = { 'guide-phone': (b) => guideTests(b, phones), 'guide-wide': (b) => guideTests(b, wide) };
   if (halves[only]) { try { await halves[only](browser); } finally { await browser.close(); } return; }
-  const groups = { visitor: visitorTests, view: viewTests, rack: rackTests, saving: savingTests, admin: adminTests, guide: guideTests };
+  const groups = { visitor: visitorTests, view: viewTests, rack: rackTests, depth: depthTests, saving: savingTests, admin: adminTests, guide: guideTests };
   try {
     for (const [name, run] of Object.entries(groups)) if (!only || only === name) await run(browser);
   } finally { await browser.close(); }

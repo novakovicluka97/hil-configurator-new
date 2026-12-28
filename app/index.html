@@ -95,6 +95,7 @@ section>:not(:first-child)+.label{margin-top:6px}
 #rack-size,#rack-base{flex-wrap:wrap}
 .seg button{flex:1;border:0;background:var(--chip);color:var(--title);font:inherit;font-weight:500;padding:7px 4px;cursor:pointer;min-height:36px}
 .seg button:hover:not(:disabled){background:var(--line)}
+.seg button[aria-disabled="true"],.seg button[aria-disabled="true"]:hover{background:var(--chip);color:var(--muted);text-decoration:line-through;cursor:default}
 .seg button[aria-pressed="true"],.seg button[aria-pressed="true"]:hover{background:var(--strong);color:var(--strong-ink)}
 button:focus-visible,input:focus-visible,select:focus-visible,input:focus-visible+span{outline:2px solid var(--title);outline-offset:1px}
 .prod-list button:focus-visible,.rack-strip button:focus-visible,#hc-slots button:focus-visible,.card-opt:focus-visible{outline-offset:-2px}
@@ -420,8 +421,8 @@ dialog.tdlg.qdlg{width:min(1040px,calc(100vw - 24px));padding:36px 46px 36px}
     // FRAME repeats the framing rule of src/viewer.js (stock view of rack mode, resize(), stepBack()). PICTURES says how
     // scripts/render.mjs drew each version. render.mjs checks both against the app and refuses to draw if they differ.
     (function () {
-      var FRAME = { fit: 1.3, wide: 0.3443, tall: 0.4877, tallBelow: 0.9 };
-      var PICTURES = { wide: { cover: 1.5, back: 1 }, tall: { cover: 1.3, back: 1.25 } };
+      var FRAME = { fit: 0.55, wide: 0.3443, tall: 0.4877, tallBelow: 0.9 };
+      var PICTURES = { wide: { cover: 1.5, back: 1 }, tall: { cover: 1.3, back: 1 } };
       window.hilPosterRule = { frame: FRAME, pictures: PICTURES };
       var img = document.getElementById('poster'), box = img.parentNode.getBoundingClientRect();
       if (location.hash.length > 1 || !box.height) { img.remove(); return; }
@@ -465,7 +466,7 @@ dialog.tdlg.qdlg{width:min(1040px,calc(100vw - 24px));padding:36px 46px 36px}
       <div class="label">Show</div>
       <div class="toggles">
         <label><input type="checkbox" id="show-dims" checked><span>Dimensions</span></label>
-        <label><input type="checkbox" id="show-desk" checked><span>Desk</span></label>
+        <label><input type="checkbox" id="show-desk"><span>Desk</span></label>
         <label><input type="checkbox" id="show-io" checked><span>IO cables</span></label>
         <label><input type="checkbox" id="show-pc" checked><span>PC cables</span></label>
         <label><input type="checkbox" id="show-par" checked><span>Paralleling cables</span></label>
@@ -506,17 +507,6 @@ dialog.tdlg.qdlg{width:min(1040px,calc(100vw - 24px));padding:36px 46px 36px}
           <button class="btn small icon" type="button" id="ed-link" title="Copy a link to this rack" aria-label="Copy a link to this rack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13.5a4.5 4.5 0 0 0 6.4 0l3-3A4.5 4.5 0 0 0 13 4.1l-1 1M14 10.5a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg></button>
         </div>
       </div>
-      <div id="ed-confirm" class="confirm" role="alertdialog" aria-labelledby="ed-confirm-text" hidden>
-        <p id="ed-confirm-text"></p>
-        <div class="row">
-          <button class="btn primary" type="button" id="ed-confirm-yes">Yes, empty the rack</button>
-          <button class="btn" type="button" id="ed-confirm-no">Cancel</button>
-        </div>
-      </div>
-      <div class="seg" role="group" aria-label="Rack height" id="rack-size"></div>
-      <div class="seg" role="group" aria-label="Width × depth" id="rack-base"></div>
-      <div id="omitted" role="status" hidden></div>
-      <select id="ed-open" aria-label="Open a ready-made or a saved rack"><option value="">Open a rack…</option></select>
       <form id="ed-save">
         <label class="field" title="The name on the rack door, on the PDF and in your saved racks"><span>Name</span><input id="ed-name" maxlength="60" autocomplete="off"></label>
       </form>
@@ -528,10 +518,14 @@ dialog.tdlg.qdlg{width:min(1040px,calc(100vw - 24px));padding:36px 46px 36px}
         </div>
       </div>
       <p id="ed-save-msg" class="hint" role="status"></p>
+      <select id="ed-open" aria-label="Which rack: your own, a ready-made one or a saved one"><option value="">Custom rack</option></select>
       <details id="ed-manage" class="manage" hidden>
         <summary>Rename or delete saved racks</summary>
         <ul id="ed-saved" class="saved-list"></ul>
       </details>
+      <div class="seg" role="group" aria-label="Rack height" id="rack-size"></div>
+      <div class="seg" role="group" aria-label="Width × depth" id="rack-base"></div>
+      <div id="omitted" role="status" hidden></div>
     </section>
     <section id="tour-add">
       <div id="tour-pick">

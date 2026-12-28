@@ -12,6 +12,10 @@ export const ownSize = (desc) => ({ units: desc.rack_units, width: Math.round(de
 /** The id a setup knows a rack by: the originals keep the name of their model, so every saved setup and link still opens. */
 export const rackId = (product) => product.rack_id ?? product.id;
 
+/** How far back a unit may reach in a rack, in mm from the front of the rails: up to the inside of the back door. */
+const BACK_DOOR = 16;
+export const roomBehind = (desc) => desc.footprint_mm.y[1] - BACK_DOOR;
+
 /** Rack products that can be drawn, smallest first: [{ id, product, name, units, base }]. `now`: also this one, even when it is hidden. */
 export function racks(lib, now = null) {
   const out = [];
@@ -27,6 +31,17 @@ export function racks(lib, now = null) {
 export function withHeight(all, id, units) {
   const same = all.filter((r) => r.units === units), base = all.find((r) => r.id === id)?.base;
   return (same.find((r) => r.id === id) ?? same.find((r) => r.base === base) ?? same[0]).id;
+}
+/**
+ * The rack for a setup whose units reach `mm` back: the one it has when that is deep enough, else the nearest deeper one
+ * that is offered: the same height before a taller one, then the same width, then the smallest depth. null: none is deep enough.
+ */
+export function deepEnough(lib, id, mm) {
+  const d = lib.desc(id);
+  if (!d || roomBehind(d) >= mm) return id;
+  const own = ownSize(d);
+  return racks(lib).filter((r) => r.units >= own.units && roomBehind(lib.desc(r.id)) >= mm)
+    .sort((a, b) => a.units - b.units || Math.abs(a.width - own.width) - Math.abs(b.width - own.width) || a.depth - b.depth)[0]?.id ?? null;
 }
 /** The rack to show when `id` is not offered (any more): the nearest one that is at least as high. */
 export function offered(lib, id) {

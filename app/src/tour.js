@@ -11,10 +11,10 @@ const PHONE = matchMedia('(max-width:760px)');
 const GUIDES = {
   rack: [
     [null, 'Welcome', 'Build your HIL test bench in 3D and ask for a quote. This guide shows you how, in 9 short steps.'],
-    ['#view', 'The 3D view', 'Try it now: drag to turn the rack, scroll or pinch to zoom. Click a device or a cable to select it. The View button opens the doors and shows sizes.', 'over', { corner: true }],
+    ['#view', 'The 3D view', 'Try it now: drag to turn the rack, scroll or pinch to zoom. Click a device or a cable to select it. The View button shows or hides the doors, the desk and the sizes.', 'over', { corner: true }],
     ['#cube', 'View cube', 'Click a side of the cube to look from the front, the back, a side or the top.', 'left'],
     ['#mode', 'Rack, Desk or HIL Connect', 'Pick what you build: a full rack, a small setup on a desk, or a HIL Connect with your own mix of cards.', 'left'],
-    ['#tour-rack', 'Your rack', 'Choose its size. Open a ready-made rack to start from. The small buttons undo, redo, empty the rack, save it, and copy a link to it.', 'left'],
+    ['#tour-rack', 'Your rack', 'Give it a name, open a ready-made rack to start from, and choose its size. The small buttons undo, redo, empty the rack, save it, and copy a link to it.', 'left'],
     ['#tour-add', 'Add a product', 'Search or filter the list. Click the + next to a product, or drag it onto the rack. Try it now.', 'left'],
     ['#tour-map', 'Your rack, to scale', 'Click a unit to select it. Drag it to move it, or use the small buttons that appear on it in the 3D view.', 'left'],
     ['#tour-cables', 'Cables', 'A new unit connects itself to the nearest HIL device. To change that, select a unit and click its cable button, then pick a green unit. The ✕ takes a cable off.', 'left'],

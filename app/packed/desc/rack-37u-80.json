@@ -159,23 +159,6 @@
    "image_up": "+Z"
   },
   {
-   "name": "door_elephant",
-   "node": "Door",
-   "plane": {
-    "y": -73.3
-   },
-   "rect_mm": {
-    "x": [
-     -94.5,
-     125.5
-    ],
-    "z": [
-     318,
-     441.3
-    ]
-   }
-  },
-  {
    "name": "door_text",
    "node": "Door/DoorFrame",
    "plane": {

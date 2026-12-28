@@ -15,16 +15,23 @@ const AFTER_INPUT = 20;
 /** A sharp screen draws up to 4 times the pixels. If turning the view gets slower than this (ms per picture), sharpness steps down while it moves. */
 const SLOW_MS = 26;
 
-// The start view of rack mode: close enough that the rack fills most of the height, on any screen at least
-// `fitAspect` wide. On a narrower screen the camera steps back until desk, rack and dimensions fit again (reset()).
+// The start view of rack mode: straight from the front, close enough that the rack fills most of the height, on any
+// screen at least `fitAspect` wide. On a narrower screen the camera steps back until rack and dimensions fit (reset()).
+// It is the same view as a click on "Front" of the view cube.
 export const STOCK_VIEW = {
-  position: new THREE.Vector3(1.24, 1.53, 3.95),
-  target: new THREE.Vector3(-0.15, 1.0, -0.1),
-  fitAspect: 1.3,
-  // snapped views: whole rack and desk in frame
-  snapTarget: (view) => view === 'top' ? new THREE.Vector3(-0.15, 1.0, -0.2)
-    : new THREE.Vector3(view === 'front' || view === 'back' ? -0.15 : 0, 1.0, -0.24),
+  position: new THREE.Vector3(0, 1.0, 3.86),
+  target: new THREE.Vector3(0, 1.0, -0.24),
+  fitAspect: 0.55,
+  snapTarget: () => new THREE.Vector3(0, 1.0, -0.24),
   snapDist: (view) => view === 'top' ? 4.8 : view === 'left' || view === 'right' ? 3.8 : 4.1,
+};
+// The same while the desk is shown: the view cube's views take in the whole desk too.
+export const STOCK_VIEW_WITH_DESK = {
+  ...STOCK_VIEW,
+  position: new THREE.Vector3(-0.15, 1.0, 3.86),
+  target: new THREE.Vector3(-0.15, 1.0, -0.24),
+  fitAspect: 1.3,
+  snapTarget: (view) => new THREE.Vector3(view === 'left' || view === 'right' ? 0 : -0.15, 1.0, view === 'top' ? -0.2 : -0.24),
 };
 const SNAP = { front: [0, 0, 1], back: [0, 0, -1], left: [-1, 0, 0], right: [1, 0, 0], top: [0, 1, 0.0001] };
 const half = (deg) => Math.tan(THREE.MathUtils.degToRad(deg / 2));

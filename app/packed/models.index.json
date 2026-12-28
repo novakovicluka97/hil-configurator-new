@@ -673,9 +673,9 @@
     "height": 2164,
     "depth": 634
    },
-   "glb_bytes": 687232,
-   "triangles": 21497,
-   "pieces": 46
+   "glb_bytes": 674516,
+   "triangles": 21495,
+   "pieces": 45
   },
   {
    "id": "rack-shelf-1u",
@@ -778,9 +778,9 @@
     "height": 1944,
     "depth": 634
    },
-   "glb_bytes": 694336,
-   "triangles": 21381,
-   "pieces": 51
+   "glb_bytes": 681624,
+   "triangles": 21379,
+   "pieces": 50
   },
   {
    "id": "rack-37u-80",
@@ -793,9 +793,9 @@
     "height": 1944,
     "depth": 834
    },
-   "glb_bytes": 715636,
-   "triangles": 19666,
-   "pieces": 56
+   "glb_bytes": 702924,
+   "triangles": 19664,
+   "pieces": 55
   },
   {
    "id": "rack-42u-80",
@@ -808,9 +808,9 @@
     "height": 2164,
     "depth": 834
    },
-   "glb_bytes": 735816,
-   "triangles": 21936,
-   "pieces": 46
+   "glb_bytes": 723104,
+   "triangles": 21934,
+   "pieces": 45
   },
   {
    "id": "rack-27u",
@@ -823,9 +823,9 @@
     "height": 1499.5,
     "depth": 634
    },
-   "glb_bytes": 688216,
-   "triangles": 20855,
-   "pieces": 52
+   "glb_bytes": 675504,
+   "triangles": 20853,
+   "pieces": 51
   },
   {
    "id": "rack-27u-80",
@@ -838,9 +838,9 @@
     "height": 1497.2,
     "depth": 834
    },
-   "glb_bytes": 714392,
-   "triangles": 20553,
-   "pieces": 46
+   "glb_bytes": 701676,
+   "triangles": 20551,
+   "pieces": 45
   },
   {
    "id": "rack-33u-80",
@@ -853,9 +853,9 @@
     "height": 1766.2,
     "depth": 834
    },
-   "glb_bytes": 714268,
-   "triangles": 19605,
-   "pieces": 57
+   "glb_bytes": 701560,
+   "triangles": 19603,
+   "pieces": 56
   },
   {
    "id": "16-port-rack-mount-switch",

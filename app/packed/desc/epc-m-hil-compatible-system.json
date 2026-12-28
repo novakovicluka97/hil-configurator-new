@@ -20,7 +20,8 @@
   "width_body": 430,
   "height_body": 88.1,
   "depth_body": 500,
-  "depth_overall": 557.1
+  "depth_overall": 557.1,
+  "front_projection": 42
  },
  "front_ports": [
   {

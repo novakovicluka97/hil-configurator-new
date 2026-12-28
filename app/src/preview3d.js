@@ -7,6 +7,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { parseModel, flatten, resize } from './library.js';
 import { stretch } from './racks.js';
 import { rackBox } from './assembly.js';
+import { firstLook } from './thumbs.js';
 
 export class Preview3D {
   constructor(adapter) {
@@ -23,7 +24,8 @@ export class Preview3D {
     this.scene.environmentIntensity = 0.8;
     const key = new THREE.DirectionalLight(0xffffff, 1.5); key.position.set(2, 3, 4);
     const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(-3, 1, 2);
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f96, 0.7), key, fill);
+    this.lamps = new THREE.Group(); this.lamps.add(key, fill);
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f96, 0.7), this.lamps);
     this.camera = new THREE.PerspectiveCamera(26, 1.5, 0.005, 50);
     this.controls = new OrbitControls(this.camera, this.el);
     this.controls.enablePan = false;
@@ -69,7 +71,9 @@ export class Preview3D {
     this.controls.target.copy(ball.center);
     this.controls.minDistance = ball.radius * 0.8;
     this.controls.maxDistance = away * 2.5;
-    this.camera.position.copy(ball.center).addScaledVector(new THREE.Vector3(0.85, 0.5, 1).normalize(), away);
+    const look = firstLook(entry?.kind);
+    this.lamps.rotation.y = look.turn;
+    this.camera.position.copy(ball.center).addScaledVector(new THREE.Vector3(...look.from).normalize(), away);
     this.controls.update();
     this.fit();
   }

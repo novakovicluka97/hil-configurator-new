@@ -55,6 +55,7 @@ const KEEP_IN = { door: ['node', 'hinge_axis_mm'], markings: ['name', 'node', 'p
 const pick = (o, keys) => Object.fromEntries(keys.filter((k) => o[k] !== undefined && o[k] !== null).map((k) => [k, o[k]]));
 export function cleanDescription(d) {
   const out = pick(d, KEEP);
+  if (out.markings) out.markings = out.markings.filter((m) => m.name !== 'door_elephant');      // see withoutDoorLogo
   for (const [k, keys] of Object.entries(KEEP_IN)) if (out[k]) out[k] = Array.isArray(out[k]) ? out[k].map((x) => pick(x, keys)) : pick(out[k], keys);
   return out;
 }
@@ -249,6 +250,25 @@ function locksToDoors(doc, prims) {
   return out;
 }
 
+/** The elephant on the glass of the front door stays out: the owner does not want it there. The one on the side panels stays. */
+function withoutDoorLogo(doc) {
+  const gone = doc.nodes.findIndex((n) => n.name === 'Door_elephant');
+  if (gone < 0) return doc;
+  const mesh = doc.nodes[gone].mesh, out = (list, i) => { list.splice(i, 1); return (k) => (k > i ? k - 1 : k); };
+  const material = doc.meshes[mesh].primitives[0].material, texture = doc.materials[material].pbrMetallicRoughness.baseColorTexture.index, image = doc.textures[texture].source;
+  for (const n of doc.nodes) if (n.children) n.children = n.children.filter((c) => c !== gone);
+  const node = out(doc.nodes, gone), shape = out(doc.meshes, mesh);
+  for (const n of doc.nodes) { if (n.children) n.children = n.children.map(node); if (n.mesh != null) n.mesh = shape(n.mesh); }
+  for (const s of doc.scenes) s.nodes = s.nodes.map(node);
+  const paint = out(doc.materials, material);
+  for (const p of doc.meshes.flatMap((m) => m.primitives)) if (p.material != null) p.material = paint(p.material);
+  const tex = out(doc.textures, texture);
+  for (const m of doc.materials) for (const t of [m.pbrMetallicRoughness?.baseColorTexture, m.pbrMetallicRoughness?.metallicRoughnessTexture, m.normalTexture, m.occlusionTexture, m.emissiveTexture]) if (t) t.index = tex(t.index);
+  const pic = out(doc.images, image);
+  for (const t of doc.textures) if (t.source != null) t.source = pic(t.source);
+  return doc;
+}
+
 /** On some shorter racks the logo on the side panels was cut short: the name under the elephant is missing. The whole picture is in the file, so its surface grows down to show all of it. */
 function wholeLogo(doc, prims) {
   for (const p of prims) {
@@ -386,6 +406,7 @@ async function picture(buf, mime, max) {
 }
 
 export async function shrink({ doc, bin }, opt) {
+  if (opt.kind === 'rack') withoutDoorLogo(doc);
   const steps = [], t0 = Date.now(), step = (n) => steps.push(`${n}:${((Date.now() - t0) / 1000).toFixed(1)}s`);
   let prims = [];
   const texturedMaterial = (i) => { const m = doc.materials?.[i]; return !!(m?.pbrMetallicRoughness?.baseColorTexture || m?.emissiveTexture || m?.normalTexture); };
@@ -488,6 +509,7 @@ async function one(from, id) {
   const got = readGlb(path.join(src, row.file)), was = zlib.gzipSync(got.bin).length, res = await shrink(got, opt);
   const desc = cleanDescription(JSON.parse(fs.readFileSync(path.join(src, row.desc), 'utf8')));
   fs.writeFileSync(path.join(to, 'models', `${id}.model.json`), JSON.stringify({ format: 'glb-base64', id, bytes: res.glb.length, data: res.glb.toString('base64') }));
+  if (id === 'epc-m-hil-compatible-system') desc.dimensions_mm.front_projection ??= 42;      // its handles; the source leaves it out, and the depth rule needs it
   if (ON_SHELF.has(id)) desc.stands_on_shelf = true;
   if (ON_SHELF.has(id)) desc.dimensions_mm.height_overall ??= desc.dimensions_mm.height_body;
   const clean = { id, kind: opt.kind ?? row.kind, name: row.name, file: `models/${id}.model.json`, desc: `desc/${id}.json`, size_mm: row.size_mm, glb_bytes: res.glb.length, triangles: Math.round(res.after), pieces: res.pieces };
