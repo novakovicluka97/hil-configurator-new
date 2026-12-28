@@ -1,5 +1,5 @@
 {
- "from": "025ff4bfcb076bd8",
+ "from": "daf138370d765b48",
  "posters": [
   "wide-light",
   "wide-dark",
@@ -7,13 +7,11 @@
   "tall-dark"
  ],
  "thumbs": [
+  "16-port-rack-mount-switch",
   "abb-drivelab-acs880-drawer",
   "abb-drivelab-acs880-hil-compatible-device",
   "epc-power-pd-cab-hil-compatible-device",
-  "f28379d-launchpad",
   "hil-connect-chassis",
-  "hil101",
-  "hil404",
   "hil506-plus",
   "hil606",
   "m-24v-analog-output",
@@ -59,8 +57,12 @@
   "m-shunt-emulator",
   "m-smart-cell-emulator",
   "m-ti-controlcard-f28379d",
-  "rack-shelf-1u",
+  "programmable-power-supply-3-channel",
+  "rack-mount-industrial-computer-with-setup",
+  "rack-mount-router",
+  "rack-mounted-pc-windows",
   "rack-shelf-1u+hil101",
-  "rack-shelf-1u+hil404"
+  "rack-shelf-1u+hil404",
+  "smart-power-distribution-unit"
  ]
 }

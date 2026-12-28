@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { SITE, SCREENS, section, check, note, wait, call, asOwner, sweep, removeTestQuotes, randomPassword, openChrome, quietContext, appReady, declineCookies,
   TEST_EMAIL, TEST_EMAIL_2, TEST_PRODUCT } from './lib.mjs';
 
-const GUIDE_STEPS = { rack: 10, Desk: 5, 'HIL Connect': 6 };
+const GUIDE_STEPS = { rack: 9, Desk: 5, 'HIL Connect': 6 };
 
 /** Runs in the page: click through the guide that is open. -> {steps: [{title, bad}], closed, sideways} */
 async function walkGuide() {
@@ -36,8 +36,9 @@ async function walkGuide() {
   return { steps, closed: !document.querySelector('.driver-popover'), sideways: document.documentElement.scrollWidth > innerWidth, started: true };
 }
 
-async function guideTests(browser) {
-  for (const [screen, options] of Object.entries(SCREENS)) {
+export async function guideTests(browser, screens = Object.keys(SCREENS)) {
+  for (const screen of screens) {
+    const options = SCREENS[screen];
     section(`Guides on a ${screen}`);
     const ctx = await browser.newContext(options);
     const page = await ctx.newPage();
@@ -122,7 +123,40 @@ export async function viewTests(browser) {
     await page.locator('#ed-new').click();
     await page.locator('#ed-confirm-yes').click();
     await wait(900);
-    check('every product row has a picture, or the mark of a plain box', await page.evaluate(() => { const rows = [...document.querySelectorAll('#ed-products .prod')]; return rows.length > 5 && rows.every((b) => b.querySelector('.thumb')); }));
+    // ---- the list offers only what can stand in a rack ----
+    const list = await page.evaluate(() => {
+      const h = window.hilViewer, rows = [...document.querySelectorAll('#ed-products li')], name = (li) => li.querySelector('.nm').textContent;
+      const added = new Set([...h.lib.products].filter(([, p]) => p.added).map(([, p]) => p.name));   // boxes an admin added have no picture
+      return { names: rows.map(name), noPicture: rows.filter((li) => !li.querySelector('img.thumb') && !added.has(name(li))).map(name),
+        noAdd: rows.filter((li) => !li.querySelector('.prod-add') || !/^\d+U$/.test(li.querySelector('.use').textContent)).map(name),
+        catalogue: [...h.lib.products.values()].map((p) => p.name) };
+    });
+    check('every product row has a picture', list.names.length > 5 && !list.noPicture.length, list.noPicture.join(', '));
+    check('every product row has a height and a + button', !list.noAdd.length, list.noAdd.join(', '));
+    const cannot = ['SEL751 Feeder Protection Relay', 'F28379D LaunchPad', 'MyDrive HIL IC7 Frequency Converter'];
+    check('products that cannot go in a rack are not offered', cannot.every((n) => list.catalogue.includes(n) && !list.names.includes(n)), cannot.filter((n) => list.names.includes(n)).join(', '));
+    check('the six plain boxes are offered', ['16-Port Rack Mount Switch', 'Rack Mount Router', 'Rack Mount Industrial Computer (with Setup)', 'Rack Mounted PC (Windows)', 'Smart Power Distribution Unit', 'Programmable Power Supply 3 channel'].every((n) => list.names.includes(n)));
+    check('HIL101 and HIL404 are listed once each', ['HIL101', 'HIL404'].every((d) => list.names.filter((n) => n.includes(d)).length === 1));
+    // the filter: groups switch on and off one by one, and add up; none on shows everything
+    const cat = (k) => page.locator(`#ed-cats button[data-cat="${k}"]`), shown = () => page.locator('#ed-products .prod').count();
+    const all = await shown();
+    await cat('device').click();
+    const one = await shown();
+    await cat('third').click();
+    const two = await shown();
+    check('two filters together show both groups', one > 0 && two > one && two < all && await page.locator('#ed-cats button[aria-pressed="true"]').count() === 2, `${one}, ${two} of ${all}`);
+    await cat('device').click(); await cat('third').click();
+    check('with every filter off the whole list is back', (await shown()) === all);
+    const row1 = await page.evaluate(() => { const r = [...document.querySelectorAll('#ed-cats button')].map((b) => b.getBoundingClientRect()), box = document.querySelector('#ed-cats'); return r.every((x) => x.top === r[0].top) && box.scrollWidth <= box.clientWidth; });
+    check('the filters fit in one row', row1);
+    await page.locator('#ed-search').fill('HIL404');
+    await page.locator('#ed-products li', { hasText: 'HIL404' }).locator('.prod-add').click();
+    await wait(1600);
+    const shelf = await page.evaluate(() => window.hilViewer.state.config.items.map((i) => [i.product, i.carries]));
+    check('the + next to HIL404 adds it on a rack shelf', JSON.stringify(shelf) === '[["rack-shelf-1u","hil404"]]', JSON.stringify(shelf));
+    await page.locator('#sel-tools button[data-do="remove"]').click();
+    await wait(900);
+    await page.locator('#ed-search').fill('');
     check('the product pictures load', await page.evaluate(async () => { const i = document.querySelector('#ed-products img.thumb'); if (!i) return false; i.loading = 'eager'; await i.decode().catch(() => {}); return i.naturalWidth > 0; }));
     await page.locator('#ed-search').fill('HIL606');
     await page.locator('#ed-products li', { hasText: 'HIL606' }).first().locator('.prod-add').click();
@@ -136,6 +170,7 @@ export async function viewTests(browser) {
     await page.locator('#sel-tools button[data-do="up"]').click();
     await wait(900);
     check('the up button on the unit moves it one rack unit up', (await selected())?.unit === before.unit + 1);
+    check('a move that worked shows no message', !(await page.locator('#ed-msg').isVisible()));
     await page.locator('#sel-tools button[data-do="remove"]').click();
     await wait(900);
     check('the remove button on the unit takes it away, and the buttons with it', (await units()) === 1 && !(await page.locator('#sel-tools').isVisible()));
@@ -175,14 +210,92 @@ export async function viewTests(browser) {
   await ctx.close();
 }
 
-/** Is this file a PDF of a sensible size? */
+/** Naming, saving, reopening and sharing a rack. */
+export async function savingTests(browser) {
+  section('Saving a rack and sharing its link');
+  const ctx = await quietContext(browser, { ...SCREENS['desktop 1440×820'], permissions: ['clipboard-read', 'clipboard-write'] });
+  const page = await ctx.newPage(), A = 'TEST rack A', B = 'TEST rack B';
+  const state = (p = page) => p.evaluate(() => { const c = window.hilViewer.state.config; return { door: c.testbedName, items: c.items.map((i) => [i.product, i.unit]) }; });
+  const name = page.locator('#ed-name'), saved = () => page.locator('#ed-open option:not([value=""])').allInnerTexts();
+  const said = (re) => page.waitForFunction((s) => new RegExp(s).test(document.querySelector('#ed-save-msg').textContent), re, { timeout: 10000 });
+  const save = async (n) => { await name.fill(n); await page.locator('#ed-save button[type=submit]').click(); };
+  try {
+    await page.goto(SITE);
+    await appReady(page);
+    await declineCookies(page);
+    check('the rack has one name field', await name.count() === 1 && !/testbed name/i.test(await page.locator('.panel').innerText()));
+    const first = await state();
+    check('the name field shows the name on the door', await name.inputValue() === first.door && !!first.door, first.door);
+    await save(A);
+    await said('Saved');
+    check('saving puts the name on the door and in the saved list', (await state()).door === A && (await saved()).join() === A);
+
+    await page.locator('#ed-new').click();
+    await page.locator('#ed-confirm-yes').click();
+    await wait(600);
+    await save(A);
+    await page.locator('#ed-replace').waitFor({ timeout: 10000 });
+    check('a new rack with a name in use asks before it replaces the saved one', true);
+    await page.locator('#ed-replace-no').click();
+    await save(B);
+    await said('Saved');
+    await page.locator('#ed-open').selectOption(A);
+    await page.waitForFunction((n) => window.hilViewer.state.config.testbedName === n, A, { timeout: 10000 });
+    const back = await state();
+    check('Cancel kept the saved rack, and opening it brings back every unit', first.items.length > 0 && JSON.stringify(back.items) === JSON.stringify(first.items));
+    await page.locator('#ed-save button[type=submit]').click();
+    await said('Saved');
+    check('saving the opened rack again asks nothing', !(await page.locator('#ed-replace').isVisible()));
+
+    await page.locator('#ed-manage summary').click();
+    const row = page.locator('#ed-saved .saved-row', { hasText: A });
+    await row.locator('button', { hasText: 'Rename' }).click();
+    await page.locator('#ed-saved .rename input').fill('TEST rack C');
+    await page.locator('#ed-saved .rename button', { hasText: 'Save' }).click();
+    await page.waitForFunction(() => window.hilViewer.state.config.testbedName === 'TEST rack C', null, { timeout: 10000 }).catch(() => {});
+    check('renaming the open rack in the list renames its door too', (await state()).door === 'TEST rack C' && await name.inputValue() === 'TEST rack C');
+
+    await page.locator('#ed-link').click();
+    await said('Link copied');
+    const link = await page.evaluate(() => navigator.clipboard.readText());
+    check('"Copy link" copies an address of this app', link.startsWith(SITE) && link.includes('#setup='), `${link.length} characters`);
+    const other = await quietContext(browser, SCREENS['desktop 1440×820']);   // another computer: nothing saved there
+    const there = await other.newPage();
+    await there.goto(link);
+    await appReady(there);
+    await there.waitForFunction(() => window.hilViewer.state.config.testbedName === 'TEST rack C', null, { timeout: 15000 }).catch(() => {});
+    check('the link opens the same rack in another browser', JSON.stringify(await state(there)) === JSON.stringify(await state()));
+    check('the other browser does not see the saved racks', await there.locator('#ed-open option:not([value=""])').count() === 0);
+    await other.close();
+
+    await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('blocked')); });
+    await page.locator('#ed-link').click();
+    await page.locator('#ed-save-msg .copybox').waitFor({ timeout: 10000 });
+    check('where copying is blocked, the link shows in a box', (await page.locator('#ed-save-msg .copybox').inputValue()) === link);
+
+    // the units whose rear connectors are guesses: the visitor is not told
+    const notes = await page.evaluate(async () => {
+      const h = window.hilViewer, out = [];
+      for (const b of document.querySelectorAll('#ed-examples button')) { b.click(); await new Promise((r) => setTimeout(r, 2500)); out.push(...(h.state.cables?.notes ?? []), document.querySelector('.panel').innerText); }
+      return out.join(' ');
+    });
+    check('no note about assumed cable end points', !/assumed until/i.test(notes));
+  } catch (e) { check('the saving test ran to the end', false, e.message.split('\n')[0]); }
+  await ctx.close();
+}
+
+/** Is this file a PDF of a sensible size? `racks`: how many tall pictures (the rack, front and back) it holds; `wide`: how many others. */
 async function isPdf(download) {
   const file = await download.path();
   const buf = fs.readFileSync(file);
-  return { ok: buf.subarray(0, 5).toString() === '%PDF-' && buf.length > 30000, kb: Math.round(buf.length / 1024), name: download.suggestedFilename() };
+  const raw = buf.toString('latin1'), num = (o, k) => Number(new RegExp(`/${k} (\\d+)`).exec(o)?.[1]);
+  const pics = (raw.match(/<<[^>]*\/Subtype \/Image[^>]*>>/g) ?? []).map((o) => ({ w: num(o, 'Width'), h: num(o, 'Height') }));
+  const racks = pics.filter((p) => p.h > 2000 && p.h > p.w * 2).length;
+  return { ok: buf.subarray(0, 5).toString() === '%PDF-' && buf.length > 30000, kb: Math.round(buf.length / 1024), name: download.suggestedFilename(),
+    pages: (raw.match(/\/Type \/Page\b/g) ?? []).length, racks, wide: pics.length - racks };
 }
 
-async function visitorTests(browser) {
+export async function visitorTests(browser) {
   section('Visitor page');
   const ctx = await quietContext(browser, SCREENS['desktop 1440×820']);
   const page = await ctx.newPage();
@@ -207,6 +320,7 @@ async function visitorTests(browser) {
     await page.locator('#parts-pdf').click();
     let pdf = await isPdf(await dl);
     check('"Download PDF" under the parts list saves a PDF', pdf.ok, `${pdf.name}, ${pdf.kb} KB`);
+    check('the PDF shows the rack large, front and back, on a page after the parts list', pdf.racks === 2 && pdf.wide === 0 && pdf.pages >= 2, JSON.stringify(pdf));
 
     await page.locator('#rfq').click();
     const form = page.locator('dialog.qdlg[open] form');
@@ -294,8 +408,8 @@ export async function adminTests(browser) {
     await prod.locator('button.prod').click();
     await prod.locator('.prod-act button', { hasText: 'Add to rack' }).click();
     await shop.waitForFunction(() => /T-555/.test(document.getElementById('parts').innerText), null, { timeout: 30000 }).catch(() => {});
-    const placed = await shop.evaluate(() => ({ msg: document.getElementById('ed-msg').innerText, parts: document.getElementById('parts').innerText }));
-    check('it can be put into the rack and shows in the parts list', /placed at U1/.test(placed.msg) && /T-555/.test(placed.parts), placed.msg);
+    const placed = await shop.evaluate(() => ({ msg: document.querySelector('#ed-products .prod-note')?.innerText ?? '', parts: document.getElementById('parts').innerText }));
+    check('it can be put into the rack and shows in the parts list', /Added at U1/.test(placed.msg) && /T-555/.test(placed.parts), placed.msg);
     await shop.close();
 
     const del = row.locator('button', { hasText: 'Delete' });
@@ -354,6 +468,7 @@ export async function browserTests() {
   try {
     await visitorTests(browser);
     await viewTests(browser);
+    await savingTests(browser);
     await adminTests(browser);
     await guideTests(browser);
   } finally { await browser.close(); }

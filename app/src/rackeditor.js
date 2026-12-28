@@ -6,11 +6,13 @@ import * as M from './rackmodel.js';
 import { savedDraft } from './hilconnect.js';
 import { renderSavedList } from './savedlist.js';
 import { thumbUrl } from './thumbs.js';
+import { setupLink } from './quotepdf.js';
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const btn = (text, onClick, cls = 'btn small') => { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', onClick); return b; };
-const CATS = [['all', 'All'], ['device', 'HIL devices'], ['hc', 'HIL Connect'], ['compat', 'HIL compatibles'], ['third', 'Third-party'], ['shelf', 'Shelf']];
+// the filters over the product list: [group, short text so all four fit one row, full name]
+const CATS = [['device', 'Devices', 'HIL devices'], ['hc', 'HIL Connect', 'HIL Connect'], ['compat', 'Compatibles', 'HIL compatibles'], ['third', 'Third-party', 'Third-party']];
 const HISTORY_MAX = 100;
 
 export class RackEditor {
@@ -29,8 +31,10 @@ export class RackEditor {
     this.past = []; this.future = [];
     this.pending = null;            // product entry waiting for a place
     this.rowNote = null;            // {key, text, warn}: a short answer shown under one product in the list
-    this.cat = 'all'; this.query = '';
+    this.cats = new Set();          // groups switched on in the filter; none: the list shows everything
+    this.query = '';
     this.savedHc = [];
+    this.savedAs = null;            // name under which the rack on screen is saved; saving over any other saved rack asks first
     this._wire();
   }
 
@@ -42,18 +46,20 @@ export class RackEditor {
   load(cfg) {
     const { cfg: c, problems } = M.validate(this.lib, M.normalize(cfg));
     this.past = []; this.future = []; this.pending = null;
+    this.savedAs = null;
+    this.saveNote('');
     this.onChange(c);
-    this.message(problems.length ? problems.join(' ') : '', problems.length ? 'warn' : '');
+    this.message(problems.join(' '));
     return problems;
   }
 
   /** Apply an edit result ({cfg} or {error}). Returns true when applied. */
-  commit(result, note = '') {
-    if (!result || result.error) { this.message(result?.error ?? 'That change is not possible.', 'warn'); return false; }
+  commit(result) {
+    if (!result || result.error) { this.message(result?.error ?? 'That change is not possible.'); return false; }
     this.past.push(JSON.stringify(this.cfg));
     if (this.past.length > HISTORY_MAX) this.past.shift();
     this.future = [];
-    this.message(note);
+    this.message('');
     this.onChange(result.cfg);
     return true;
   }
@@ -72,27 +78,29 @@ export class RackEditor {
     this.onChange(JSON.parse(this.future.pop()));
   }
 
-  message(text, kind = '') {
+  /** Say what went wrong or needs attention ('' clears it). What worked is seen in the rack and gets no message. */
+  message(text) {
     const m = $('#ed-msg');
     m.textContent = text;
-    m.className = kind === 'warn' ? 'msg' : 'note';
     m.hidden = !text;
   }
 
   // ---------- product list ----------
 
-  /** Everything the list offers: [{key, name, cat, size, cand, why}] */
+  /**
+   * Everything the list offers: [{key, name, cat, size, cand, hint?}]. Only what can stand in a rack: a product without
+   * a 3D model or a known height is left out, and comes in by itself once it has them. The admin panel lists them all.
+   */
   entries() {
     const lib = this.lib, out = [];
-    const size = (cand) => { const u = M.itemUnits(lib, cand); return u ? `${u}U` : ''; };
     const add = (cat, name, cand, extra = {}) => {
-      const why = M.notPlaceable(lib, cand.product) ?? (cand.carries ? M.notPlaceable(lib, cand.carries) : null);
-      out.push({ key: `${cat}:${name}`, cat, name, cand, why, size: why ? '' : size(cand), ...extra });
+      if (M.fitsARack(lib, cand)) out.push({ key: `${cat}:${name}`, cat, name, cand, size: `${M.itemUnits(lib, cand)}U`, ...extra });
     };
     const prods = [...lib.products.entries()].map(([id, p]) => ({ id, ...p })).filter(p => !p.hidden);   // hidden: switched off by an admin
     for (const p of prods.filter(p => p.kind === 'hil-device')) {
-      const desk = M.isDeskDevice(lib, p.name);
-      add('device', p.name, { product: p.id }, desk ? { hint: 'desk device, goes on a shelf' } : {});
+      // a desk device cannot be mounted by itself: it brings its shelf
+      if (M.isDeskDevice(lib, p.name)) add('device', p.name, { product: M.SHELF, carries: p.id }, { hint: 'comes with a rack shelf' });
+      else add('device', p.name, { product: p.id });
     }
     for (const c of lib.hc.configurations) add('hc', `HIL Connect, ${c.name}`, { product: 'hil-connect-chassis', configuration: c.id });
     add('hc', 'HIL Connect, empty', { product: 'hil-connect-chassis', label: 'empty', slots: {} });
@@ -109,10 +117,6 @@ export class RackEditor {
     for (const p of prods.filter(p => p.kind === 'third-party')) {
       add('third', p.name, { product: p.id }, M.genericBox(lib, p.id) ? { hint: 'generic box' } : {});
     }
-    add('shelf', 'Rack shelf, empty', { product: M.SHELF });
-    for (const p of prods.filter(p => p.kind === 'hil-device' && M.isDeskDevice(lib, p.name))) {
-      add('shelf', `Rack shelf with ${p.name}`, { product: M.SHELF, carries: p.id });
-    }
     return out;
   }
 
@@ -123,10 +127,10 @@ export class RackEditor {
     sel.replaceChildren(new Option(racks.length ? 'Open a saved rack…' : 'No saved racks yet', ''), ...racks.map(r => new Option(r.name, r.name)));
     sel.disabled = !racks.length;
     const shared = (await this.adapter.storageKind()) === 'shared';
-    $('#ed-where').textContent = shared ? 'Saved racks are shared with everyone who can open this page.' : 'Saved in this browser only.';
+    $('#ed-where').textContent = shared ? 'Saved racks are shared with everyone who can open this page.' : 'Saved in this browser only. For another computer, use Copy link.';
     $('#ed-manage-count').textContent = racks.length ? ` (${racks.length})` : '';
     renderSavedList($('#ed-saved'), racks, { what: 'rack', shared, open: (n) => this.openRack(n),
-      rename: (a, b) => this.adapter.renameRack(a, b), remove: (n) => this.adapter.deleteRack(n),
+      rename: (a, b) => this.renameSaved(a, b), remove: (n) => this.adapter.deleteRack(n),
       done: () => this.refreshSaved() });
     this.renderProducts();
   }
@@ -134,35 +138,82 @@ export class RackEditor {
   /** Open a saved rack by name (it replaces the current one; undo starts afresh). */
   async openRack(name) {
     const r = await this.adapter.loadRack(name);
-    if (!r) { this.message(`The rack “${name}” no longer exists.`, 'warn'); return; }
-    this.load(r);
-    $('#ed-name').value = r.name;
-    this.message(`Opened “${r.name}”.`);
+    if (!r) { this.message(`The rack “${name}” no longer exists.`); return; }
+    this.load({ ...r, testbedName: r.name });   // one name: the saved name is also the one on the door
+    this.savedAs = r.name;
+  }
+
+  /** The rack has one name: on the door, on the PDF and in the saved list. */
+  setName(name) {
+    if (name !== (this.cfg.testbedName ?? '')) this.commit({ cfg: { ...this.cfg, testbedName: name } });
+  }
+
+  /** Rename a saved rack; when it is the one on screen, its door follows. */
+  async renameSaved(from, to) {
+    const r = await this.adapter.renameRack(from, to);
+    if (r.ok && this.savedAs === from) { this.savedAs = to.trim(); this.setName(this.savedAs); }
+    return r;
+  }
+
+  /** The line under the save buttons ('' clears it, and closes the "replace it?" question). */
+  saveNote(...parts) {
+    $('#ed-replace').hidden = true;
+    $('#ed-save-msg').replaceChildren(...parts);
+  }
+
+  /** Save the rack under its name. `replace`: the visitor agreed to overwrite another saved rack. */
+  async save(replace = false) {
+    const name = $('#ed-name').value.trim();
+    this.saveNote('');
+    if (!name) { this.saveNote('Give the rack a name first.'); return; }
+    this.setName(name);
+    const old = replace ? null : await this.adapter.loadRack(name);
+    if (old && old.name !== this.savedAs) {
+      $('#ed-replace-text').textContent = `You already have a saved rack called “${old.name}”. Replace it with this one?`;
+      $('#ed-replace').hidden = false;
+      $('#ed-replace-no').focus();
+      return;
+    }
+    const { name: _n, savedAt: _s, ...cfg } = this.cfg;
+    const r = await this.adapter.saveRack(name, cfg);
+    this.saveNote(r.ok ? `Saved “${name}”.` : r.reason);
+    if (r.ok) { this.savedAs = name; this.refreshSaved(); }
+  }
+
+  /** Copy an address that opens this rack anywhere. The rack travels inside the address; nothing is stored. */
+  async copyLink() {
+    this.saveNote('');
+    const link = await setupLink(this.cfg);
+    if (!link) { this.saveNote('This rack is too big for a link. Save it here instead.'); return; }
+    try {
+      await navigator.clipboard.writeText(link);
+      this.saveNote('Link copied. It opens the rack as it is now, on any computer. Anyone with the link can open it.');
+    } catch {   // a browser, or the website around the app, can forbid copying
+      const ta = el('textarea', 'copybox'); ta.value = link; ta.readOnly = true; ta.setAttribute('aria-label', 'Link to this rack');
+      this.saveNote('Copying is blocked here. The link is selected below; copy it from there.', ta);
+      ta.select();
+    }
   }
 
   renderProducts() {
     const q = this.query.trim().toLowerCase();
-    const list = this.entries().filter(e => (this.cat === 'all' || e.cat === this.cat) && (!q || e.name.toLowerCase().includes(q)));
+    const list = this.entries().filter(e => (!this.cats.size || this.cats.has(e.cat)) && (!q || e.name.toLowerCase().includes(q)));
     const ul = $('#ed-products');
     ul.replaceChildren(...list.map(e => {
       const li = el('li'), row = el('div', 'prod-row'), b = el('button', 'prod');
       b.type = 'button';
-      if (e.why) b.setAttribute('aria-disabled', 'true');
       b.setAttribute('aria-pressed', String(this.pending?.key === e.key));
-      // a small ready-made picture of the product (drawn from its 3D model by scripts/render.mjs); plain boxes have none
+      // a small ready-made picture of the product (drawn by scripts/render.mjs); a plain box that an admin added has none
       const pic = thumbUrl(e.cand), img = pic ? el('img', 'thumb') : el('span', 'thumb none');
       if (pic) { img.src = pic; img.alt = ''; img.loading = 'lazy'; img.width = 60; img.height = 40; img.draggable = false; }
       b.append(img, el('span', 'nm', e.name), el('span', 'use', e.size));
-      if (e.why || e.hint) b.append(el('span', e.why ? 'why' : 'hint', e.why ?? e.hint));
+      if (e.hint) b.append(el('span', 'hint', e.hint));
       b.addEventListener('click', () => { if (!this._dragged) this.pick(e); });
       b.addEventListener('pointerdown', (ev) => this._dragFromList(ev, e));
-      row.append(b);
-      if (!e.why) {
-        // one click: into the lowest free space
-        const add = btn('+', () => { this.pending = e; this.place(); }, 'btn small prod-add');
-        add.title = `Add ${e.name} to the rack`; add.setAttribute('aria-label', add.title);
-        row.append(add);
-      }
+      // one click: into the lowest free space
+      const add = btn('+', () => { this.pending = e; this.place(); }, 'btn small prod-add');
+      add.title = `Add ${e.name} to the rack`; add.setAttribute('aria-label', add.title);
+      row.append(b, add);
       li.append(row);
       // The next step sits right under the tapped product: on a phone, and in the guide, the rack map is out of reach.
       if (this.pending?.key === e.key) {
@@ -181,12 +232,11 @@ export class RackEditor {
       if (over > 0) ul.scrollTop += over;
     }
     if (!list.length) ul.append(el('li', 'empty', 'No products match.'));
-    for (const c of document.querySelectorAll('#ed-cats button')) c.setAttribute('aria-pressed', String(c.dataset.cat === this.cat));
+    for (const c of document.querySelectorAll('#ed-cats button')) c.setAttribute('aria-pressed', String(this.cats.has(c.dataset.cat)));
   }
 
   /** Choose a product to place. */
   pick(e) {
-    if (e.why) { this.message(`${e.name}: ${e.why}.`, 'warn'); return; }
     this.pending = this.pending?.key === e.key ? null : e;
     this.message('');
     this.note(null);
@@ -211,13 +261,13 @@ export class RackEditor {
       if (unit == null) {
         const why = M.checkPlace(this.lib, { ...cfg, items: [] }, { ...e.cand, unit: 1 })
           ?? `There is no free space of ${M.itemUnits(this.lib, e.cand)}U in this rack.`;
-        this.message(why, 'warn');
+        this.message(why);
         this.note(e.key, why, true);
         return;
       }
     }
     const r = M.addItem(this.lib, cfg, { ...e.cand, unit });
-    if (this.commit(r, `${e.name} placed at U${unit}.`)) {
+    if (this.commit(r)) {
       this.pending = null;
       this.note(e.key, `✓ Added at U${unit}`);
       this.onSelect(r.id);
@@ -231,7 +281,7 @@ export class RackEditor {
     const it = cfg.items.find(i => i.id === sel) ?? null;
     $('#ed-undo').disabled = !this.past.length;
     $('#ed-redo').disabled = !this.future.length;
-    if (document.activeElement !== $('#ed-testbed')) $('#ed-testbed').value = cfg.testbedName ?? '';
+    if (document.activeElement !== $('#ed-name')) $('#ed-name').value = cfg.testbedName ?? '';
 
     // pending banner
     const pb = $('#ed-pending');
@@ -277,8 +327,7 @@ export class RackEditor {
           b.title = `${this.pending ? 'Place here' : 'Move here'}: ${range}, ${n}U free`; b.setAttribute('aria-label', b.title);
           b.addEventListener('click', () => {
             if (this.pending) { this.place(r.lo); return; }
-            const m = M.moveIntoGap(lib, cfg, it.id, r.lo, r.hi), k = M.itemUnits(lib, it) ?? 1;
-            this.commit(m, m.cfg ? `Moved to ${k > 1 ? `U${m.unit}–U${m.unit + k - 1}` : `U${m.unit}`}.` : '');
+            this.commit(M.moveIntoGap(lib, cfg, it.id, r.lo, r.hi));
           });
         }
         li.append(b);
@@ -299,12 +348,12 @@ export class RackEditor {
     if (ev.pointerType === 'touch' || ev.button !== 0) return;
     const n = M.itemUnits(this.lib, item) ?? 1;
     this._drag(ev, n, '', (unit) => M.checkPlace(this.lib, this.cfg, { ...item, unit }, item.id) == null,
-      (unit) => { if (unit !== item.unit) this.commit(M.moveItem(this.lib, this.cfg, item.id, unit), n > 1 ? `Moved to U${unit}–U${unit + n - 1}.` : `Moved to U${unit}.`); });
+      (unit) => { if (unit !== item.unit) this.commit(M.moveItem(this.lib, this.cfg, item.id, unit)); });
   }
 
   /** Drag a product from the list onto the strip or onto the rack in the 3D view. */
   _dragFromList(ev, e) {
-    if (ev.pointerType === 'touch' || ev.button !== 0 || e.why) return;
+    if (ev.pointerType === 'touch' || ev.button !== 0) return;
     const n = M.itemUnits(this.lib, e.cand) ?? 1;
     this._drag(ev, n, e.name, (unit) => M.checkPlace(this.lib, this.cfg, { ...e.cand, unit }) == null,
       (unit) => { this.pending = e; this.place(unit); });
@@ -357,15 +406,14 @@ export class RackEditor {
   nudge(step) {
     const it = this.cfg.items.find(i => i.id === this.getState().selectedId);
     if (!it) return false;
-    const n = M.itemUnits(this.lib, it) ?? 1, unit = it.unit + step;
-    return this.commit(M.moveItem(this.lib, this.cfg, it.id, unit), n > 1 ? `Moved to U${unit}–U${unit + n - 1}.` : `Moved to U${unit}.`);
+    return this.commit(M.moveItem(this.lib, this.cfg, it.id, it.unit + step));
   }
 
   /** Remove the selected unit. */
   removeSelected() {
     const it = this.cfg.items.find(i => i.id === this.getState().selectedId);
     if (!it) return;
-    this.commit(M.removeItem(this.cfg, it.id), `${M.itemName(this.lib, it)} removed.`);
+    this.commit(M.removeItem(this.cfg, it.id));
     this.onSelect(null);
   }
 
@@ -375,9 +423,9 @@ export class RackEditor {
     if (!it) return;
     const { id: _id, unit: _unit, ...cand } = it;
     const unit = M.lowestFree(this.lib, this.cfg, cand);
-    if (unit == null) { this.message(`There is no free space of ${M.itemUnits(this.lib, cand)}U left for a copy. Make room, or choose a taller rack.`, 'warn'); return; }
+    if (unit == null) { this.message(`There is no free space of ${M.itemUnits(this.lib, cand)}U left for a copy. Make room, or choose a taller rack.`); return; }
     const r = M.addItem(this.lib, this.cfg, { ...cand, unit });
-    if (this.commit(r, `Copy of ${M.itemName(this.lib, it)} placed at U${unit}.`)) this.onSelect(r.id);
+    if (this.commit(r)) this.onSelect(r.id);
   }
 
   renderSelection(it) {
@@ -405,7 +453,7 @@ export class RackEditor {
 
     const row = el('div', 'row');
     row.append(btn('▲ Up 1U', () => this.nudge(1)), btn('▼ Down 1U', () => this.nudge(-1)),
-      btn('Remove', () => { this.commit(M.removeItem(cfg, it.id), `${M.itemName(lib, it)} removed.`); this.onSelect(null); }));
+      btn('Remove', () => { this.commit(M.removeItem(cfg, it.id)); this.onSelect(null); }));
     act.append(row);
 
     const p = lib.product(it.product);
@@ -418,7 +466,7 @@ export class RackEditor {
           const c = this.savedHc.find(x => x.name === s.value);
           if (!c) return;
           const d = savedDraft(c);
-          this.commit(M.replaceItem(cfg, it.id, { saved: c.name, slots: d.slots, frontText: d.frontText, label: c.name, ...(d.base ? { configuration: d.base } : {}) }), `${c.name} placed.`);
+          this.commit(M.replaceItem(cfg, it.id, { saved: c.name, slots: d.slots, frontText: d.frontText, label: c.name, ...(d.base ? { configuration: d.base } : {}) }));
         });
         act.append(labelled('Saved configurations', s));
       }
@@ -439,7 +487,7 @@ export class RackEditor {
         const s = el('select');
         s.append(new Option(devices.length ? 'Connect to a HIL device…' : 'No HIL device in the rack', ''), ...devices.map(o => new Option(devName(o), o.id)));
         s.disabled = !devices.length;
-        s.addEventListener('change', () => { if (s.value) this.commit(M.connect(lib, cfg, it.id, s.value), 'Connected.'); s.value = ''; });
+        s.addEventListener('change', () => { if (s.value) this.commit(M.connect(lib, cfg, it.id, s.value)); s.value = ''; });
         act.append(labelled('Connection', s));
       }
     }
@@ -460,7 +508,7 @@ export class RackEditor {
       const s = el('select');
       s.append(new Option(others.length ? 'Parallel with…' : 'No other HIL device in the rack', ''), ...others.map(o => new Option(devName(o), o.id)));
       s.disabled = !others.length;
-      s.addEventListener('change', () => { if (s.value) this.commit(M.parallel(lib, cfg, it.id, s.value), 'Paralleled.'); s.value = ''; });
+      s.addEventListener('change', () => { if (s.value) this.commit(M.parallel(lib, cfg, it.id, s.value)); s.value = ''; });
       act.append(labelled('Paralleling', s));
     }
   }
@@ -485,7 +533,7 @@ export class RackEditor {
       if (ch.length >= 3) {
         const l = el('label', 'ring'), cb = el('input');
         cb.type = 'checkbox'; cb.checked = rings.has(ch[0]);
-        cb.addEventListener('change', () => this.commit(M.setRing(cfg, ch[0], cb.checked), cb.checked ? 'Ring closed: one more cable from the last device back to the first.' : 'Ring opened.'));
+        cb.addEventListener('change', () => this.commit(M.setRing(cfg, ch[0], cb.checked)));
         l.append(cb, el('span', '', 'Close the ring'));
         right.append(l);
       }
@@ -497,7 +545,7 @@ export class RackEditor {
     this.renderCables();
   }
 
-  /** Cable list, the products they need, and plain notes (too long, guessed ports). */
+  /** Cable list, the products they need, and plain notes (such as a cable that is too long). */
   renderCables() {
     const st = this.getState(), plan = st.cables;
     const variant = this.cfg.cables?.ioVariant ?? 'with_housing';
@@ -528,9 +576,9 @@ export class RackEditor {
   // ---------- wiring ----------
 
   _wire() {
-    $('#ed-cats').replaceChildren(...CATS.map(([k, t]) => {
-      const b = btn(t, () => { this.cat = k; this.renderProducts(); }, 'chip');
-      b.dataset.cat = k;
+    $('#ed-cats').replaceChildren(...CATS.map(([k, t, full]) => {
+      const b = btn(t, () => { if (!this.cats.delete(k)) this.cats.add(k); this.renderProducts(); }, '');
+      b.dataset.cat = k; b.title = `Show ${full}`; b.setAttribute('aria-label', full);
       return b;
     }));
     $('#ed-search').addEventListener('input', (e) => { this.query = e.target.value; this.renderProducts(); });
@@ -538,29 +586,23 @@ export class RackEditor {
     for (const b of document.querySelectorAll('#cab-routing button')) {
       b.addEventListener('click', () => {
         if ((this.cfg.cables?.routing ?? 'tidy') !== b.dataset.routing) {
-          this.commit(M.setRouting(this.cfg, b.dataset.routing), b.dataset.routing === 'tidy'
-            ? 'Tidy routing: ribbons pass through free rack units where they can.' : 'Shortest routing: ribbons hang in front of the panels.');
+          this.commit(M.setRouting(this.cfg, b.dataset.routing));
         }
       });
     }
     for (const b of document.querySelectorAll('#cab-variant button')) {
       b.addEventListener('click', () => {
         if ((this.cfg.cables?.ioVariant ?? 'with_housing') !== b.dataset.variant) {
-          this.commit(M.setIoVariant(this.cfg, b.dataset.variant), `IO cable sets ${b.dataset.variant === 'with_housing' ? 'with' : 'without'} housing.`);
+          this.commit(M.setIoVariant(this.cfg, b.dataset.variant));
         }
       });
     }
     $('#ed-redo').addEventListener('click', () => this.redo());
-    $('#ed-testbed').addEventListener('change', (e) => this.commit({ cfg: { ...this.cfg, testbedName: e.target.value.slice(0, 60) } }));
-    $('#ed-save').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const name = $('#ed-name').value.trim(), msg = $('#ed-save-msg');
-      if (!name) { msg.textContent = 'Give the rack a name first.'; return; }
-      const { name: _n, savedAt: _s, ...cfg } = this.cfg;
-      const r = await this.adapter.saveRack(name, cfg);
-      msg.textContent = r.ok ? `Saved “${name}”.` : r.reason;
-      if (r.ok) this.refreshSaved();
-    });
+    $('#ed-name').addEventListener('change', (e) => { this.saveNote(''); this.setName(e.target.value.trim()); });
+    $('#ed-save').addEventListener('submit', (e) => { e.preventDefault(); this.save(); });
+    $('#ed-replace-yes').addEventListener('click', () => this.save(true));
+    $('#ed-replace-no').addEventListener('click', () => this.saveNote(''));
+    $('#ed-link').addEventListener('click', () => this.copyLink());
     addEventListener('keydown', (e) => {
       if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) return;
       // ↑ / ↓ move the selected unit by one rack unit (rack mode only)

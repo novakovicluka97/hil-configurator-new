@@ -34,6 +34,22 @@ export async function buildRack(layout, lib, renderer, testbedName) {
   return { root, door, doorText };
 }
 
+/** A third-party unit without a model: one generic rack box with its name on the front. `g`: a layout item's `generic`. */
+export function rackBox(g, name, renderer) {
+  const h = (g.units * g.pitch - 0.8) / 1000, y = (g.z0 + 0.4) / 1000 + h / 2, d = (g.depth - 3) / 1000;
+  const mat = new THREE.MeshStandardMaterial({ color: g.colour, roughness: 0.55, metalness: 0.25 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.44, h, d), mat);
+  body.position.set(0, y, -0.003 - d / 2);
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(0.4826, h, 0.003), mat);
+  plate.position.set(0, y, -0.0015);
+  const c = new THREE.Color(g.colour), light = c.r * 0.3 + c.g * 0.59 + c.b * 0.11 > 0.5;
+  const lh = Math.min(0.016, h * 0.45);
+  const label = textPlane(0.36, lh, 4000, drawLabel(name, light ? '#1a1e23' : '#e8eaed'), renderer);
+  label.position.set(0, y, 0.0004);
+  label.renderOrder = 2;
+  return { body, plate, label, mat };
+}
+
 export async function buildItems(layout, lib, renderer) {
   const group = new THREE.Group();
   const perModel = new Map();          // model id -> [{pos, hide, item}]
@@ -92,18 +108,8 @@ export async function buildItems(layout, lib, renderer) {
   for (const item of layout.items) {
     const g = item.generic;
     if (!g) continue;
-    const h = (g.units * g.pitch - 0.8) / 1000, y = (g.z0 + 0.4) / 1000 + h / 2, d = (g.depth - 3) / 1000;
-    const mat = new THREE.MeshStandardMaterial({ color: g.colour, roughness: 0.55, metalness: 0.25 });
+    const { body, plate, label, mat } = rackBox(g, item.name, renderer);
     plain.push({ item: item.index, mat, colour: mat.color.clone() });
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.44, h, d), mat);
-    body.position.set(0, y, -0.003 - d / 2);
-    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.4826, h, 0.003), mat);
-    plate.position.set(0, y, -0.0015);
-    const c = new THREE.Color(g.colour), light = c.r * 0.3 + c.g * 0.59 + c.b * 0.11 > 0.5;
-    const lh = Math.min(0.016, h * 0.45);
-    const label = textPlane(0.36, lh, 4000, drawLabel(item.name, light ? '#1a1e23' : '#e8eaed'), renderer);
-    label.position.set(0, y, 0.0004);
-    label.renderOrder = 2;
     for (const m of [body, plate, label]) { m.userData.item = item.index; group.add(m); pickables.push(m); }
     genericBoxes.set(item.index, new THREE.Box3().setFromObject(body).union(new THREE.Box3().setFromObject(plate)));
   }

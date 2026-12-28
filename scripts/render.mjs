@@ -104,7 +104,10 @@ export async function render({ quiet = false } = {}) {
         const id = thumbId(e.cand);
         if (jobs.has(id)) continue;
         let parts = null;
-        try { parts = layoutRack({ rack: 'rack-42u', items: [{ id: 't', ...e.cand, unit: 1 }], connections: [], parallel: [] }, h.lib).items[0]?.parts; } catch { /* not drawable */ }
+        try {
+          const it = layoutRack({ rack: 'rack-42u', items: [{ id: 't', ...e.cand, unit: 1 }], connections: [], parallel: [] }, h.lib).items[0];
+          parts = it?.generic ? [{ box: it.generic, name: it.name }] : it?.parts;
+        } catch { /* not drawable */ }
         if (parts?.length) jobs.set(id, parts);
       }
       for (const m of h.lib.entries.values()) if (m.kind !== 'rack') jobs.set(thumbId(m.id), [{ model: m.id, pos: [0, 0, 0], hide: [] }]);

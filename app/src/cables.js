@@ -342,10 +342,8 @@ export function planCables(lib, cfg, layout, pcPort) {
           ? `${name(lib, byId.get(k.from))}: the tidy route through the free U${pair[0].via.join(' and U')} needs ${need.toFixed(2)} m, more than the 1 m IO cable sets; hanging in front, a ${lengths.find(l => l >= Math.max(...pair.map(c => c.frontM)))} m set would reach (Routing: Shortest).`
           : `${name(lib, byId.get(k.from))} is ${need.toFixed(2)} m of cable away from ${name(lib, byId.get(k.to))}; the IO cable sets go up to 1 m. Move the two units closer together${how}.`);
       }
-      if (pair.some(c => c.rearEnd) && R.io_connection.guessed_ports) {
-        const g = `Cable end points on the rear of ${itemName(lib, byId.get(k.from))} are assumed until rear photos exist.`;
-        if (!notes.includes(g)) notes.push(g);
-      }
+      // The rear connector positions of the EPC Power and ABB DriveLab units are guesses until Typhoon sends rear photos
+      // (guessed_ports in rules.json). The visitor is not told: it is nothing they can act on.
     }
   }
 

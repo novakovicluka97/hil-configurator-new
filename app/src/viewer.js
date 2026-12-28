@@ -132,7 +132,6 @@ export class Viewer {
     this.afterDraw = new Set();  // callbacks after every picture
     this.frames = [];          // [interval ms, cpu ms] of pictures drawn one right after the other
     this.last = null;          // time of the previous picture while drawing in a row, else null
-    this.lastDrawn = 0;
     this.needs = 0;            // pictures still to draw
     this.raf = 0;
     this.drawing = false;      // inside frame()
@@ -361,7 +360,6 @@ export class Viewer {
       }
     }
     this.last = now;
-    this.lastDrawn = now;
     this.drawn++;
     this.drawing = false;
     return moving;
@@ -384,6 +382,44 @@ export class Viewer {
     } finally {
       R.setPixelRatio(ratio); R.setSize(size.x, size.y, false);
       R.clear(); R.render(this.scene, this.camera);
+    }
+    return { url, w, h };
+  }
+
+  /**
+   * A cut-out picture of `box` (THREE.Box3) seen from direction `dir`: {url (JPEG data URL), w, h}, `px` pixels high
+   * (or, for something wide, that many pixels wide). The box fills the picture to its edges.
+   * Taken from far away with a long lens, so upright edges stay upright. The caller hides what must not be seen.
+   */
+  portrait(box, dir, px = 2600) {
+    const R = this.renderer, size = R.getSize(new THREE.Vector2()), ratio = R.getPixelRatio(), back = this.scene.background, fog = this.scene.fog, dome = this.dome.visible, from = this.keyFrom.clone();
+    const centre = box.getCenter(new THREE.Vector3()), FAR = 14;
+    const cam = new THREE.PerspectiveCamera(20, 1, FAR - 4, FAR + 4);
+    cam.position.copy(centre).addScaledVector(new THREE.Vector3(...dir).normalize(), FAR);
+    cam.lookAt(centre);
+    cam.updateMatrixWorld();
+    // the edges of the box as this camera sees them, as slopes from the middle of the lens
+    let l = Infinity, r = -Infinity, b = Infinity, t = -Infinity;
+    for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) {
+      const p = new THREE.Vector3(x, y, z).applyMatrix4(cam.matrixWorldInverse);
+      l = Math.min(l, p.x / -p.z); r = Math.max(r, p.x / -p.z); b = Math.min(b, p.y / -p.z); t = Math.max(t, p.y / -p.z);
+    }
+    const scale = px / Math.max(r - l, t - b), w = Math.round((r - l) * scale), h = Math.round((t - b) * scale), n = cam.near;
+    cam.projectionMatrix.makePerspective(l * n, r * n, t * n, b * n, n, cam.far, cam.coordinateSystem);
+    cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+    let url;
+    try {
+      this.scene.background = new THREE.Color(0xffffff);
+      this.scene.fog = new THREE.Fog(0xffffff, 1000, 2000);   // no haze at this distance; taking the fog away would rebuild every drawing program
+      this.dome.visible = false;
+      if (dir[2] < 0) this.keyFrom.set(-from.x, from.y, -from.z);   // seen from behind: the main light comes along, or the back is in the shade
+      R.setPixelRatio(1); R.setSize(w, h, false);
+      this._shadows();
+      R.clear(); R.render(this.scene, cam);
+      url = R.domElement.toDataURL('image/jpeg', 0.9);
+    } finally {
+      this.scene.background = back; this.scene.fog = fog; this.dome.visible = dome; this.keyFrom.copy(from);
+      R.setPixelRatio(ratio); R.setSize(size.x, size.y, false);
     }
     return { url, w, h };
   }
@@ -424,9 +460,8 @@ export class Viewer {
     const f = this.frames.slice(1), n = f.length || 1;
     const avg = f.reduce((s, x) => s + x[0], 0) / n, cpu = f.reduce((s, x) => s + x[1], 0) / n;
     const worst = f.reduce((m, x) => Math.max(m, x[0]), 0);
-    // the timing is that of the last stretch of pictures drawn in a row; `resting`: nothing is being drawn right now
+    // the timing is that of the last stretch of pictures drawn in a row
     return { pieces: this.lastCalls, triangles: this.lastTriangles, frameMs: f.length ? avg : 0, fps: f.length ? 1000 / avg : 0, cpuMs: cpu, worstMs: worst,
-      width: this.el.clientWidth, height: this.el.clientHeight, dpr: this.renderer.getPixelRatio(), dprMoving: this.dprMove,
-      resting: !this.raf && performance.now() - this.lastDrawn > 400 };
+      width: this.el.clientWidth, height: this.el.clientHeight, dpr: this.renderer.getPixelRatio(), dprMoving: this.dprMove };
   }
 }

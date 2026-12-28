@@ -6,7 +6,7 @@
 // each unit is rendered once and cached by `key`.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { toGLB } from './assembly.js';
+import { rackBox, toGLB } from './assembly.js';
 
 const W = 600, H = 400;
 const cache = new Map();
@@ -28,7 +28,7 @@ function renderer() {
 
 /**
  * @param lib   the Library (templates)
- * @param parts [{model, pos: [x,y,z] mm, hide: [group names]}]
+ * @param parts [{model, pos: [x,y,z] mm, hide: [group names]}], or [{box, name}] for a plain rack box (box: a layout item's `generic`)
  * @param key   cache key (product + cards)
  * -> Promise<{angled, front, back}> data URLs, or null when nothing can be drawn
  */
@@ -48,6 +48,7 @@ async function draw(lib, parts) {
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f96, 0.7), key, fill);
   const group = new THREE.Group();
   for (const p of parts) {
+    if (p.box) { const b = rackBox(p.box, p.name, r); group.add(b.body, b.plate, b.label); continue; }
     const t = await lib.template(p.model);
     const obj = t.scene.clone(true);
     if (p.hide?.length) obj.traverse(o => { if (p.hide.includes(o.name)) o.visible = false; });

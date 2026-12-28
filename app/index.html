@@ -80,14 +80,11 @@ section{display:flex;flex-direction:column;gap:8px}
 .toggles input{width:18px;height:18px;accent-color:var(--accent);margin:0}
 .btn{font:inherit;font-weight:500;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:6px;padding:6px 12px;cursor:pointer;min-height:36px}
 .btn:hover{border-color:var(--muted)}
-.views{display:flex;flex-wrap:wrap;gap:6px}
-.views .btn{padding:5px 10px;min-height:32px;font-size:.9rem}
 #selection{border:1px solid var(--line);border-radius:6px;padding:10px 12px;min-height:3.2em;background:var(--bg)}
 #selection strong{font-family:var(--display);font-size:1.12rem;display:block;line-height:1.2}
 #selection span{color:var(--muted);font-size:.9rem}
 #omitted{background:var(--warn-bg);color:var(--warn-fg);border-radius:6px;padding:9px 12px;font-size:.9rem}
 #omitted ul{margin:4px 0 0;padding-left:18px}
-#stats{font-family:var(--mono);font-size:.74rem;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:auto;overflow-wrap:anywhere}
 .error{color:var(--accent)}
 .academic-toggle{display:flex;gap:7px;align-items:center;font-size:.9rem;cursor:pointer;margin:2px 0}
 .academic-toggle input{width:16px;height:16px;accent-color:var(--accent);margin:0}
@@ -139,7 +136,6 @@ table.parts .inc{color:var(--muted)}
 .saved-row .confirm p{margin:0 0 6px;font-weight:500}
 .topbar{background:var(--panel);margin:-18px 0 0;padding:12px 0 8px;box-shadow:0 1px 0 var(--line)}
 .btn.back{align-self:flex-start;font-weight:600}
-#ed-custom-hc{align-self:flex-start}
 .confirm{background:var(--warn-bg);color:var(--warn-fg);border-radius:6px;padding:10px 12px}
 .confirm p{margin:0 0 8px;font-weight:600}
 .price-box{background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:10px 12px;gap:6px}
@@ -181,9 +177,7 @@ table.parts .note{display:block;color:var(--muted);font-size:.72rem}
 .ring input{width:16px;height:16px;accent-color:var(--accent);margin:0}
 .sel-actions{display:flex;flex-direction:column;gap:10px;margin-top:10px}
 .note{background:var(--chip);border-radius:6px;padding:8px 12px;font-size:.9rem}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{font:inherit;font-size:.84rem;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:999px;padding:3px 10px;cursor:pointer;min-height:30px}
-.chip[aria-pressed="true"]{background:var(--fg);color:var(--panel);border-color:var(--fg)}
+#ed-cats button{flex:1 1 auto;padding:6px 2px;font-size:.8rem;white-space:nowrap}
 input[type=search]{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 9px;min-height:36px;min-width:0}
 .prod-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line);max-height:300px;overflow-y:auto}
 .prod-list li{border-bottom:1px solid var(--line)}
@@ -212,8 +206,6 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 .rack-strip .ghost.bad{border-color:var(--accent);background:rgba(196,22,28,.14);color:var(--accent)}
 .prod:hover{background:var(--chip)}
 .prod[aria-pressed="true"]{color:var(--accent);font-weight:600;background:var(--chip)}
-.prod[aria-disabled="true"]{color:var(--muted)}
-.prod .why{grid-column:2/-1;font-size:.8rem;color:var(--muted);font-style:italic}
 .prod .hint{grid-column:2/-1;font-size:.8rem;color:var(--muted)}
 .prod-act{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--chip);padding:4px 6px 8px}
 .prod-act .hint{flex-basis:100%;font-size:.8rem;color:var(--muted)}
@@ -261,6 +253,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .btn.small{padding:3px 10px;min-height:30px;font-size:.88rem}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#ed-save .field{margin:0 0 8px}
 .field{display:flex;flex-direction:column;gap:6px;font-size:.9rem;color:var(--muted)}
 input[type=text],input:not([type]),select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 9px;min-height:36px;min-width:0}
 #hc-save input{flex:1 1 10em}
@@ -471,12 +464,11 @@ dialog.tdlg.qdlg{width:min(1040px,calc(100vw - 24px));padding:52px 46px 44px}
       <div id="sel-actions" class="sel-actions" hidden></div>
       <div id="details"></div>
     </section>
-    <div id="ed-msg" class="note" role="alert" hidden></div>
+    <div id="ed-msg" class="msg" role="alert" hidden></div>
     <section id="tour-add">
       <div id="tour-pick">
-      <button class="btn" type="button" id="ed-custom-hc">+ Build a custom HIL Connect</button>
       <input id="ed-search" type="search" placeholder="Search products" aria-label="Search products" autocomplete="off">
-      <div class="chips" id="ed-cats" role="group" aria-label="Category"></div>
+      <div class="seg" id="ed-cats" role="group" aria-label="Show only these groups"></div>
       </div>
       <ul id="ed-products" class="prod-list"></ul>
     </section>
@@ -545,11 +537,20 @@ dialog.tdlg.qdlg{width:min(1040px,calc(100vw - 24px));padding:52px 46px 44px}
         <summary>Rename or delete saved racks<span id="ed-manage-count"></span></summary>
         <ul id="ed-saved" class="saved-list"></ul>
       </details>
-      <label class="field"><span>Testbed name (on the door)</span><input id="ed-testbed" maxlength="60" autocomplete="off"></label>
-      <form id="ed-save" class="row">
-        <input id="ed-name" maxlength="60" placeholder="Rack name" aria-label="Rack name" autocomplete="off">
-        <button class="btn primary" type="submit">Save rack</button>
+      <form id="ed-save">
+        <label class="field"><span>Rack name (also on the door)</span><input id="ed-name" maxlength="60" autocomplete="off"></label>
+        <div class="row">
+          <button class="btn primary" type="submit">Save rack</button>
+          <button class="btn" type="button" id="ed-link">Copy link</button>
+        </div>
       </form>
+      <div id="ed-replace" class="confirm" role="alertdialog" aria-labelledby="ed-replace-text" hidden>
+        <p id="ed-replace-text"></p>
+        <div class="row">
+          <button class="btn primary" type="button" id="ed-replace-yes">Yes, replace it</button>
+          <button class="btn" type="button" id="ed-replace-no">Cancel</button>
+        </div>
+      </div>
       <p id="ed-save-msg" class="hint" role="status"></p>
       <p id="ed-where" class="hint"></p>
     </section>
@@ -578,16 +579,6 @@ dialog.tdlg.qdlg{width:min(1040px,calc(100vw - 24px));padding:52px 46px 44px}
         <label><input type="checkbox" id="show-io" checked><span>IO cables</span></label>
         <label><input type="checkbox" id="show-par" checked><span>Paralleling cables</span></label>
         <label><input type="checkbox" id="show-pc" checked><span>PC cables</span></label>
-      </div>
-    </section>
-    <section>
-      <div class="label">Look from</div>
-      <div class="views" id="views">
-        <button class="btn" type="button" data-view="front">Front</button>
-        <button class="btn" type="button" data-view="back">Back</button>
-        <button class="btn" type="button" data-view="left">Left</button>
-        <button class="btn" type="button" data-view="right">Right</button>
-        <button class="btn" type="button" data-view="top">Top</button>
       </div>
     </section>
     </div>
@@ -686,7 +677,6 @@ dialog.tdlg.qdlg{width:min(1040px,calc(100vw - 24px));padding:52px 46px 44px}
         <ul id="hc-saved"></ul>
       </section>
     </div>
-    <div id="stats"></div>
   </aside>
 </div>
 <!-- pack:entry -->

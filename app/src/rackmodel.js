@@ -151,7 +151,7 @@ export function checkPlace(lib, cfg, cand, ignoreId = null) {
     if (notPlaceable(lib, cand.carries)) return `${dn} can't be placed yet: model not yet available.`;
   } else {
     const dn = deviceName(lib, cand);
-    if (dn && isDeskDevice(lib, dn)) return `${dn} is a desk device. In a rack it needs a shelf: add “Rack shelf with ${dn}” instead.`;
+    if (dn && isDeskDevice(lib, dn)) return `${dn} is a desk device. In a rack it needs a shelf: add ${dn} from the product list, it comes with one.`;
   }
   const u = itemUnits(lib, cand);
   if (!u) return `The height of ${name} isn't known.`;
@@ -170,6 +170,9 @@ export function checkPlace(lib, cfg, cand, ignoreId = null) {
   }
   return null;
 }
+
+/** Can `cand` stand in a rack at all? Asked of an empty full-height rack. The product list offers only what can. */
+export function fitsARack(lib, cand) { return checkPlace(lib, { items: [] }, { ...cand, unit: 1 }) == null; }
 
 /** Lowest unit where `cand` fits, or null. */
 export function lowestFree(lib, cfg, cand, ignoreId = null) {

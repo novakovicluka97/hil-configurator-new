@@ -118,7 +118,7 @@ async function buildScene() {
   renderPrices();
   viewer.invalidate();
   // switch port rule: say it where the user is looking, unless a message is already showing
-  if (plan.network?.message && $('#ed-msg').hidden) editor.message(plan.network.message, 'warn');
+  if (plan.network?.message && $('#ed-msg').hidden) editor.message(plan.network.message);
 }
 
 /** What a click in rack mode can hit: units, cables, and the things that stand in the way (rack, desk). */
@@ -136,25 +136,44 @@ function refreshPicks() {
 const currentSetup = () => (state.mode === 'desk' ? { scene: 'desk', ...desk.cfg } : state.config);
 
 /**
- * Two pictures of the setup for the PDF: light background whatever the page's theme, nothing selected.
- * Rack: front and back. Desk: the usual view and from above (its back is only the pegboard).
+ * The rack alone for the PDF, front and back, cut out on white: no desk, figure, floor or marks, and no cables that leave the rack.
+ * An open door is closed for the picture; a door the visitor hid stays hidden.
  */
-function pictures() {
+function rackPictures() {
+  const { rackObj, items, cableDraw, cables } = state;
+  const rack = [rackObj.root, items.group, cableDraw.group];
+  const away = cableDraw.meshes.filter((m, i) => cables.cables[i].type === 'pc' && cables.cables[i].to === null);
+  const touched = [...viewer.scene.children.filter(o => !o.isLight), ...away].map(o => [o, o.visible]);
+  const turn = rackObj.door?.rotation.y;
+  try {
+    for (const [o] of touched) o.visible = rack.includes(o);
+    if (rackObj.door) rackObj.door.rotation.y = 0;
+    items.dim(null);
+    cableDraw.highlight(new Set());
+    rackObj.root.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(rackObj.root).expandByScalar(0.004);
+    return [{ label: 'Front', ...viewer.portrait(box, [0.1, 0.03, 1]) }, { label: 'Back', ...viewer.portrait(box, [-0.1, 0.03, -1]) }];
+  } finally {
+    for (const [o, on] of touched) o.visible = on;
+    if (rackObj.door) rackObj.door.rotation.y = turn;
+    if (state.mode === 'rack') select(state.selectedId);     // the selected unit or cable stands out again
+    viewer.invalidate();
+    viewer.frame();       // the screen shows the visitor's own view again before the browser paints
+  }
+}
+
+/** Two pictures of the desk for the PDF: the usual view and from above. Light background whatever the page's theme, nothing selected. */
+function deskPictures() {
   const light = { ...themeColors(), bg: '#ffffff', floor: '#eceef1', label: '#3d454f' };
-  const marks = [hilite, ...endHilites, desk?.hilite].filter(o => o?.visible);
+  const marks = [desk.hilite].filter(o => o?.visible);
   try {
     viewer.setBackground(light.bg);
     scenery.setTheme(light);
-    if (state.mode === 'desk') desk.setTheme(light);
+    desk.setTheme(light);
     for (const o of marks) o.visible = false;
-    const s = viewer.stock;
-    const from = (view, dir) => { const t = s.snapTarget(view); return viewer.shot(t.clone().addScaledVector(t.clone().set(...dir).normalize(), s.snapDist(view) * 0.92), t); };   // a little closer than on screen
-    if (state.mode === 'desk') {
-      const top = s.snapTarget('top');
-      return [{ label: 'Your desk', ...viewer.shot(s.target.clone().lerp(s.position, 0.6), s.target, 1680, 700) },   // closer than on screen
-        { label: 'From above', ...viewer.shot(top.clone().addScaledVector(top.clone().set(0, 1, 0.0001).normalize(), 2.7), top, 1680, 700) }];
-    }
-    return [{ label: 'Front', ...from('front', [0.14, 0.1, 1]) }, { label: 'Back', ...from('back', [-0.14, 0.1, -1]) }];
+    const s = viewer.stock, top = s.snapTarget('top');
+    return [{ label: 'Your desk', ...viewer.shot(s.target.clone().lerp(s.position, 0.6), s.target, 1680, 700) },   // closer than on screen
+      { label: 'From above', ...viewer.shot(top.clone().addScaledVector(top.clone().set(0, 1, 0.0001).normalize(), 2.7), top, 1680, 700) }];
   } finally {
     for (const o of marks) o.visible = true;
     applyTheme();
@@ -167,7 +186,7 @@ async function savePdf(visitor = null) {
   if (!state.parts) throw new Error('The parts list is not ready yet.');
   const desk_ = state.mode === 'desk';
   return saveQuotePdf({ title: desk_ ? '' : state.config.testbedName, kind: desk_ ? 'Desk setup' : 'Rack setup', academic,
-    parts: state.parts, pictures: pictures(), visitor, link: await setupLink(currentSetup()) });
+    parts: state.parts, pictures: desk_ ? deskPictures() : rackPictures(), visitor, link: await setupLink(currentSetup()) });
 }
 
 /** Open the setup that the page address carries (the link printed in a PDF). */
@@ -180,12 +199,11 @@ async function openLink() {
       await desk.commit(cfg, ['Setup opened from your link.', 'ok']);
     } else {
       if (state.mode !== 'rack') await setMode('rack');
-      const problems = editor.load(cfg);
-      if (!problems.length) editor.message('Setup opened from your link.');
+      editor.load(cfg);
     }
   } catch (e) {
     console.warn('Setup link not opened:', e);
-    editor.message('This link could not be read, so nothing was changed.', 'warn');
+    editor.message('This link could not be read, so nothing was changed.');
   }
   // the long link leaves the address bar; what stays is the mode, as everywhere else
   history.replaceState(null, '', location.pathname + location.search + (state.mode === 'desk' ? '#desk' : state.mode === 'hilconnect' ? '#hil-connect' : ''));
@@ -273,7 +291,7 @@ function tierControl(it, set = null) {
       if (set) { set(t); return; }
       const cfg = JSON.parse(JSON.stringify(state.config)), x = cfg.items.find(i => i.id === it.id);
       if (t === 'base') delete x.hilcore; else x.hilcore = t;
-      editor.commit({ cfg }, t === 'base' ? 'HILCore Base: included in the device price.' : `${TIERS[t]}: on request, needs consultation with sales.`);
+      editor.commit({ cfg });
     });
     seg.append(b);
   }
@@ -566,7 +584,6 @@ function wireControls() {
     if (b.dataset.rack !== state.config.rack) editor.commit({ cfg: { ...state.config, rack: b.dataset.rack } });
   });
   for (const b of document.querySelectorAll('#door button')) b.addEventListener('click', () => setDoor(b.dataset.door));
-  for (const b of document.querySelectorAll('#views button')) b.addEventListener('click', () => viewer.snap(b.dataset.view));
   $('#guide').addEventListener('click', () => guide(state.mode));
   for (const b of document.querySelectorAll('#mode button')) b.addEventListener('click', () => {
     if (b.dataset.mode !== state.mode) setMode(b.dataset.mode).catch(fail);
@@ -583,30 +600,24 @@ function wireControls() {
   $('#ed-confirm-no').addEventListener('click', () => { confirmBox.hidden = true; });
   $('#ed-confirm-yes').addEventListener('click', () => {
     confirmBox.hidden = true;
-    const n = state.config.items.length;
-    editor.commit({ cfg: { ...EMPTY, rack: state.config.rack, testbedName: state.config.testbedName, cables: state.config.cables } },
-      `Rack emptied (${n} unit${n > 1 ? 's' : ''} removed). Undo brings them back.`);
+    editor.commit({ cfg: { ...EMPTY, rack: state.config.rack, testbedName: state.config.testbedName, cables: state.config.cables } });
+    editor.savedAs = null;            // a new rack: saving it must not silently replace the saved one
     select(null);
   });
-  $('#ed-custom-hc').addEventListener('click', () => setMode('hilconnect', hc.presetDraft('empty')).catch(fail));
   for (const b of document.querySelectorAll('#ed-examples button')) {
-    b.addEventListener('click', async () => {
-      editor.load(await adapter.loadJSON(`configs/example-${b.dataset.example}.json`));
-      editor.message(`${b.textContent} example loaded: cabled${prices && SHOW ? ' and priced' : ''}.`);
-    });
+    b.addEventListener('click', async () => editor.load(await adapter.loadJSON(`configs/example-${b.dataset.example}.json`)));
   }
   $('#ed-sample').addEventListener('click', async () => editor.load(await adapter.loadJSON(SAMPLE)));
   $('#ed-open').addEventListener('change', async (e) => {
     const name = e.target.value;
     e.target.value = '';
     if (!name) return;
-    const r = await adapter.loadRack(name);
-    if (r) { editor.load(r); $('#ed-name').value = r.name; } else editor.message(`The rack “${name}” no longer exists.`, 'warn');
+    await editor.openRack(name);
   });
   hc.onUseInRack = async (draft) => {
     const id = hc.rackItem.id;
     await setMode('rack');
-    editor.commit(replaceItem(state.config, id, draftFields(draft)), 'HIL Connect updated.');
+    editor.commit(replaceItem(state.config, id, draftFields(draft)));
     select(id);
   };
   // HIL Connect mode on its own: add the HIL Connect to the rack as a new unit, in the lowest free space
@@ -614,9 +625,9 @@ function wireControls() {
     await setMode('rack');
     const cand = { product: 'hil-connect-chassis', ...draftFields(draft) };
     const unit = lowestFree(lib, state.config, cand);
-    if (unit == null) { editor.message(`There is no free space of ${itemUnits(lib, cand)}U in this rack for the HIL Connect. Make room, or choose a taller rack.`, 'warn'); return; }
+    if (unit == null) { editor.message(`There is no free space of ${itemUnits(lib, cand)}U in this rack for the HIL Connect. Make room, or choose a taller rack.`); return; }
     const r = addItem(lib, state.config, { ...cand, unit });
-    if (editor.commit(r, `HIL Connect, ${draft.title} added at U${unit}–U${unit + 5}.`)) select(r.id);
+    if (editor.commit(r)) select(r.id);
   };
   hc.onSaved = () => editor.refreshSaved();
   hc.onBack = () => { const id = hc.rackItem?.id ?? null; setMode('rack').then(() => select(id)).catch(fail); };
@@ -640,12 +651,6 @@ function wireControls() {
   });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
   new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  setInterval(() => {
-    const s = viewer.stats();
-    // the view draws only when something changes: while it rests there is no frame rate to show
-    const text = s.resting ? `${s.pieces} pieces drawn · resting` : `${s.pieces} pieces drawn · ${s.frameMs.toFixed(1)} ms/frame (${s.fps.toFixed(0)} fps) · ${s.cpuMs.toFixed(1)} ms CPU`;
-    if ($('#stats').textContent !== text) $('#stats').textContent = text;
-  }, 1000);
 }
 
 /** The loading note under the 3D view: what is happening and how far along it is (share: 0 to 1). */
@@ -748,7 +753,7 @@ async function start() {
   const load0 = editor.load.bind(editor);
   editor.load = (cfg, ...rest) => {
     const r = replaceWithdrawn(cfg), out = load0(r.cfg, ...rest);
-    if (r.swapped.length) editor.message(`No longer sold, replaced: ${r.swapped.join(', ')}.`, 'warn');
+    if (r.swapped.length) editor.message(`No longer sold, replaced: ${r.swapped.join(', ')}.`);
     return out;
   };
   state.config = { ...EMPTY };

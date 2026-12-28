@@ -10,15 +10,14 @@ const PHONE = matchMedia('(max-width:760px)');
 // corner: the control fills the screen, so the text sits in its corner. phone: a smaller control to light up on a phone.
 const GUIDES = {
   rack: [
-    [null, 'Welcome', 'Build your HIL test bench in 3D and ask for a quote. This guide shows you how, in 10 short steps.'],
+    [null, 'Welcome', 'Build your HIL test bench in 3D and ask for a quote. This guide shows you how, in 9 short steps.'],
     ['#view', 'The 3D view', 'Try it now: drag to turn the rack, scroll or pinch to zoom. Click a device or a cable to select it.', 'over', { corner: true }],
     ['#cube', 'View cube', 'Click a side of the cube to look from the front, the back, a side or the top.', 'left'],
-    ['#mode', 'Rack, Desk or HIL Connect', 'Pick what you build: a full rack, a small setup on a desk, or your own HIL Connect.', 'left'],
+    ['#mode', 'Rack, Desk or HIL Connect', 'Pick what you build: a full rack, a small setup on a desk, or a HIL Connect with your own mix of cards.', 'left'],
     ['#tour-add', 'Add a product', 'Search or filter the list. Click the + next to a product, or drag it onto the rack. Try it now.', 'left'],
-    ['#ed-custom-hc', 'Custom HIL Connect', 'Need your own mix of cards? This button lets you build a HIL Connect slot by slot.', 'left', { look: true }],
     ['#tour-map', 'Your rack, to scale', 'Click a unit to select it. Drag it to move it, or use the small buttons that appear on it in the 3D view.', 'left'],
     ['#cab-routing', 'Cables', 'Cables are drawn for you. Here you choose how they run. The cable products you need are listed below.', 'left'],
-    ['#tour-rack', 'Start over, examples, save', 'Undo a step, load an example rack, or save your rack. Rack height and door are just below.', 'left'],
+    ['#tour-rack', 'Start over, examples, save', 'Undo a step, load an example rack, save your rack, or copy a link to it. Rack height and door are just below.', 'left'],
     ['#rfq', 'Request a Quote', 'Done building? This button sends the setup to Typhoon HIL. You also get a PDF with pictures and the parts list.', 'top', { look: true }],
   ],
   desk: [

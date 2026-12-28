@@ -62,11 +62,11 @@ function narrow(text) {
 const today = () => new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
 /**
- * @param o.title     name of the setup (the rack's testbed name)
+ * @param o.title     name of the setup (the rack's name)
  * @param o.kind      'Rack setup' | 'Desk setup'
  * @param o.academic  academic or commercial use
  * @param o.parts     parts list (pricing.partsList); prices in it are ignored
- * @param o.pictures  [{label, url (JPEG data URL), w, h}]
+ * @param o.pictures  [{label, url (JPEG data URL), w, h}]: wide ones go on the first page, tall ones (the rack) share the last page
  * @param o.visitor   {name, company, country} from the quote form, or null
  * @param o.link      address that opens this setup again, or null
  * -> the file name it was saved under
@@ -113,27 +113,16 @@ export async function saveQuotePdf(o) {
     y += 11;
   }
 
-  // ---- pictures: wide ones under each other, the rest side by side ----
-  const pics = (o.pictures ?? []).filter(p => p?.url);
-  if (pics.length && pics[0].w / pics[0].h > 1.8) {
-    for (const p of pics) {
-      const ph = inner * p.h / p.w;
-      doc.addImage(p.url, 'JPEG', M, y, inner, ph, undefined, 'FAST');
-      doc.setDrawColor(...LINE); doc.rect(M, y, inner, ph);
-      font(8, 'normal', GREY); doc.text(p.label.toUpperCase(), M, y + ph + 4);
-      y += ph + 8;
-    }
-    y += 5;
-  } else if (pics.length) {
-    const gap = 4, pw = (inner - gap * (pics.length - 1)) / pics.length, ph = pw * pics[0].h / pics[0].w;
-    pics.forEach((p, i) => {
-      const x = M + i * (pw + gap);
-      doc.addImage(p.url, 'JPEG', x, y, pw, ph, undefined, 'FAST');
-      doc.setDrawColor(...LINE); doc.rect(x, y, pw, ph);
-      font(8, 'normal', GREY); doc.text(p.label.toUpperCase(), x, y + ph + 4);
-    });
-    y += ph + 13;
+  // ---- wide pictures: under each other, before the parts list ----
+  const pics = (o.pictures ?? []).filter(p => p?.url), tall = pics.filter(p => p.w <= p.h * 1.8), wide = pics.filter(p => !tall.includes(p));
+  for (const p of wide) {
+    const ph = inner * p.h / p.w;
+    doc.addImage(p.url, 'JPEG', M, y, inner, ph, undefined, 'FAST');
+    doc.setDrawColor(...LINE); doc.rect(M, y, inner, ph);
+    font(8, 'normal', GREY); doc.text(p.label.toUpperCase(), M, y + ph + 4);
+    y += ph + 8;
   }
+  if (wide.length || who.length) y += 5;
 
   // ---- parts list ----
   const X = { part: M + 2, name: M + 44, qty: W - M - 2 }, nameW = X.qty - X.name - 14;
@@ -180,6 +169,18 @@ export async function saveQuotePdf(o) {
     font(9.5, 'bold', RED); doc.textWithLink('Open this setup in the configurator', M + 43, y, { url: o.link });
     const tw = doc.getTextWidth('Open this setup in the configurator');
     doc.setDrawColor(...RED); doc.setLineWidth(0.25); doc.line(M + 43, y + 0.9, M + 43 + tw, y + 0.9);
+  }
+
+  // ---- tall pictures: a last page of their own, side by side, all at one scale and as large as the page allows ----
+  if (tall.length) {
+    doc.addPage();
+    const gap = 6, top = 15, cell = (inner - gap * (tall.length - 1)) / tall.length;
+    const k = Math.min(...tall.map(p => Math.min(cell / p.w, (H - 17 - top) / p.h)));
+    tall.forEach((p, i) => {
+      const x = M + i * (cell + gap);
+      font(8, 'normal', GREY); doc.text(p.label.toUpperCase(), x + cell / 2, top - 4, { align: 'center' });
+      doc.addImage(p.url, 'JPEG', x + (cell - p.w * k) / 2, top, p.w * k, p.h * k, undefined, 'FAST');
+    });
   }
 
   // ---- foot, on every page ----
