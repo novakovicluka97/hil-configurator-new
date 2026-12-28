@@ -754,6 +754,17 @@ export async function adminTests(browser) {
     await title.fill('Blue Box 3+');
     check('the short name is made from the title', (await short.innerText()) === 'blue-box-3-plus', await short.innerText());
     await title.fill(was);
+    // a product that visitors cannot pick shows its "Visible" tick off and locked. The admin's own choice comes back with a 3D model.
+    const bare = card('current-output-card-5arms'), tick = bare.locator('.adm-act input[type=checkbox]'), bareModel = bare.locator('.adm-pair select').nth(1);
+    const tickIs = async () => `${await tick.isChecked() ? 'on' : 'off'}, ${await tick.isDisabled() ? 'locked' : 'free'}`;
+    check('no 3D model: the "Visible" tick is off and locked', (await tickIs()) === 'off, locked', await tickIs());
+    await bareModel.selectOption('box');
+    check('with a 3D model the tick is back on and free', (await tickIs()) === 'on, free', await tickIs());
+    await tick.uncheck();
+    await bareModel.selectOption('none');
+    await bareModel.selectOption('box');
+    check('a tick the admin took off stays off', (await tickIs()) === 'off, free', await tickIs());
+    await bareModel.selectOption('none');
     check('the products show the app\'s own rules as ticks', (await ticked('hil404')).join() === 'hil404' && (await ticked('hil506-plus')).sort().join() === 'hil506-plus,hil606' && (await ticked('remote-io')).join() === 'hil606,HIL604',
       JSON.stringify([await ticked('hil404'), await ticked('hil506-plus'), await ticked('remote-io')]));
     // a HIL Connect card is shown from behind, where its black connectors are. From the front it is a bare red board with no black on it.
@@ -903,6 +914,8 @@ export async function codeTests(browser) {
     };
     check("a saved Universal has Typhoon's own code", (await save('universal')) === UNIVERSAL, await code.innerText());
     check('the code stands where the date was', await row.locator('.when').count() === 0);
+    const offered = await page.locator('#hc-picker').innerText();
+    check('the card list leaves out cards without a 3D model', /Digital Input/i.test(offered) && !/5Arms|PSU|no 3D model/i.test(offered), offered.replace(/\s+/g, ' ').slice(0, 300));
     await row.locator('.hc-copy').click();
     check('"Copy" copies the code', (await page.evaluate(() => navigator.clipboard.readText())) === UNIVERSAL);
     const bms = await save('bms');

@@ -39,6 +39,7 @@ const h = (tag, attrs = {}, ...kids) => {
 /** The short name under a product's title: always made from the title. The id that saved setups and rules use stays hidden and never changes. */
 const slug = (name) => name.toLowerCase().replaceAll('+', ' plus ').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const NOTES = 'Notes (not visible externally)';
+const CANNOT_PICK = 'visitors cannot pick it';
 const when = (iso) => iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
 
 export class AdminPanel {
@@ -128,7 +129,7 @@ export class AdminPanel {
     const rules = new RuleFields(this.lib, h, (k, m) => this.rowAs(p, k, m), p.specs);
     this.ruleFields.set(p.id, rules);
     rules.show(now.kind, now.model);
-    const vis = h('input', { type: 'checkbox', checked: !p.hidden });
+    const vis = this.visibleBox(!p.hidden);
     const title = h('strong', {}, p.name), short = h('code', {}, slug(p.name)), where = h('span', { className: 'adm-tag' }), pic = h('div', { className: 'adm-pic' });
     const see = h('button', { type: 'button', className: 'btn small' }, 'View in 3D');
     const save = h('button', { type: 'button', className: 'btn small primary', disabled: true }, 'Save');
@@ -137,7 +138,7 @@ export class AdminPanel {
     const msg = h('span', { className: 'hint adm-msg', role: 'status' }, o ? `Last edit: ${o.updated_by}, ${when(o.updated_at)}` : '');
     const field = (label, input) => h('label', { className: 'tf' }, h('span', {}, label), input);
 
-    const card = h('div', { className: 'adm-row' + (p.hidden ? ' is-hidden' : ''), 'data-product': p.id },
+    const card = h('div', { className: 'adm-row', 'data-product': p.id },
       h('div', { className: 'adm-look' }, pic, see),
       h('div', { className: 'adm-fields' },
         h('div', { className: 'adm-id' }, title, where, added ? h('span', { className: 'adm-tag' }, 'added by an admin') : null, short),
@@ -145,13 +146,15 @@ export class AdminPanel {
         look.note,
         rules.el,
         field(NOTES, desc)),
-      h('div', { className: 'adm-act' }, h('label', { className: 'adm-check' }, vis, h('span', {}, 'Visible')), save, back, del, msg));
+      h('div', { className: 'adm-act' }, h('label', { className: 'adm-check' }, vis.el, h('span', {}, 'Visible')), save, back, del, msg));
 
     const draw = () => {
       const m = look.value();
       this.picture(pic, m);
       see.hidden = m === 'none';
       where.textContent = this.placeOf(p.id, look.kind.value, m);
+      vis.follow(where.textContent);
+      card.classList.toggle('is-hidden', !vis.el.checked);
       if (this.open3d?.card === card) this.show3D(card, pic, m, name.value, rules.size());
     };
     const differs = () => own && (name.value.trim() !== own.name || sku.value.trim() !== own.sku || look.kind.value !== own.kind || look.value() !== own.model
@@ -160,7 +163,7 @@ export class AdminPanel {
     if (back) back.hidden = !differs();
     for (const e of [name, sku, desc]) e.addEventListener('input', touch);
     name.addEventListener('input', () => { short.textContent = slug(name.value); });
-    vis.addEventListener('change', () => { touch(); card.classList.toggle('is-hidden', !vis.checked); });
+    vis.el.addEventListener('change', () => { touch(); card.classList.toggle('is-hidden', !vis.el.checked); });
     look.onchange = () => { rules.show(look.kind.value, look.value()); touch(); draw(); };
     rules.onchange = (what) => { touch(); if (what === 'size' && this.open3d?.card === card) draw(); };
     see.addEventListener('click', () => (this.open3d?.card === card ? this.close3D() : this.show3D(card, pic, look.value(), name.value, rules.size(), see, draw)));
@@ -192,11 +195,11 @@ export class AdminPanel {
       const m = look.value(), k = look.kind.value, keep = (v, same) => (own && v === same ? '' : v);
       try {
         const body = { id: p.id, name: keep(name.value.trim(), own?.name), sku: keep(sku.value.trim(), own?.sku), description: keep(desc.value.trim(), own?.description.trim()),
-          kind: keep(k, own?.kind), model: keep(m, own?.model), visible: vis.checked, specs: rules.value(), pairs: rules.pairs() };
+          kind: keep(k, own?.kind), model: keep(m, own?.model), visible: vis.wanted, specs: rules.value(), pairs: rules.pairs() };
         const res = await api('admin/products', { method: 'POST', body });
         over.set(p.id, { ...o, ...body, sku: body.sku || null, description: body.description || null, updated_at: res.updated_at, updated_by: res.updated_by });
         const { like, device } = this.rowAs(p, k, m);
-        Object.assign(p, { name: name.value.trim(), kind: k, hidden: !vis.checked, model: undefined, box: undefined, noModel: m === 'none', like, device, specs: body.specs }, p.system ? {} : readModel(m));
+        Object.assign(p, { name: name.value.trim(), kind: k, hidden: !vis.wanted, model: undefined, box: undefined, noModel: m === 'none', like, device, specs: body.specs }, p.system ? {} : readModel(m));
         rules.specs = body.specs;
         this.keepPairs(p.id, body.pairs);
         title.textContent = p.name; short.textContent = slug(p.name);
@@ -284,9 +287,9 @@ export class AdminPanel {
   placeOf(id, kind, m) {
     id ??= 'new-product';
     const { model = null, box } = readModel(m), entry = this.lib.entries.get(model);
-    if (kind === 'hil-interface-board' || kind === 'controller') return entry?.kind === kind ? 'Desk only' : 'No 3D model: visitors cannot pick it';
+    if (kind === 'hil-interface-board' || kind === 'controller') return entry?.kind === kind ? 'Desk only' : `No 3D model: ${CANNOT_PICK}`;
     if (kind === 'hil-connect' && entry?.kind === 'card') return 'In a HIL Connect';
-    if (m === 'none') return 'No 3D model: visitors cannot pick it';
+    if (m === 'none') return `No 3D model: ${CANNOT_PICK}`;
     if (kind === 'rack') return 'Choice of racks';
     // the rack's own rules answer, asked about this product as it would be after saving
     const P = this.lib.products.get(id) ?? { id, name: 'New product' }, third_party = { ...this.lib.units.third_party };
@@ -295,7 +298,22 @@ export class AdminPanel {
       product: (x) => (x === id ? { id, name: P.name, kind, model, device: kind === 'hil-device' ? P.device ?? this.lib.deviceOf(model) : null } : this.lib.product(x)) };
     const rack = fitsARack(lib, onShelf(lib, id) ? { product: SHELF, carries: id } : { product: id });
     if (kind === 'hil-device' && entry?.kind === 'hil-device') return 'Rack and desk';
-    return rack ? 'Rack' : 'This model does not fit a rack: visitors cannot pick it';
+    return rack ? 'Rack' : `This model does not fit a rack: ${CANNOT_PICK}`;
+  }
+
+  /**
+   * The "Visible" tick. A product that visitors cannot pick shows it off and locked, whatever the admin chose.
+   * The admin's own choice is kept in `wanted`, and that is what gets saved: the tick comes back once the product has a model that works.
+   */
+  visibleBox(wanted) {
+    const el = h('input', { type: 'checkbox' });
+    const box = { el, wanted, follow: (place) => {
+      const locked = place.endsWith(CANNOT_PICK);
+      el.disabled = locked;
+      el.checked = !locked && box.wanted;
+    } };
+    el.addEventListener('change', () => { box.wanted = el.checked; });
+    return box;
   }
 
   /** The small ready-made picture of a model. Browsers fetch it only when its row comes into view. */
@@ -343,11 +361,12 @@ export class AdminPanel {
     const desc = h('textarea', { rows: 3, maxLength: 4000, placeholder: 'Only admins see this.' });
     const look = this.lookFields(null, 'third-party', 'box:1:graphite');
     const rules = new RuleFields(this.lib, h, (k, m) => this.rowAs(null, k, m));
-    const visible = h('input', { type: 'checkbox', checked: true });
+    const visible = this.visibleBox(true);
     const view = h('div', { className: 'adm-view' }), where = h('span', { className: 'adm-tag' });
     const draw = () => {
       const m = look.value();
       where.textContent = this.placeOf(null, look.kind.value, m);
+      visible.follow(where.textContent);
       if (m === 'none') { view.classList.remove('is-3d'); this.picture(view, m); } else this.show3D(null, view, m, name.value.trim(), rules.size());
     };
     look.onchange = () => { rules.show(look.kind.value, look.value()); draw(); };
@@ -360,10 +379,10 @@ export class AdminPanel {
       save.disabled = true; msg.textContent = 'Saving…';
       try {
         const m = look.value(), kind = look.kind.value, title = name.value.trim();
-        const res = await api('admin/products', { method: 'POST', body: { action: 'add', name: title, sku: sku.value, description: desc.value, visible: visible.checked, kind, model: m, specs: rules.value(), pairs: rules.pairs() } });
+        const res = await api('admin/products', { method: 'POST', body: { action: 'add', name: title, sku: sku.value, description: desc.value, visible: visible.wanted, kind, model: m, specs: rules.value(), pairs: rules.pairs() } });
         const { like, device } = this.rowAs(null, kind, m), { self, ...pairs } = rules.pairs();
         this.keepPairs(res.id, self === undefined ? pairs : { ...pairs, [res.id]: self });
-        this.lib.products.set(res.id, { like, device, specs: rules.value(), id: res.id, name: title, catalogName: title, kind, hidden: !visible.checked, added: true, noModel: m === 'none', ...readModel(m) });
+        this.lib.products.set(res.id, { like, device, specs: rules.value(), id: res.id, name: title, catalogName: title, kind, hidden: !visible.wanted, added: true, noModel: m === 'none', ...readModel(m) });
         this.adapter.reloadOverrides();
         this.status.textContent = `${title} was added. Visitors see it on their next page load.`;
         this.find = title;
@@ -381,7 +400,7 @@ export class AdminPanel {
               h('p', { className: 'hint' }, 'Shown to visitors: ', where),
               h('p', { className: 'hint' }, 'A 3D model that is not in the list still needs the developer: the model file has to be packed into the app.')),
             view)),
-        h('label', { className: 'adm-check' }, visible, h('span', {}, 'Visible to customers after saving')),
+        h('label', { className: 'adm-check' }, visible.el, h('span', {}, 'Visible to customers after saving')),
         h('div', { className: 'adm-form-act' }, save, msg)));
     draw();
     name.focus();

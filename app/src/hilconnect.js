@@ -22,7 +22,6 @@ export const HC_VIEW = {
 };
 const CHASSIS = 'HILConnect_chassis';
 const SLIDE_MS = 380;
-const NO_MODEL_YET = new Set(['hil-connect-chassis', 'hil-connect-custom', 'hil-connect-universal-configuration-with-8-modules']);
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -51,13 +50,12 @@ export class HilConnectMode {
     this.onBack = () => {};
     this._tick = (now) => this._animate(now);
 
-    // card ids with a model, their names; catalogue cards without a model yet
+    // card ids with a model, their names. A card without a model is not shown to visitors at all
     const byCard = new Map();
     for (const p of lib.products.values()) if (p.card_id) byCard.set(p.card_id, p.name);
     this.cardIds = [...lib.entries.values()].filter(e => e.kind === 'card').map(e => e.id);
     this.names = new Map(this.cardIds.map(id => [id, id === 'blank-panel' ? 'Blank panel' : byCard.get(id) ?? lib.entries.get(id).name]));
     this.cardIds.sort((a, b) => a === 'blank-panel' ? -1 : b === 'blank-panel' ? 1 : this.names.get(a).localeCompare(this.names.get(b)));
-    this.noModel = [...lib.products.values()].filter(p => p.kind === 'hil-connect' && !p.card_id && !p.hidden && !NO_MODEL_YET.has(p.id)).map(p => p.name);
     // cards an admin has hidden: left out of the picker (a slot that already holds one keeps it)
     this.hiddenCards = new Set([...lib.products.values()].filter(p => p.hidden && p.card_id).map(p => p.card_id));
     this.presets = lib.hc.configurations;
@@ -299,13 +297,6 @@ export class HilConnectMode {
       b.append(el('span', 'nm', this.name(id)), el('span', 'use', id === 'blank-panel' ? 'empty slot' : cardUse(id, this.channels)));
       if (why) b.append(el('span', 'why', 'over the backplane limit'));
       b.addEventListener('click', () => this.choose(id));
-      li.append(b);
-      return li;
-    }), ...this.noModel.map(n => {
-      const li = el('li'), b = el('button', 'card-opt');
-      b.type = 'button'; b.setAttribute('aria-disabled', 'true');
-      b.append(el('span', 'nm', n), el('span', 'why', 'no 3D model yet'));
-      b.addEventListener('click', () => { const m = $('#hc-msg'); m.textContent = `${n} can't be placed yet: it has no 3D model.`; m.hidden = false; });
       li.append(b);
       return li;
     }));

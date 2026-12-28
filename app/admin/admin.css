@@ -70,6 +70,7 @@ input[type=search],input[type=text],input:not([type]),select{font:inherit;color:
 .adm-tools input[type=search]{flex:1;min-width:200px}
 .adm-check{display:flex;gap:6px;align-items:center;cursor:pointer;font-size:var(--t-small)}
 .adm-check input{accent-color:var(--strong);width:17px;height:17px;margin:0}
+.adm-check:has(input:disabled){opacity:.5;cursor:default}
 .adm-list{display:flex;flex-direction:column;border-top:1px solid var(--line)}
 .adm-row{display:grid;grid-template-columns:240px minmax(0,1fr) 150px;gap:20px;align-items:start;border-bottom:1px solid var(--line);padding:14px 0}
 .adm-row.is-hidden{opacity:.55}
