@@ -79,7 +79,7 @@ export const asOwner = (path, body) => call(path, { token: owner.token, body });
 export async function sweep() {
   for (const email of [TEST_EMAIL, TEST_EMAIL_2]) await asOwner('admin/team', { action: 'remove', email });
   const cat = await call('catalog');
-  for (const p of Array.isArray(cat.data) ? cat.data : []) {
+  for (const p of cat.data?.products ?? []) {
     if (p.look && (p.look.name ?? '').startsWith(TEST_PRODUCT)) await asOwner('admin/products', { action: 'delete', id: p.id });
   }
 }

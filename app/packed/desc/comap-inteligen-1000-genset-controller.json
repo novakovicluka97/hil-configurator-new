@@ -1,0 +1,26 @@
+{
+ "name": "ComAp InteliGen 1000 Genset Controller",
+ "manufacturer": "ComAp",
+ "model_file": "comap-inteligen-1000-genset-controller.glb",
+ "node_groups": {
+  "hide_in_rack": [],
+  "optional_for_lightweight": [
+   "BackPorts"
+  ],
+  "all": [
+   "Body",
+   "FrontControls"
+  ]
+ },
+ "product_id": "comap-inteligen-1000-genset-controller",
+ "dimensions_mm": {
+  "width_overall": 245,
+  "height_body": 143.9,
+  "depth_overall": 65,
+  "front_projection": 15,
+  "height_overall": 143.9
+ },
+ "front_ports": [],
+ "back_ports": [],
+ "stands_on_shelf": true
+}

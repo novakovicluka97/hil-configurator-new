@@ -125,8 +125,9 @@ export function createArtifactAdapter(base = './') {
 
     /** GLB bytes of one model; `entry` is its row in packed/models.index.json. */
     async loadModelBytes(entry) {
-      if (PACK?.models[entry.id]) {
-        const r = await fetch(base + PACK.models[entry.id]);
+      const file = PACK?.models[entry.src ?? entry.id];
+      if (file) {
+        const r = await fetch(base + file);
         if (!r.ok) throw new Error(`Could not load the model ${entry.id} (HTTP ${r.status}).`);
         return gunzip(r);
       }

@@ -1,0 +1,26 @@
+{
+ "name": "SEL-735 Power Quality and Revenue Meter",
+ "manufacturer": "Schweitzer Engineering Laboratories",
+ "model_file": "sel-735-power-quality-meter.glb",
+ "node_groups": {
+  "hide_in_rack": [],
+  "optional_for_lightweight": [
+   "BackPorts"
+  ],
+  "all": [
+   "Body",
+   "BackPorts"
+  ]
+ },
+ "product_id": "sel-735-power-quality-meter",
+ "dimensions_mm": {
+  "width_overall": 144,
+  "height_body": 192,
+  "depth_overall": 172,
+  "front_projection": 10,
+  "height_overall": 192
+ },
+ "front_ports": [],
+ "back_ports": [],
+ "stands_on_shelf": true
+}

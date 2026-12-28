@@ -1,17 +1,21 @@
 // Everything around the rack: floor, contact shadows, the desk with a PC and
-// two monitors, and the scale figure. Built from simple shapes in the app;
+// two monitors. Built from simple shapes in the app;
 // generic and unbranded. Draw calls are kept low by merging per material.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { textPlane, drawLabel } from './textures.js';
 
-const RACK_HALF_W = 0.317;
+const RACK_HALF_W = 0.317;            // of a 60 cm wide rack; a wider one pushes the desk aside (setRack)
 
 // Desk and PC tower, in metres (glTF frame). The PC's network port, in the rack's
 // millimetre frame (x right, y back, z up), is where PC cables end (cables.js).
 const DESK = { X0: -1.88, X1: -0.63, Z0: -0.64, Z1: 0.08, TOP: 0.74 };
 const PC = { x: DESK.X1 - 0.24, y: 0.215, z: (DESK.Z0 + DESK.Z1) / 2 - 0.04, w: 0.2, h: 0.43, d: 0.45 };
-export const PC_PORT_MM = { x: Math.round(PC.x * 1000) + 40, y: Math.round(-(PC.z - PC.d / 2) * 1000) + 2, z: 330 };
+export const pcPort = (shift = 0) => ({ x: Math.round((PC.x - shift) * 1000) + 40, y: Math.round(-(PC.z - PC.d / 2) * 1000) + 2, z: 330 });
+/** How far the desk moves left for this rack, in metres: beside a wider rack, and clear of an open side panel (`reach`: how far it stands out). */
+export function deskShift(rackDesc, reach = 0) {
+  const half = rackDesc.outer_mm.width / 2000;
+  return Math.max(half - RACK_HALF_W, reach ? half + reach + 0.1 + DESK.X1 : 0);
+}
 
 function blob(w, d, opacity) {
   const c = document.createElement('canvas'); c.width = c.height = 128;
@@ -123,69 +127,31 @@ function monitorCables(mons, TOP, Z0) {
   return m;
 }
 
-/** Scale figure: the silhouette recoloured from the theme, its height marked beside it. */
-async function fillFigure(fig, adapter, renderer) {
-  const spec = await adapter.loadJSON('packed/scenery/tesla-silhouette.json');
-  const img = new Image();
-  img.src = adapter.assetURL('packed/scenery/' + spec.image);
-  await img.decode();
-  const c = document.createElement('canvas');
-  c.width = img.naturalWidth; c.height = img.naturalHeight;
-  const g = c.getContext('2d');
-  g.drawImage(img, 0, 0);
-  g.globalCompositeOperation = 'source-in';                  // keep the shape, colour it white
-  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-
-  const H = spec.height_m, W = spec.width_m;
-  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.35, toneMapped: false, side: THREE.DoubleSide });
-  const person = new THREE.Mesh(new THREE.PlaneGeometry(W, H), mat);
-  person.position.set(0, H / 2, 0);                        // anchor: bottom centre on the floor
-  person.userData.castsShadow = true;                      // the cut-out figure throws a shadow like a body would
-  fig.add(person);
-
-  // dimension line: floor to head, with ticks, on the far side from the rack
-  const lx = W / 2 + 0.07;
-  const pts = [[lx, 0, 0], [lx, H, 0], [lx - 0.05, 0, 0], [lx + 0.05, 0, 0], [lx - 0.05, H, 0], [lx + 0.05, H, 0]]
-    .map(p => new THREE.Vector3(...p));
-  const line = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(
-    [pts[0], pts[1], pts[2], pts[3], pts[4], pts[5]]), new THREE.LineBasicMaterial({ toneMapped: false }));
-  fig.add(line);
-  const label = textPlane(0.36, 0.09, 1200, drawLabel('1.88 m', '#000'), renderer);
-  label.position.set(lx + 0.11, H + 0.09, 0);             // above the top tick
-  const back = label.clone();                                 // readable from behind too
-  back.rotation.y = Math.PI;
-  back.position.x = lx - 0.11;
-  fig.add(label, back);
-  const sh = blob(0.7, 0.35, 0.14); fig.add(sh);
-  fig.position.set(RACK_HALF_W + 0.27 + W / 2, 0, 0.02);
-  fig.userData.setTheme = (fg) => {
-    mat.color.set(fg); line.material.color.set(fg);
-    label.userData.redraw(drawLabel(`${H.toFixed(2)} m`, fg));
-  };
-}
-
 /**
- * The floor is there at once. The desk and the figure are empty groups that fill themselves when their
- * files arrive (`ready`), so the rack never waits for them. `onChange` is called when something new can be seen.
+ * The floor is there at once. The desk is an empty group that fills itself when its
+ * files arrive (`ready`), so the rack never waits for it. `onChange` is called when something new can be seen.
  */
-export function buildScenery(adapter, renderer, viewFrom, onChange = () => {}) {
+export function buildScenery(adapter, viewFrom, onChange = () => {}) {
   const group = new THREE.Group();
   const floorMat = new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0 });
   const floor = new THREE.Mesh(new THREE.CircleGeometry(14, 64), floorMat);
   floor.rotation.x = -Math.PI / 2;
   floor.name = 'Floor';
   floor.userData.onlyCatches = true;        // shadows fall on it; it throws none (viewer.js)
-  // the soft dark patches under rack, desk and figure only ground them now; the real shadows come from the main light (viewer.js)
+  // the soft dark patches under rack and desk only ground them now; the real shadows come from the main light (viewer.js)
   const rackShadow = blob(1.0, 1.0, 0.26); rackShadow.position.set(0, 0.001, -0.24);
   const desk = new THREE.Group(); desk.name = 'Desk';
-  const figure = new THREE.Group(); figure.name = 'ScaleFigure';
-  group.add(floor, rackShadow, desk, figure);
-  let theme = null;
-  const ready = Promise.all([fillDesk(desk, adapter, viewFrom, onChange), fillFigure(figure, adapter, renderer)])
-    .then(() => { if (theme) figure.userData.setTheme(theme.label); onChange(); });
+  group.add(floor, rackShadow, desk);
+  const ready = fillDesk(desk, adapter, viewFrom, onChange).then(() => onChange());
   return {
-    group, desk, figure, rackShadow, ready,
-    setTheme(t) { theme = t; floorMat.color.set(t.floor); figure.userData.setTheme?.(t.label); },
+    group, desk, rackShadow, ready,
+    /** Make room for this rack: the desk `shift` metres to the left (deskShift), the soft shadow under it. */
+    setRack(rackDesc, shift) {
+      const half = rackDesc.outer_mm.width / 2000, y = rackDesc.footprint_mm.y;
+      desk.position.x = -shift;
+      rackShadow.scale.set(half / RACK_HALF_W, (y[1] - y[0]) / 634, 1);
+      rackShadow.position.z = -(y[0] + y[1]) / 2000 - 0.03;
+    },
+    setTheme(t) { floorMat.color.set(t.floor); },
   };
 }

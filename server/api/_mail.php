@@ -19,7 +19,7 @@
 // to a plain TLS connection. The certificate is checked.
 declare(strict_types=1);
 
-const MAIL_GROUPS = ['HIL devices', 'Interface', 'HIL Compatible® devices', 'Cables and accessories', 'Rack and third-party', 'Software, included'];
+const MAIL_GROUPS = ['HIL devices', 'Interface', 'HIL Compatible® devices', 'Cables and accessories', 'Rack and extras', 'Software, included'];
 const MAIL_MAX_LINES = 300;
 const MAIL_MAX_SETUP = 8000;   // characters of the packed setup in the link; a longer one is left out of the email
 
@@ -65,6 +65,7 @@ function mail_parts(mixed $parts): array {
   foreach (is_array($parts) ? $parts : [] as $g) {
     $group = $g instanceof stdClass ? mail_line($g->group ?? null, 60) : '';
     if ($group === 'HIL compatibles') $group = 'HIL Compatible® devices';   // a page opened before the group got its official name
+    if ($group === 'Rack and third-party') $group = 'Rack and extras';           // the same, for the group's earlier name
     if (!in_array($group, MAIL_GROUPS, true) || !is_array($g->lines ?? null)) continue;
     $lines = [];
     foreach ($g->lines as $l) {

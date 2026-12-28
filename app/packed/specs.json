@@ -33,7 +33,7 @@
    ],
    "source": "B: HIL404 page and platform comparison"
   },
-  "HIL506": {
+  "HIL506+": {
    "use": "Fast-switching power electronics (DAB, LLC, PSFB, Matrix-DAB), peak current mode control",
    "time_step": null,
    "analog_io": "16 in / 32 out",
@@ -47,7 +47,7 @@
     "Up to 6 processing cores (Zynq UltraScale SoC)",
     "8 UltraCore outputs at 140 MSPS, 14-bit, ±5 V"
    ],
-   "source": "S: technical details; M: 'HIL506 with HILCore Max for Academia'; paralleling: rules.json"
+   "source": "S: technical details; M: 'HIL506+ with HILCore Max for Academia'; paralleling: rules.json"
   },
   "HIL606": {
    "use": "Large research, testbeds",
@@ -58,7 +58,7 @@
    "hilcore_academic": "HILCore Max",
    "communication": "Ethernet, USB 3.0, CAN, RS232, GPIO, HSSL, JTAG, EtherCAT, FDCAN, SFP, QSFP",
    "time_sync": "PPS, IRIG-B",
-   "paralleling": "up to 16 units, mixable with HIL506",
+   "paralleling": "up to 16 units, mixable with HIL506+",
    "extras": [
     "Up to 8 processing cores and up to four machine solvers at the same time (FPGA configuration 3)",
     "Up to 24 average converter models at once",

@@ -13,45 +13,66 @@ export async function serverTests() {
   expect('quote requests need sign-in', await call('admin/quotes'), 401);
   expect('the products admin needs sign-in', await call('admin/products'), 401);
   expect('the team list needs sign-in', await call('admin/team'), 401);
-  expect('adding a product needs sign-in', await call('admin/products', { body: { action: 'add', name: 'x', look: { box: { units: 1, colour: 'steel' } } } }), 401);
+  expect('adding a product needs sign-in', await call('admin/products', { body: { action: 'add', name: 'x', kind: 'third-party', model: 'box:1:steel' } }), 401);
   expect('a made-up pass is refused', await call('admin/team', { token: 'abc.def' }), 401);
-  for (const f of ['api/_config.php', 'api/_lib.php', 'api/_mail.php']) {
+  for (const f of ['api/_config.php', 'api/_lib.php', 'api/_mail.php', 'api/admin/_notes.json']) {
     const r = await fetch(SITE + f, { cache: 'no-store' });
     check(`${f} is not served`, r.status === 403, `got ${r.status}`);
   }
+
+  // The product list itself is a plain file that every visitor's browser loads.
+  const list = (await (await fetch(SITE + 'packed/catalog.json', { cache: 'no-store' })).json()).products;
+  const noModel = list.filter((p) => p.kind === 'rack' && !p.model).map((p) => p.name);
+  check('every rack on the product list has a 3D model', list.some((p) => p.kind === 'rack') && !noModel.length, noModel.join(', '));
+  check('the public product list holds no internal notes', !/lead time|"description"|"notes"/i.test(JSON.stringify(list)));
 
   section('Server: products an admin adds');
   const P = (body) => asOwner('admin/products', body);
   let r = await asOwner('admin/products');
   expect('the products admin opens for an admin', r, 200);
-  check('it carries products and no prices', Array.isArray(r.data.products) && !('prices' in r.data));
-  r = await P({ action: 'add', name: `${TEST_PRODUCT} UPS`, sku: 'T-123', description: 'Test product.', look: { box: { units: 2, colour: 'steel' } } });
+  check('it carries products and no prices', Array.isArray(r.data.products) && Array.isArray(r.data.pairs) && !('prices' in r.data));
+  check('an admin gets the internal notes', /lead time/i.test(JSON.stringify(r.data.notes ?? '')));
+  r = await P({ action: 'add', name: `${TEST_PRODUCT} UPS`, sku: 'T-123', description: 'Test product.', kind: 'third-party', model: 'box:2:steel' });
   expect('add a plain rack box', r, 200);
   const id1 = r.data.id;
   check('its id starts with "added-"', /^added-/.test(id1 ?? ''), id1);
-  r = await P({ action: 'add', name: `${TEST_PRODUCT} UPS`, look: { box: { units: 1, colour: 'graphite' } } });
+  r = await P({ action: 'add', name: `${TEST_PRODUCT} UPS`, kind: 'third-party', model: 'box:1:graphite' });
   expect('add the same name again', r, 200);
   const id2 = r.data.id;
   check('the second one gets its own id', id2 && id2 !== id1, id2);
-  r = await P({ action: 'add', name: `${TEST_PRODUCT} copy`, look: { base: 'epc-power-pd-cab-hil-compatible-device' }, visible: false });
-  expect('add a copy of a HIL Compatible device', r, 200);
+  r = await P({ action: 'add', name: `${TEST_PRODUCT} copy`, kind: 'hil-compatible', model: 'epc-power-pd-cab-hil-compatible-device', visible: false, specs: { hils: { hil404: true, 'HIL602+': false }, rows: 1 } });
+  expect('add a HIL Compatible device with its own rules', r, 200);
   const id3 = r.data.id;
-  expect('no name is refused', await P({ action: 'add', name: '  ', look: { box: { units: 1, colour: 'steel' } } }), 400);
-  expect('a 99U box is refused', await P({ action: 'add', name: 'x', look: { box: { units: 99, colour: 'steel' } } }), 400);
-  expect('an unknown colour is refused', await P({ action: 'add', name: 'x', look: { box: { units: 1, colour: 'pink' } } }), 400);
-  expect('a copy of a HIL device is refused', await P({ action: 'add', name: 'x', look: { base: 'hil606' } }), 400);
-  expect('a copy of a product without a 3D model is refused', await P({ action: 'add', name: 'x', look: { base: 'epc-m-hil-compatible-system' } }), 400);
-  expect('no look is refused', await P({ action: 'add', name: 'x' }), 400);
+  expect('no name is refused', await P({ action: 'add', name: '  ', kind: 'third-party', model: 'box:1:steel' }), 400);
+  expect('a 99U box is refused', await P({ action: 'add', name: 'x', kind: 'third-party', model: 'box:99:steel' }), 400);
+  expect('an unknown colour is refused', await P({ action: 'add', name: 'x', kind: 'third-party', model: 'box:1:pink' }), 400);
+  expect('an unknown type is refused', await P({ action: 'add', name: 'x', kind: 'spaceship', model: 'none' }), 400);
+  expect('no type is refused', await P({ action: 'add', name: 'x', model: 'none' }), 400);
+  expect('no 3D model is refused', await P({ action: 'add', name: 'x', kind: 'third-party' }), 400);
+  expect('a rack of 99 units is refused', await P({ action: 'add', name: 'x', kind: 'rack', model: 'rack-42u', specs: { rack: { units: 99, width: 60, depth: 60 } } }), 400);
+  expect('a rule that is not on or off is refused', await P({ action: 'add', name: 'x', kind: 'hil-compatible', model: 'none', specs: { hils: { hil606: 'yes' } } }), 400);
+  expect('three IO rows are refused', await P({ action: 'add', name: 'x', kind: 'hil-compatible', model: 'none', specs: { rows: 3 } }), 400);
   r = await call('catalog');
-  const mine = (Array.isArray(r.data) ? r.data : []).filter((x) => [id1, id2, id3].includes(x.id));
+  const mine = (r.data?.products ?? []).filter((x) => [id1, id2, id3].includes(x.id));
   check('visitors get all three with their look', mine.length === 3 && mine.every((x) => x.look), JSON.stringify(mine).slice(0, 200));
+  check('visitors never get the internal notes', !/"description"|"notes"|Test product\./.test(JSON.stringify(r.data)));
+  const own = mine.find((x) => x.id === id3)?.specs;
+  check('the rules come back as they were saved', own?.hils?.hil404 === true && own?.hils?.['HIL602+'] === false && own?.rows === 1, JSON.stringify(own));
   check('the hidden one is marked hidden', mine.find((x) => x.id === id3)?.visible === false);
   expect('edit name, part number and text', await P({ id: id1, name: `${TEST_PRODUCT} renamed`, sku: 'T-999', description: 'New text', visible: true }), 200);
-  const row = ((await call('catalog')).data ?? []).find?.((x) => x.id === id1);
-  check('the edit is stored and the look is kept', row?.name === `${TEST_PRODUCT} renamed` && row?.sku === 'T-999' && !!row?.look?.box, JSON.stringify(row));
+  const row = (await call('catalog')).data?.products?.find((x) => x.id === id1);
+  check('the edit is stored and the 3D model is kept', row?.name === `${TEST_PRODUCT} renamed` && row?.sku === 'T-999' && row?.model === 'box:2:steel', JSON.stringify(row));
+  // "Connects with": only pairs with a test product, so no real rule is touched
+  r = await P({ action: 'add', name: `${TEST_PRODUCT} HIL`, kind: 'hil-device', model: 'HIL606', visible: false, pairs: { hil404: true, self: false } });
+  expect('add a HIL device with its pairs', r, 200);
+  const id4 = r.data.id, pairOf = async (a, b) => (await call('catalog')).data?.pairs?.find((x) => [x.a, x.b].sort().join() === [a, b].sort().join())?.allowed;
+  check('both pairs are stored', (await pairOf(id4, 'hil404')) === true && (await pairOf(id4, id4)) === false);
+  expect('a pair can go back to the app\'s own rule', await P({ id: id4, name: `${TEST_PRODUCT} HIL`, visible: false, pairs: { hil404: null } }), 200);
+  check('that pair is gone', (await pairOf(id4, 'hil404')) === undefined);
   expect('a catalogue product cannot be deleted', await P({ action: 'delete', id: 'hil606' }), 404);
-  for (const id of [id1, id2, id3]) expect(`delete ${id}`, await P({ action: 'delete', id }), 200);
-  check('no test product is left', !((await call('catalog')).data ?? []).some?.((x) => (x.look?.name ?? '').startsWith(TEST_PRODUCT)));
+  for (const id of [id1, id2, id3, id4]) expect(`delete ${id}`, await P({ action: 'delete', id }), 200);
+  const after = (await call('catalog')).data;
+  check('no test product is after, and none of its pairs', !!after?.products && !after.products.some((x) => (x.look?.name ?? '').startsWith(TEST_PRODUCT)) && !after.pairs.some((x) => [x.a, x.b].includes(id4)));
 
   section('Server: sign-in and the team');
   const T = (body, token = owner.token) => call('admin/team', { token, body });

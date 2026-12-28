@@ -1,0 +1,87 @@
+{
+ "name": "Remote IO (2U)",
+ "manufacturer": "Typhoon HIL",
+ "model_file": "remote-io.glb",
+ "rack_units": 2,
+ "rack_unit_mm": 44.45,
+ "node_groups": {
+  "hide_in_rack": [],
+  "optional_for_lightweight": [
+   "Labels"
+  ],
+  "all": [
+   "Body",
+   "Labels"
+  ]
+ },
+ "product_id": "remote-io",
+ "dimensions_mm": {
+  "width_overall": 482.4,
+  "height_body": 88,
+  "depth_overall": 348.1,
+  "front_projection": 42.7
+ },
+ "front_ports": [
+  {
+   "name": "Conn_Analog_Lower",
+   "label": "Analog I/O, lower row (DIN 41612, 96 pin)",
+   "face": "front",
+   "center_mm": {
+    "x": -64.7,
+    "y": 4.3,
+    "z": 21.6
+   },
+   "size_mm": {
+    "x": 112,
+    "y": 22,
+    "z": 15
+   }
+  },
+  {
+   "name": "Conn_Analog_Upper",
+   "label": "Analog I/O, upper row (DIN 41612, 96 pin)",
+   "face": "front",
+   "center_mm": {
+    "x": -64.7,
+    "y": 4.3,
+    "z": 48.6
+   },
+   "size_mm": {
+    "x": 112,
+    "y": 22,
+    "z": 15
+   }
+  },
+  {
+   "name": "Conn_Digital_Lower",
+   "label": "Digital I/O, lower row (DIN 41612, 96 pin)",
+   "face": "front",
+   "center_mm": {
+    "x": 64.8,
+    "y": 4.3,
+    "z": 21.6
+   },
+   "size_mm": {
+    "x": 112,
+    "y": 22,
+    "z": 15
+   }
+  },
+  {
+   "name": "Conn_Digital_Upper",
+   "label": "Digital I/O, upper row (DIN 41612, 96 pin)",
+   "face": "front",
+   "center_mm": {
+    "x": 64.8,
+    "y": 4.3,
+    "z": 48.6
+   },
+   "size_mm": {
+    "x": 112,
+    "y": 22,
+    "z": 15
+   }
+  }
+ ],
+ "back_ports": []
+}

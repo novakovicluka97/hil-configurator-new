@@ -1,0 +1,84 @@
+{
+ "name": "EPC M HIL Compatible - 500kVA Module",
+ "manufacturer": "Typhoon HIL (controllers: EPC Power)",
+ "model_file": "epc-m-hil-compatible-500kva-module.glb",
+ "rack_units": 3,
+ "rack_unit_mm": 44.45,
+ "node_groups": {
+  "hide_in_rack": [],
+  "optional_for_lightweight": [
+   "Labels"
+  ],
+  "all": [
+   "Body",
+   "FrontConnectors",
+   "Labels",
+   "BackPorts"
+  ]
+ },
+ "product_id": "epc-m-hil-compatible-500kva-module",
+ "dimensions_mm": {
+  "width_overall": 482,
+  "width_body": 428,
+  "height_body": 132.4,
+  "depth_body": 498,
+  "depth_overall": 542.5,
+  "handle_projection_front": 28.5
+ },
+ "front_ports": [
+  {
+   "name": "Conn_Analog_IO",
+   "label": "Analog I/O (DIN 41612, 96 pin), one row of HIL IO",
+   "face": "front",
+   "center_mm": {
+    "x": -64.5,
+    "y": -6.7,
+    "z": 62
+   },
+   "size_mm": {
+    "x": 112,
+    "y": 22,
+    "z": 15
+   }
+  },
+  {
+   "name": "Conn_Digital_IO",
+   "label": "Digital I/O (DIN 41612, 96 pin), one row of HIL IO",
+   "face": "front",
+   "center_mm": {
+    "x": 65.5,
+    "y": -6.7,
+    "z": 62
+   },
+   "size_mm": {
+    "x": 112,
+    "y": 22,
+    "z": 15
+   }
+  }
+ ],
+ "back_ports": [
+  {
+   "name": "Port_TCU",
+   "label": "TCU connector (to M1L..M6R on the EPC M System)",
+   "face": "rear",
+   "center_mm": {
+    "x": 60,
+    "y": 514,
+    "z": 48
+   },
+   "size_mm": {
+    "x": 38,
+    "y": 16,
+    "z": 28
+   }
+  }
+ ],
+ "rack_mounting": {
+  "ear_open_slot_z_mm": [
+   22,
+   110
+  ],
+  "ear_thickness_mm": 3
+ }
+}

@@ -1,0 +1,24 @@
+{
+ "name": "AIT HIL Controller (SGC)",
+ "manufacturer": "AIT Austrian Institute of Technology",
+ "model_file": "ait-hil-controller.glb",
+ "node_groups": {
+  "hide_in_rack": [],
+  "optional_for_lightweight": [],
+  "all": [
+   "Body",
+   "Labels",
+   "Feet"
+  ]
+ },
+ "product_id": "ait-hil-controller",
+ "dimensions_mm": {
+  "width_overall": 292,
+  "height_body": 64,
+  "depth_overall": 196,
+  "height_overall": 64
+ },
+ "front_ports": [],
+ "back_ports": [],
+ "stands_on_shelf": true
+}

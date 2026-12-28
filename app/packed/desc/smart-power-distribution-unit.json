@@ -1,0 +1,23 @@
+{
+ "name": "Smart PDU, CyberPower PDU41005 (1U)",
+ "manufacturer": "CyberPower",
+ "model_file": "smart-power-distribution-unit.glb",
+ "rack_units": 1,
+ "rack_unit_mm": 44.45,
+ "node_groups": {
+  "hide_in_rack": [],
+  "optional_for_lightweight": [],
+  "all": [
+   "Body"
+  ]
+ },
+ "product_id": "smart-power-distribution-unit",
+ "dimensions_mm": {
+  "width_overall": 482.6,
+  "height_body": 43.7,
+  "depth_overall": 116.1,
+  "front_projection": 4.1
+ },
+ "front_ports": [],
+ "back_ports": []
+}

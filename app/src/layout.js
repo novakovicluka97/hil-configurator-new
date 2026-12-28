@@ -74,7 +74,8 @@ export function layoutRack(config, lib) {
       }
       item.cards = cards;
       // `label`: name of a saved or edited configuration; else the ready-made one's name
-      item.name = it.label ? `HIL Connect, ${it.label}` : conf ? `HIL Connect, ${conf.name}` : 'HIL Connect';
+      if (it.product !== 'hil-connect-chassis') item.name = p.name;
+      else item.name = it.label ? `HIL Connect, ${it.label}` : conf ? `HIL Connect, ${conf.name}` : 'HIL Connect';
       item.configuration = it.configuration ?? null;
       item.frontText = {
         text: it.frontText ?? conf?.front_text ?? lib.hc.default_front_text,

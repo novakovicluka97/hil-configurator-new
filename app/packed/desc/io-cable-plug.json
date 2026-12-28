@@ -1,0 +1,24 @@
+{
+ "name": "HIL IO cable plug",
+ "model_file": "io-cable-plug.glb",
+ "node_groups": {
+  "all": [
+   "Insert",
+   "Hood"
+  ],
+  "with_housing": [
+   "Insert",
+   "Hood"
+  ],
+  "without_housing": [
+   "Insert"
+  ]
+ },
+ "dimensions_mm": {
+  "width": 112.4,
+  "height": 15,
+  "depth": 42.3,
+  "insert_depth": 15.2,
+  "overlap_on_male_mm": 6
+ }
+}

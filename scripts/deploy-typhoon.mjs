@@ -106,7 +106,7 @@ try {
   const tar = spawn('tar', ['-cf', '-', ...items], { cwd: stage, stdio: ['ignore', 'pipe', 'inherit'] });
   const tarDone = new Promise((ok, bad) => { tar.on('error', bad); tar.on('close', (c) => (c === 0 ? ok() : bad(new Error(`tar ended with code ${c}`)))); });
   const targets = items.map((n) => `${WEB_ROOT}/${n}`).join(' ');
-  // After unpacking: remove the old loose files (packed/ keeps only catalog.json, which the server part reads), then the
+  // After unpacking: remove the old loose files (packed/ keeps only catalog.json), then the
   // fingerprinted files that are not in today's pack and are older than a few days. Pages opened before this upload
   // may still ask for yesterday's files, so those stay for a while.
   // (The server's shell has no find or xargs, so this is plain bash.)
@@ -131,7 +131,7 @@ const checks = [
   ['', 200, 'the page'],
   [code, 200, 'the app code'],
   ['src/main.js', 404, 'the old loose code is gone'],
-  ['packed/catalog.json', 200, 'the catalogue the server part reads'],
+  ['packed/catalog.json', 200, 'the catalogue as a plain file'],
   ['admin/', 200, 'the admin page'],
   ['api/login', 401, 'sign-in refuses a wrong password', login],
   ['api/admin/quotes', 401, 'admin data needs sign-in'],
@@ -142,6 +142,7 @@ const checks = [
   ['api/_config.php', 403, 'settings file is blocked'],
   ['api/_lib.php', 403, 'helper file is blocked'],
   ['api/_mail.php', 403, 'mail helper is blocked'],
+  ['api/admin/_notes.json', 403, 'internal product notes are blocked'],
 ];
 let bad = 0;
 for (const [p, want, what, opts] of checks) {

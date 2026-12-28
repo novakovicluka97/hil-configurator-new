@@ -8,14 +8,18 @@ import { adapter } from './shell.js';
 import { Library } from './library.js';
 import { descsNeeded, layoutRack } from './layout.js';
 import { buildRack, buildItems, disposeItems, highlightBox } from './assembly.js';
-import { buildScenery, PC_PORT_MM } from './scenery.js';
+import { OPEN, sweep } from './rackdoors.js';
+import { buildDimensions } from './dimensions.js';
+import { setUnit } from './units.js';
+import { racks, withHeight, offered } from './racks.js';
+import { buildScenery, pcPort, deskShift } from './scenery.js';
 import { planCables } from './cables.js';
 import { drawCables } from './cabledraw.js';
 import { STOCK_VIEW } from './viewer.js';
 import { HilConnectMode, HC_VIEW, savedDraft } from './hilconnect.js';
 import { RackEditor } from './rackeditor.js';
-import { replaceItem, addItem, lowestFree, itemUnits } from './rackmodel.js';
-import { partsList, tiersFor, TIERS } from './parts.js';
+import { replaceItem, lowestFree, itemUnits } from './rackmodel.js';
+import { partsList } from './parts.js';
 import { PartsView } from './partsview.js';
 import { describeItem, describeCard } from './details.js';
 import { InfoPanel } from './infopanel.js';
@@ -36,14 +40,15 @@ let quote = null;
 
 const $ = (s) => document.querySelector(s);
 const SAMPLE = 'configs/sample-rack.json';
-const DOOR_OPEN = 100 * Math.PI / 180;
+const PLUG = 'io-cable-plug';           // the model of the IO cables' plug
 const EMPTY = { format: 'hil-visualizer/configuration', version: 2, scene: 'rack', rack: 'rack-42u', testbedName: 'Typhoon HIL Testbed', items: [], connections: [], parallel: [] };
 
-const state = { mode: 'rack', config: null, rack: null, layout: null, rackObj: null, items: null, selected: -1, selectedId: null, door: 'closed', rackPicks: [],
-  cables: null, cableDraw: null, selectedCable: null, showCables: { io: true, par: true, pc: true } };
+const state = { mode: 'rack', config: null, rack: null, layout: null, rackObj: null, items: null, selected: -1, selectedId: null, door: 'closed', sides: 'closed', dims: null, showDims: true, rackPicks: [],
+  cables: null, cableDraw: null, selectedCable: null, cableGroup: [], showCables: { io: true, par: true, pc: true } };
 let viewer, lib, scenery, hilite, hc, editor, info, desk;
 let hoverBox, ghostBox;          // outlines in the 3D view: the unit under the pointer in the rack strip, and where a dragged block would land
 const endHilites = [];          // outlines of the units at the other ends of the selected device's cables
+const FITS = '#1a8f3c';         // green: "it fits here", while dragging a unit and while connecting a cable
 
 function themeColors() {
   const cs = getComputedStyle(document.documentElement);
@@ -56,6 +61,7 @@ function applyTheme() {
   const t = themeColors();
   viewer.setBackground(t.bg);
   scenery?.setTheme(t);
+  state.dims?.setTheme(t);
   hilite?.userData.setColor(t.accent);
   hc?.setTheme(t);
   desk?.setTheme(t);
@@ -89,27 +95,37 @@ async function buildScene() {
     let done = 0;
     for (const id of ids) lib.template(id).then(() => progress('Loading models…', 0.5 + 0.45 * ++done / ids.length), () => {});
   }
-  const [rackObj, items] = await Promise.all([
+  const [rackObj, items, plug] = await Promise.all([
     buildRack(layout, lib, viewer.renderer, config.testbedName ?? ''),
     buildItems(layout, lib, viewer.renderer),
+    config.connections?.length ? lib.template(PLUG) : null,
   ]);
+  if (config !== state.config) {          // the visitor has chosen something else meanwhile, and its own build is next: showing this one would put the new parts list beside the old rack
+    rackObj.doorText?.geometry.dispose(); rackObj.doorText?.material.map.dispose();
+    disposeItems(items);
+    return;
+  }
   if (state.rackObj) {
     state.rackObj.doorText?.geometry.dispose(); state.rackObj.doorText?.material.map.dispose();
     state.rackObj.root.removeFromParent();
   }
   disposeItems(state.items);
   state.cableDraw?.dispose();
-  const plan = planCables(lib, config, layout, PC_PORT_MM);
-  const cableDraw = drawCables(plan.cables);
+  state.dims?.dispose();
+  const shift = deskShift(layout.rack.desc, state.sides === 'open' ? rackObj.sides[0]?.reach : 0);
+  scenery.setRack(layout.rack.desc, shift);
+  const plan = planCables(lib, config, layout, pcPort(shift));
+  const cableDraw = drawCables(plan.cables, plug?.drawParts([]));
+  const dims = buildDimensions(layout.rack.desc, themeColors());
   rackObj.root.traverse(o => { if (o.isMesh && o.name !== 'DoorGlass' && !o.parent?.name?.includes('Glass')) o.userData.blocks = true; });
-  viewer.scene.add(rackObj.root, items.group, cableDraw.group);
-  if (state.selectedCable != null && state.selectedCable >= plan.cables.length) state.selectedCable = null;
-  Object.assign(state, { rack: config.rack, layout, rackObj, items, cables: plan, cableDraw });
+  viewer.scene.add(rackObj.root, items.group, cableDraw.group, dims.group);
+  state.selectedCable = null;             // the numbers of the cables changed with the plan
+  Object.assign(state, { rack: config.rack, layout, rackObj, items, cables: plan, cableDraw, dims, deskShift: shift });
   showCables();
   const inRack = state.mode === 'rack';
   rackObj.root.visible = items.group.visible = cableDraw.group.visible = inRack;
   refreshPicks();
-  setDoor(state.door);
+  placeDoors();
   select(state.selectedId);
   renderParts();
   viewer.invalidate();
@@ -124,26 +140,29 @@ function refreshPicks() {
   state.rackObj.root.traverse(o => { if (o.userData.blocks && o !== state.rackObj.doorText) blockers.push(o); });
   scenery.desk.traverse(o => { if (o.isMesh) { o.userData.blocks = true; blockers.push(o); } });
   state.rackPicks = [...state.items.pickables, ...state.cableDraw.meshes, ...blockers];
-  if (state.mode === 'rack') viewer.pickables = state.rackPicks;
+  if (state.mode === 'rack') aim();
   viewer.invalidate();
 }
+
+/** What a click hits in rack mode. While a cable is being connected the clicks go through the cables, to the units behind them. */
+function aim() { viewer.pickables = editor?.link ? state.rackPicks.filter(o => o.userData.cable == null) : state.rackPicks; }
 
 /** The setup as the quote request and the PDF's link carry it. */
 const currentSetup = () => (state.mode === 'desk' ? { scene: 'desk', ...desk.cfg } : state.config);
 
 /**
- * The rack alone for the PDF, front and back, cut out on white: no desk, figure, floor or marks, and no cables that leave the rack.
- * An open door is closed for the picture; a door the visitor hid stays hidden.
+ * The rack alone for the PDF, front and back, cut out on white: no desk, floor or marks, and no cables that leave the rack.
+ * Open doors and side panels are closed for the picture; those the visitor hid stay hidden.
  */
 function rackPictures() {
   const { rackObj, items, cableDraw, cables } = state;
   const rack = [rackObj.root, items.group, cableDraw.group];
   const away = cableDraw.meshes.filter((m, i) => cables.cables[i].type === 'pc' && cables.cables[i].to === null);
   const touched = [...viewer.scene.children.filter(o => !o.isLight), ...away].map(o => [o, o.visible]);
-  const turn = rackObj.door?.rotation.y;
+  const hinges = [...(rackObj.door ? [rackObj.door] : []), ...rackObj.backDoor.map(h => h.pivot), ...rackObj.sides.map(h => h.pivot)], turned = hinges.map(h => h.rotation.y);
   try {
     for (const [o] of touched) o.visible = rack.includes(o);
-    if (rackObj.door) rackObj.door.rotation.y = 0;
+    for (const h of hinges) h.rotation.y = 0;
     items.dim(null);
     cableDraw.highlight(new Set());
     rackObj.root.updateMatrixWorld(true);
@@ -151,7 +170,7 @@ function rackPictures() {
     return [{ label: 'Front', ...viewer.portrait(box, [0.1, 0.03, 1]) }, { label: 'Back', ...viewer.portrait(box, [-0.1, 0.03, -1]) }];
   } finally {
     for (const [o, on] of touched) o.visible = on;
-    if (rackObj.door) rackObj.door.rotation.y = turn;
+    hinges.forEach((h, i) => { h.rotation.y = turned[i]; });
     if (state.mode === 'rack') select(state.selectedId);     // the selected unit or cable stands out again
     viewer.invalidate();
     viewer.frame();       // the screen shows the visitor's own view again before the browser paints
@@ -218,18 +237,16 @@ function renderParts() {
 function renderDeskParts() {
   if (!partsView || !desk) return;
   const c = desk.cfg, n = desk.cableCount;
-  const items = c.devices.map((product, i) => ({ id: `desk-dev-${i}`, product, hilcore: c.hilcore }));
+  const items = c.devices.map((product, i) => ({ id: `desk-dev-${i}`, product }));
   const extra = deskExtras(desk.data, c);
   // lines without an id are not catalogue products: they are listed so the picture and the list agree
-  if (n.subd) extra.push({ group: 'Cables and accessories', name: 'Sub-D cables, interface board to dSPACE unit', qty: n.subd, note: 'not a catalogue item' });
-  if (n.bnc) extra.push({ group: 'Cables and accessories', name: 'BNC cables, interface board to dSPACE unit', qty: n.bnc, note: 'not a catalogue item' });
+  if (n.subd) extra.push({ group: 'Cables and accessories', name: 'Sub-D cables, interface board to controller', qty: n.subd, note: 'not a catalogue item' });
+  if (n.bnc) extra.push({ group: 'Cables and accessories', name: 'BNC cables, interface board to controller', qty: n.bnc, note: 'not a catalogue item' });
   extra.push(c.devices.length > 1
     ? { group: 'Cables and accessories', name: 'Network switch and Ethernet cables to the laptop', note: 'shown as scenery, not a catalogue item' }
     : { group: 'Cables and accessories', name: `USB cable, ${lib.product(c.devices[0])?.name ?? 'HIL'} to laptop`, note: 'not a catalogue item' });
   state.parts = partsList(lib, { rack: null, items }, { items: items.map(x => ({ id: x.id })) }, { items: desk.cableItems() }, acadData, { academic, extra });
   partsView.render(state.parts);
-  const tier = $('#desk-tier');
-  tier.replaceChildren(...[tierControl({ product: c.devices[0], hilcore: c.hilcore }, (t) => desk.commit({ ...desk.cfg, hilcore: t === 'base' ? undefined : t }))].filter(Boolean));
 }
 
 /** Info panel in desk mode: the selected item, else the selected (or bottom) device. */
@@ -243,17 +260,17 @@ function deskInfo() {
   }
   const i = desk.selected ? +desk.selected.slice(4) : 0, product = desk.cfg.devices[i] ?? desk.cfg.devices[0];
   const model = lib.product(product)?.model;
-  try { info.item({ id: `desk-dev-${i}`, product, hilcore: desk.cfg.hilcore }, { id: `desk-dev-${i}`, parts: [{ model, pos: [0, 0, 0], hide: [] }] }); }
+  try { info.item({ id: `desk-dev-${i}`, product }, { id: `desk-dev-${i}`, parts: [{ model, pos: [0, 0, 0], hide: [] }] }); }
   catch { info.empty(); }
 }
 
 /**
  * Products no longer sold (units.json withdrawn, from catalog/withdrawn.json) -> their replacements,
- * in a rack configuration. -> {cfg, swapped: ['the earlier HIL506 → today\'s HIL506', ...]}
+ * in a rack configuration. -> {cfg, swapped: ['HIL506 → HIL506+', ...]}
  */
 function replaceWithdrawn(cfg) {
   const W = lib.units.withdrawn ?? {}, swapped = new Set();
-  const swap = (id) => { const w = W[id]; if (!w) return id; swapped.add(w.name === w.replacement_name ? `the earlier ${w.name} → today's ${w.name}` : `${w.name} → ${w.replacement_name}`); return w.replaced_by; };
+  const swap = (id) => { const w = W[id]; if (!w) return id; swapped.add(`${w.name} → ${w.replacement_name}`); return w.replaced_by; };
   const items = (cfg?.items ?? []).map(it => ({ ...it, product: swap(it.product), ...(it.carries ? { carries: swap(it.carries) } : {}) }));
   return { cfg: cfg ? { ...cfg, items } : cfg, swapped: [...swapped] };
 }
@@ -266,34 +283,6 @@ function setAcademic(on) {
   if (state.mode === 'hilconnect') hcPanel(hc.draft, hc.selected);
 }
 
-/** Commercial setup: the HILCore tier of the selected HIL device. Base comes with it; Pro and Max are for sales to advise on. */
-function tierControl(it, set = null) {
-  if (!acadData || academic) return null;
-  const dev = it.carries ?? it.product;
-  if (lib.product(dev)?.kind !== 'hil-device') return null;
-  const allowed = tiersFor(dev, acadData), cur = it.hilcore ?? 'base';
-  const box = document.createElement('div'); box.className = 'tier-pick field';
-  const lbl = document.createElement('span'); lbl.textContent = 'HILCore (commercial)';
-  const seg = document.createElement('div'); seg.className = 'seg'; seg.setAttribute('role', 'group');
-  for (const t of ['base', 'pro', 'max']) {
-    const b = document.createElement('button'); b.type = 'button'; b.textContent = TIERS[t].replace('HILCore ', '');
-    b.setAttribute('aria-pressed', String(t === cur));
-    b.disabled = !allowed.includes(t);
-    if (b.disabled) b.title = `${TIERS[t]} is not offered for ${lib.product(dev).name}`;
-    b.addEventListener('click', () => {
-      if (set) { set(t); return; }
-      const cfg = JSON.parse(JSON.stringify(state.config)), x = cfg.items.find(i => i.id === it.id);
-      if (t === 'base') delete x.hilcore; else x.hilcore = t;
-      editor.commit({ cfg });
-    });
-    seg.append(b);
-  }
-  const hint = document.createElement('span'); hint.className = 'hint';
-  hint.textContent = cur === 'base' ? 'Base comes with the device. Pro and Max need consultation with sales.' : `${TIERS[cur]} needs consultation with sales.`;
-  box.append(lbl, seg, hint);
-  return box;
-}
-
 /** HIL Connect mode: the selected card's details. */
 function hcPanel(draft, slot) {
   if (!draft) return;
@@ -303,7 +292,7 @@ function hcPanel(draft, slot) {
 }
 
 /** Is the info panel on and wide enough to show (desktop)? Then the right panel does not repeat the details. */
-const WIDE = matchMedia('(min-width:1100px)');
+const WIDE = matchMedia('(min-width:1100px)'), NARROW = matchMedia('(max-width:760px)');
 function infoShown() { return $('#app').classList.contains('info-on') && WIDE.matches; }
 
 /** Redraw what depends on whether the info panel shows. */
@@ -336,6 +325,7 @@ function unitAt(e, units) {
 
 /** New configuration from the editor: show it. */
 function onChange(cfg) {
+  editor.endLink();
   const had = new Set((state.config?.items ?? []).map(i => i.id));
   const added = loaded ? cfg.items.filter(i => !had.has(i.id)) : [];
   state.config = cfg;
@@ -357,11 +347,49 @@ function onChange(cfg) {
   });
 }
 
-function setDoor(mode) {
-  state.door = mode;
-  const d = state.rackObj?.door;
-  if (d) { d.visible = mode !== 'hidden'; d.rotation.y = mode === 'open' ? DOOR_OPEN : 0; }
-  for (const b of document.querySelectorAll('#door button')) b.setAttribute('aria-pressed', String(b.dataset.door === mode));
+/** The front and the back door: 'closed', 'open' or 'hidden'. They move together. */
+function setDoor(mode) { state.door = mode; placeDoors(); }
+
+/** The side panels: the same three. Open ones need the place where the desk stands, so it moves, and its network cable with it. */
+function setSides(mode) {
+  state.sides = mode;
+  placeDoors();
+  const r = state.rackObj;
+  if (r && deskShift(state.layout.rack.desc, mode === 'open' ? r.sides[0]?.reach : 0) !== state.deskShift) rebuild();
+}
+
+/** 'mm' or 'in': the dimensions in the 3D view and the sizes in the info panel. */
+function setUnits(unit) {
+  setUnit(unit);
+  for (const b of document.querySelectorAll('#units button')) b.setAttribute('aria-pressed', String(b.dataset.unit === unit));
+  if (state.dims) {
+    state.dims.dispose();
+    state.dims = buildDimensions(state.layout.rack.desc, themeColors());
+    viewer.scene.add(state.dims.group);
+    placeDoors();
+  }
+  if (state.selectedId != null) select(state.selectedId);
+}
+
+/** Put the doors and side panels of the rack where the switches say, and draw the floor space they need. */
+function placeDoors() {
+  const r = state.rackObj, moving = [];
+  if (r) {
+    const put = (pivot, sign, mode, angle) => {
+      pivot.visible = mode !== 'hidden';
+      pivot.rotation.y = mode === 'open' ? sign * angle : 0;
+      if (mode === 'open') moving.push({ pivot, sign, angle });
+    };
+    if (r.door) put(r.door, 1, state.door, OPEN.front);
+    for (const h of r.backDoor) put(h.pivot, h.sign, state.door, OPEN.rear);
+    for (const h of r.sides) put(h.pivot, h.sign, state.sides, OPEN.side);
+    state.dims.setOpen(sweep(moving));
+    state.dims.group.visible = state.showDims && state.mode === 'rack';
+    $('#sides-row').hidden = !r.sides.length;
+    $('#lbl-door').textContent = r.backDoor.length ? 'Front and back door' : 'Door';
+  }
+  for (const b of document.querySelectorAll('#door button')) b.setAttribute('aria-pressed', String(b.dataset.door === state.door));
+  for (const b of document.querySelectorAll('#sides button')) b.setAttribute('aria-pressed', String(b.dataset.sides === state.sides));
   viewer.invalidate();
 }
 
@@ -378,30 +406,46 @@ function showCables() {
 
 function clearEnds() { for (const h of endHilites.splice(0)) { h.removeFromParent(); h.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); } }
 
-/** Outline the other units at the ends of `cables`. */
-function showEnds(ids) {
+/** Outline these units: the ones at the other ends of the selected cables, or (green) the ones a new cable can go to. */
+function showEnds(ids, fits = false) {
   clearEnds();
-  const accent = themeColors().accent;
+  const accent = fits ? FITS : themeColors().accent;
   for (const id of ids) {
     const li = state.layout.items.find(i => i.id === id);
     const box = li && state.items.boxes.get(li.index);
     if (!box) continue;
-    const h = highlightBox(accent, 1.5);
-    h.children[0].material.opacity = 0.05;
+    const h = highlightBox(accent, fits ? 3 : 1.5);
+    h.children[0].material.opacity = fits ? 0.22 : 0.05;
     h.userData.show(box);
     viewer.scene.add(h);
     endHilites.push(h);
   }
 }
 
+/** A cable is being connected (rackeditor.js, startLink): the units that fit are green, the rest steps back, and all of them come into view. */
+function showLink(link, move = false) {
+  aim();
+  if (!link?.targets.size) return;
+  const at = (id) => state.layout.items.find(i => i.id === id)?.index, lit = [link.from, ...link.targets].map(at).filter(i => i != null);
+  state.items.dim(new Set(lit));
+  showEnds(link.targets, true);
+  if (move) {
+    const all = new THREE.Box3();
+    for (const i of lit) if (state.items.boxes.get(i)) all.union(state.items.boxes.get(i));
+    viewer.focus(all, true);
+    if (NARROW.matches) scrollTo({ top: 0, behavior: 'smooth' });       // on a phone the 3D view may be out of sight
+  }
+  viewer.invalidate();
+}
+
 /**
- * The small buttons that sit on the selected unit (up, down, copy, remove). They are part of the page, not of the
+ * The small buttons that sit on the selected unit (up, down, copy, cable, remove). They are part of the page, not of the
  * 3D picture, so after every picture they are moved to where the unit is drawn: just right of it.
  */
 const toolSpot = new THREE.Vector3();
 function placeTools() {
   const tools = $('#sel-tools');
-  const box = loaded && state.mode === 'rack' && state.selected >= 0 ? state.items?.boxes.get(state.selected) : null;
+  const box = loaded && state.mode === 'rack' && state.selected >= 0 && !editor.link ? state.items?.boxes.get(state.selected) : null;
   let at = null;
   if (box) {
     const w = viewer.el.clientWidth, h = viewer.el.clientHeight, y = (box.min.y + box.max.y) / 2;
@@ -437,9 +481,10 @@ function select(id, focus = false) {
   const cables = state.cables?.cables ?? [];
   const mine = new Set(), ends = new Set();
   if (item) cables.forEach((c, i) => { if (c.ends.includes(id)) { mine.add(i); c.ends.forEach(e => e && e !== id && ends.add(e)); } });
-  if (state.selectedCable != null) { mine.add(state.selectedCable); cables[state.selectedCable].ends.forEach(e => e && ends.add(e)); }
+  if (state.selectedCable != null) for (const i of state.cableGroup) { mine.add(i); cables[i].ends.forEach(e => e && ends.add(e)); }
   state.cableDraw?.highlight(mine, themeColors().accent);
   if (inRack) showEnds(ends); else clearEnds();
+  if (inRack && editor.link) showLink(editor.link);
   viewer.invalidate();
   editor.render();
   if (inRack && info) {
@@ -455,15 +500,39 @@ function setInfo(on) {
   refreshPanels();
 }
 
-/** Select a cable: it lights up, both ends are outlined, the panel says what it connects. */
-function selectCable(i) {
+/**
+ * Select a cable: it lights up, both ends are outlined, the panel says what it connects. `group`: the cables that light up
+ * with it. By default the two ribbons of an IO row do so together, as they are bought together.
+ */
+function selectCable(i, group = null) {
+  const all = state.cables.cables, set = all[i].set;
   state.selectedId = null;
+  state.cableGroup = group ?? (set ? all.flatMap((c, j) => (c.set === set ? [j] : [])) : [i]);
   state.selectedCable = state.selectedCable === i ? null : i;
   select(null);
 }
 
+/** The rack buttons: one per height, and under them the floor sizes this height comes in. */
+function renderRackButtons() {
+  const now = state.config.rack, all = racks(lib, now), units = all.find((r) => r.id === now)?.units, bases = all.filter((r) => r.units === units);
+  const heights = [...new Set(all.map((r) => r.units))];
+  // two racks of the same size are told apart by their names
+  const text = (r) => (bases.some((x) => x !== r && x.base === r.base) ? r.name : `${r.base} cm`);
+  const button = (label, rack, on, title) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = label; b.dataset.rack = rack; b.title = title;
+    b.setAttribute('aria-pressed', String(on));
+    b.addEventListener('click', () => { if (rack !== state.config.rack) editor.commit({ cfg: { ...state.config, rack } }); });
+    return b;
+  };
+  const had = document.activeElement?.closest?.('#rack-size, #rack-base'), at = had ? [...had.children].indexOf(document.activeElement) : -1;
+  $('#rack-size').replaceChildren(...heights.map(u => button(`${u}U`, withHeight(all, now, u), u === units, `A rack with ${u} units of height`)));
+  $('#rack-base').replaceChildren(...bases.map(r => button(text(r), r.id, r.id === now, `${r.name}: ${r.width} cm wide, ${r.depth} cm deep`)));
+  had?.children[at]?.focus();          // the buttons are new: the keyboard stays where it was
+}
+
 function renderPanel() {
-  for (const b of document.querySelectorAll('#rack-size button')) b.setAttribute('aria-pressed', String(b.dataset.rack === state.config.rack));
+  renderRackButtons();
   const om = $('#omitted');
   om.replaceChildren();
   const layout = state.config === state.layout?.config ? state.layout : layoutRack(state.config, lib);
@@ -505,6 +574,9 @@ function moveParts(toDesk) {
  *  HIL Connect mode opens with `draft` (else the last one, else Universal). */
 async function setMode(mode, draft = null, rackItem = null) {
   const was = state.mode;
+  editor.endLink();
+  openView(false);
+  $('#view-btn').hidden = mode !== 'rack';
   state.mode = mode;
   for (const b of document.querySelectorAll('#mode button')) b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
   const inRack = mode === 'rack';
@@ -512,14 +584,14 @@ async function setMode(mode, draft = null, rackItem = null) {
   if (state.cableDraw) state.cableDraw.group.visible = inRack;
   if (!inRack) clearEnds();
   scenery.desk.visible = inRack && $('#show-desk').checked;
-  scenery.figure.visible = inRack && $('#show-figure').checked;
   scenery.rackShadow.visible = inRack;
+  if (state.dims) state.dims.group.visible = inRack && state.showDims;
   $('#rack-panel').hidden = !inRack;
   if (was === 'hilconnect' && mode !== 'hilconnect') hc.close();
   if (was === 'desk' && mode !== 'desk') { desk.close(); moveParts(false); }
   const hash = (h) => { try { history.replaceState(null, '', h || location.pathname + location.search); } catch {} };
   if (inRack) {
-    viewer.pickables = state.rackPicks;
+    aim();
     viewer.setStock(STOCK_VIEW);
     select(state.selectedId);
     renderParts();
@@ -553,11 +625,20 @@ function configure(id) {
   if (item?.cards) setMode('hilconnect', itemDraft(item), { index: item.index, id, unit: item.unit, units: item.units }).catch(fail);
 }
 
+/** The small menu of the View button: doors, what is shown, and the units. A click beside it, or Esc, closes it. */
+function openView(on) {
+  $('#view-menu').hidden = !on;
+  $('#view-btn').setAttribute('aria-expanded', String(on));
+}
+
 function wireControls() {
-  for (const b of document.querySelectorAll('#rack-size button')) b.addEventListener('click', () => {
-    if (b.dataset.rack !== state.config.rack) editor.commit({ cfg: { ...state.config, rack: b.dataset.rack } });
-  });
+  $('#view-btn').addEventListener('click', () => openView($('#view-menu').hidden));
+  addEventListener('pointerdown', e => { if (!$('#view-menu').hidden && !e.target.closest?.('#view-menu, #view-btn')) openView(false); }, true);
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#view-menu').hidden) { openView(false); $('#view-btn').focus(); } });
   for (const b of document.querySelectorAll('#door button')) b.addEventListener('click', () => setDoor(b.dataset.door));
+  for (const b of document.querySelectorAll('#sides button')) b.addEventListener('click', () => setSides(b.dataset.sides));
+  $('#show-dims').addEventListener('change', e => { state.showDims = e.target.checked; placeDoors(); });
+  for (const b of document.querySelectorAll('#units button')) b.addEventListener('click', () => setUnits(b.dataset.unit));
   $('#guide').addEventListener('click', () => guide(state.mode));
   for (const b of document.querySelectorAll('#mode button')) b.addEventListener('click', () => {
     if (b.dataset.mode !== state.mode) setMode(b.dataset.mode).catch(fail);
@@ -574,19 +655,15 @@ function wireControls() {
   $('#ed-confirm-no').addEventListener('click', () => { confirmBox.hidden = true; });
   $('#ed-confirm-yes').addEventListener('click', () => {
     confirmBox.hidden = true;
-    editor.commit({ cfg: { ...EMPTY, rack: state.config.rack, testbedName: state.config.testbedName, cables: state.config.cables } });
+    editor.commit({ cfg: { ...EMPTY, rack: state.config.rack, testbedName: state.config.testbedName } });
     editor.savedAs = null;            // a new rack: saving it must not silently replace the saved one
     select(null);
   });
-  for (const b of document.querySelectorAll('#ed-examples button')) {
-    b.addEventListener('click', async () => editor.load(await adapter.loadJSON(`configs/example-${b.dataset.example}.json`)));
-  }
-  $('#ed-sample').addEventListener('click', async () => editor.load(await adapter.loadJSON(SAMPLE)));
   $('#ed-open').addEventListener('change', async (e) => {
-    const name = e.target.value;
+    const [, kind, name] = /^(ready|saved):(.*)$/.exec(e.target.value) ?? [];
     e.target.value = '';
-    if (!name) return;
-    await editor.openRack(name);
+    if (kind === 'ready') editor.load(await adapter.loadJSON(`configs/${name}.json`));
+    else if (kind) await editor.openRack(name);
   });
   hc.onUseInRack = async (draft) => {
     const id = hc.rackItem.id;
@@ -600,8 +677,7 @@ function wireControls() {
     const cand = { product: 'hil-connect-chassis', ...draftFields(draft) };
     const unit = lowestFree(lib, state.config, cand);
     if (unit == null) { editor.message(`There is no free space of ${itemUnits(lib, cand)}U in this rack for the HIL Connect. Make room, or choose a taller rack.`); return; }
-    const r = addItem(lib, state.config, { ...cand, unit });
-    if (editor.commit(r)) select(r.id);
+    editor.add({ ...cand, unit });
   };
   hc.onSaved = () => editor.refreshSaved();
   hc.onBack = () => { const id = hc.rackItem?.id ?? null; setMode('rack').then(() => select(id)).catch(fail); };
@@ -610,7 +686,6 @@ function wireControls() {
     const want = location.hash === '#hil-connect' ? 'hilconnect' : location.hash === '#desk' ? 'desk' : 'rack';
     if (want !== state.mode) setMode(want).catch(fail);
   });
-  $('#show-figure').addEventListener('change', e => { scenery.figure.visible = e.target.checked && state.mode === 'rack'; viewer.invalidate(); });
   $('#show-desk').addEventListener('change', e => { scenery.desk.visible = e.target.checked && state.mode === 'rack'; showCables(); });
   for (const [id, type] of [['#show-io', 'io'], ['#show-par', 'par'], ['#show-pc', 'pc']]) {
     $(id).addEventListener('change', e => { state.showCables[type] = e.target.checked; showCables(); });
@@ -621,6 +696,7 @@ function wireControls() {
     if (b.dataset.do === 'up') editor.nudge(1);
     else if (b.dataset.do === 'down') editor.nudge(-1);
     else if (b.dataset.do === 'copy') editor.duplicateSelected();
+    else if (b.dataset.do === 'cable') editor.startLink(state.selectedId);
     else if (b.dataset.do === 'remove') editor.removeSelected();
   });
 }
@@ -648,6 +724,8 @@ async function start() {
   viewer = early.viewer;
   viewer.onPick = (i) => {
     if (state.mode === 'rack') {
+      if (editor.link?.targets.size) { const to = state.layout?.items.find(x => x.index === i); if (to) editor.linkTo(to.id); return; }
+      editor.endLink();
       if (i && typeof i === 'object') { selectCable(i.cable); return; }
       const item = state.layout?.items.find(x => x.index === i);
       state.selectedCable = null;
@@ -666,7 +744,7 @@ async function start() {
     if (!loaded) return;
     viewer.cube.paint(); applyTheme(); rebuild();
   });
-  scenery = buildScenery(adapter, viewer.renderer, STOCK_VIEW.position, () => viewer.invalidate());
+  scenery = buildScenery(adapter, STOCK_VIEW.position, () => viewer.invalidate());
   viewer.scene.add(scenery.group);
   const [lib_, channels, acad_, specs, [anchors, compat, passthrough, stack], sample] = await Promise.all([
     Library.create(adapter),
@@ -677,6 +755,8 @@ async function start() {
     adapter.loadJSON(SAMPLE),
   ]);
   lib = lib_;
+  lib.boardFacts = compat;
+  for (const [id, src] of lib_.copies) if (channels.cards[src]) channels.cards[id] = channels.cards[src];   // a card an admin added uses the channels of the one it copies
   lib.channels = channels;
   await loadThumbs(adapter);
   performance.mark('hil:data');             // catalogue, rules and the server's answers are in
@@ -700,7 +780,7 @@ async function start() {
   desk.onChange = () => { if (state.mode === 'desk') { renderParts(); deskInfo(); } };
   desk.onSelect = () => { if (state.mode === 'desk') deskInfo(); };
   hoverBox = highlightBox('#e90c17', 1.5); hoverBox.children[0].visible = false;
-  ghostBox = highlightBox('#1a8f3c', 2.5);
+  ghostBox = highlightBox(FITS, 2.5);
   viewer.scene.add(hoverBox, ghostBox);
   editor = new RackEditor({ lib, adapter, getState: () => state, onChange, onSelect: (id) => select(id, true), onConfigure: configure, unitAt,
     onHover: (id) => {
@@ -710,15 +790,18 @@ async function start() {
       viewer.invalidate(2, false);
     },
     onGhost: (unit, units, fits) => {
-      ghostBox.userData.setColor(fits ? '#1a8f3c' : themeColors().accent);
+      ghostBox.userData.setColor(fits ? FITS : themeColors().accent);
       ghostBox.userData.show(unit != null && state.mode === 'rack' ? unitBox(unit, units) : null);
       viewer.invalidate(2, false);
-    }, onSelectCable: (i) => selectCable(i),
-    describe: (it) => describeItem(lib, state.config, state.layout?.items.find(l => l.id === it.id), it, infoShown()), tierControl });
+    }, onSelectCable: selectCable, onLink: (link) => (link ? showLink(link, true) : select(state.selectedId)),
+    describe: (it) => describeItem(lib, state.config, state.layout?.items.find(l => l.id === it.id), it, infoShown()) });
   // every rack that is opened (saved, shared, sample) gets the replacement of a withdrawn product, and says so
   const load0 = editor.load.bind(editor);
   editor.load = (cfg, ...rest) => {
-    const r = replaceWithdrawn(cfg), out = load0(r.cfg, ...rest);
+    const r = replaceWithdrawn(cfg), gone = lib.entries.get(r.cfg.rack)?.kind !== 'rack';
+    if (gone) r.cfg = { ...r.cfg, rack: offered(lib, EMPTY.rack) };      // an added rack that an admin deleted
+    const out = load0(r.cfg, ...rest);
+    if (gone) editor.message('The rack of this setup is no longer offered. It now stands in another one.');
     if (r.swapped.length) editor.message(`No longer sold, replaced: ${r.swapped.join(', ')}.`);
     return out;
   };
@@ -726,19 +809,21 @@ async function start() {
   progress('Loading models…', 0.5);
   applyTheme();
   wireControls();
-  editor.load(sample);
+  editor.load({ ...sample, rack: offered(lib, sample.rack) });
   editor.refreshSaved();
-  // the desk and the figure join the picture when their files are in; then they also stop clicks that land on them
+  // the desk joins the picture when its files are in; then it also stops clicks that land on it
   scenery.ready.then(() => { applyTheme(); refreshPicks(); showCables(); }).catch((e) => console.warn('Scenery not loaded:', e.message ?? e));
   await building;
   if (isSetupHash(location.hash)) await openLink();
   else if (location.hash === '#hil-connect') await setMode('hilconnect');
   else if (location.hash === '#desk') await setMode('desk');
+  await building;                          // a setup from a link is built by now: nothing may be thrown away while the next step runs
   // The graphics chip must build its drawing programs for this scene before the first picture. Asked for all at once
   // and waited for here, they are built side by side and the page stays alive; left to the first draw, they are
   // built one after another while the page stands still.
   progress('Preparing the picture…', 0.97);
-  await viewer.renderer.compileAsync(viewer.scene, viewer.camera).catch(() => {});
+  // It only saves time, so it never holds the page back for long: three.js does not answer at all when a material goes missing meanwhile.
+  await Promise.race([viewer.renderer.compileAsync(viewer.scene, viewer.camera).catch(() => {}), new Promise((done) => setTimeout(done, 5000))]);
   loading.hidden = true;
   viewer.frame();                          // draw now, so the mark below is the moment the rack is really on screen
   // the ready-made start picture (index.html) has done its job: it fades and the live 3D shows through
@@ -748,9 +833,9 @@ async function start() {
   viewer.invalidate();
   loaded = true;
   if (firstVisit(state.mode)) guide(state.mode);
-  // settled: everything of the first scene is in, the desk, the figure and the page font included (scripts/render.mjs waits for it)
+  // settled: everything of the first scene is in, the desk and the page font included (scripts/render.mjs waits for it)
   const settled = Promise.all([scenery.ready.catch(() => {}), document.fonts.ready]).then(() => building).then(() => true);
-  window.hilViewer = { viewer, state, lib, editor, desk, stats: () => viewer.stats(), select, selectCable, setDoor, setMode, hc, savePdf, settled };
+  window.hilViewer = { viewer, state, lib, editor, desk, stats: () => viewer.stats(), select, selectCable, setDoor, setSides, setMode, hc, savePdf, settled };
 }
 
 start().catch(fail);

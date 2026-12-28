@@ -4,9 +4,9 @@
 // device (dSPACE) goes with which board, and the plain reason when something doesn't
 // fit. Pure data (no three.js, no DOM). Everything comes from the packed files:
 //   interfaces/hil_front_row_anchors.json  front rows of each HIL device
-//   interfaces/compatibility.json          board_on_hil, controller_on_board
+//   interfaces/compatibility.json          board_on_hil, controller_on_board: read through fits.js, where an admin's switches count too
 //   interfaces/passthrough.json            boards that pass a row through (host_anchor; one per row)
-//   interfaces/desk-stack.json             devices offered, stack size, mixing, rows of the HIL506, cabling
+//   interfaces/desk-stack.json             devices offered, stack size, mixing, rows of the HIL506+, cabling
 //   desc/<id>.json                         kind, mounting, seat_anchors, ports, desk_pose, bbox_mm
 //
 // A controller_on_board pair with a seat (a name, or a list of names) seats the controller on
@@ -14,27 +14,41 @@
 // An anchor is `<device index>:<row anchor name>` (devices counted from the desk up), or
 // `<board>><host anchor name>` on a pass-through board.
 //
-// Desk configuration: { devices: [product id, ...] bottom to top, cluster: bool, hilcore?, monitor: bool,
+// Desk configuration: { devices: [product id, ...] bottom to top, cluster: bool,
 //   boards: [{ board, anchor, mode: 'plug' | 'desk', seats: [controller | null, ...], partner: id | null }] }
 // mode 'desk': the board stands on the desk with two flat cables to its row (a plug-in board then
 // needs a gender changer set; a board cable-connected by design does not).
+
+import { hilOk, worksWith, controllerOk, parallelOk, seatPairs } from './fits.js';
 
 export const BOARD_KINDS = ['hil-interface-board'];
 export const CONTROLLER_KINDS = ['controller'];
 
 const nameOf = (lib, id) => lib.product(id)?.name ?? lib.desc(id)?.name ?? id;
-/** compatibility.json model ids -> device names, leaving out models that aren't offered (withdrawn). */
-const deviceNames = (lib, models) => models.filter(m => lib.entries.has(m)).map(m => lib.entries.get(m).name);
 const list = (a) => a.length <= 1 ? (a[0] ?? '') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`;
 
 /** Everything desk mode needs from the library and the interface files. */
 export function deskData(lib, anchors, compat, passthrough = {}, stack = {}) {
-  const kinds = [...lib.entries.values()].map(e => ({ id: e.id, kind: e.kind }));
+  // what an admin has hidden, or moved to another type, is not on the desk
+  const offered = (id, kind) => { const p = lib.products?.get(id); return !p || (!p.hidden && p.kind === kind); };
+  const kinds = [...lib.entries.values()].filter(e => offered(e.id, e.kind) || ![...BOARD_KINDS, ...CONTROLLER_KINDS].includes(e.kind)).map(e => ({ id: e.id, kind: e.kind }));
+  // a board or controller an admin added fits where the model it copies fits
+  const copies = [...lib.copies ?? []], same = (id) => [id, ...copies.filter(([, src]) => src === id).map(([c]) => c)];
+  const pass = Object.fromEntries(Object.entries(passthrough.boards ?? {}).flatMap(([id, b]) => same(id).map(k => [k, b])));
   const boards = kinds.filter(d => BOARD_KINDS.includes(d.kind)).map(d => d.id);
   const controllers = kinds.filter(d => CONTROLLER_KINDS.includes(d.kind)).map(d => d.id);
-  const data = { lib, anchors, compat, boards, controllers, onHil: compat.board_on_hil ?? [], onBoard: compat.controller_on_board ?? [],
-    pass: passthrough.boards ?? {}, stack: { max_devices: 4, devices: ['hil404', 'hil101'], mix_groups: [], extra_anchors: {}, cabling: {}, ...stack } };
-  data.deviceChoices = data.stack.devices.filter(id => lib.product(id)?.model && lib.entries.has(lib.product(id).model));
+  // which controller goes with which board. A pair without a packed seat (an admin allowed it): the controller stands beside the board
+  const onBoard = boards.flatMap(b => controllers.flatMap(c => {
+    const board = lib.products.get(b) ?? { id: b }, controller = lib.products.get(c) ?? { id: c };
+    if (!controllerOk(lib, board, controller)) return [];
+    const known = seatPairs(lib, board, controller);
+    return known.length ? known.map(p => ({ ...p, board: b, controller: c })) : [{ board: b, controller: c }];
+  }));
+  const data = { lib, anchors, compat, boards, controllers, onBoard, pass, same, stack: { max_devices: 4, devices: ['hil404', 'hil101'], mix_groups: [], extra_anchors: {}, cabling: {}, ...stack } };
+  const usable = (id) => { const m = lib.product(id)?.model; return !!m && lib.entries.has(m) && hilAnchors(data, m).length > 0; };
+  const added = [...lib.products?.values() ?? []].filter(p => p.added && p.kind === 'hil-device' && p.device).map(p => p.id);
+  data.deviceChoices = [...data.stack.devices, ...added].filter(id => usable(id) && offered(id, 'hil-device'));
+  if (!data.deviceChoices.length) data.deviceChoices = data.stack.devices.filter(usable);   // the desk needs at least one
   data.copies = new Map(controllers.map(c => [c, Math.max(1, ...boards.map(b => seatsOf(lib, b).filter(s => accepts(data, s, c, b)).length))]));
   return data;
 }
@@ -44,7 +58,7 @@ export function seatsOf(lib, board) { return lib.desc(board)?.seat_anchors ?? []
 const seatMatch = (pairSeat, name) => Array.isArray(pairSeat) ? pairSeat.includes(name) : name === pairSeat || name.startsWith(pairSeat);
 
 function accepts(data, seat, controller, board) {
-  const listed = !seat.accepts || seat.accepts.includes(controller);
+  const listed = !seat.accepts || seat.accepts.some(c => data.same(c).includes(controller));
   return listed && data.onBoard.some(p => p.controller === controller && p.board === board && p.seat && seatMatch(p.seat, seat.name));
 }
 
@@ -54,7 +68,7 @@ export function partnersOf(data, board) { return data.onBoard.filter(p => p.boar
 
 export const modelOf = (lib, product) => lib.product(product)?.model ?? product;
 
-/** Front-row anchors of a HIL model (follows "same_as"; the HIL506 from desk-stack.json), top row first. */
+/** Front-row anchors of a HIL model (follows "same_as"; the HIL506+ from desk-stack.json), top row first. */
 export function hilAnchors(data, model) {
   let d = data.anchors.devices?.[model], n = 0;
   while (d?.same_as && n++ < 4) d = data.anchors.devices[d.same_as];
@@ -87,10 +101,10 @@ export function rowLabel(data, cfg, anchor) {
   return `${cfg.devices.length > 1 ? `ID ${r.device} · ` : ''}${nameOf(data.lib, cfg.devices[r.device])} · ${row}`;
 }
 
-/** Can these two device models stand in one stack? Same model, or one mix group (desk-stack.json). */
-export function mixable(data, a, b) {
-  return a === b || data.stack.mix_groups.some(g => g.includes(modelOf(data.lib, a)) && g.includes(modelOf(data.lib, b)));
-}
+/** Can these two devices stand in one stack? The same one twice, or two that can be paralleled. */
+export function mixable(data, a, b) { return a === b || parallelOk(data.lib, a, b); }
+/** Can this stack run as one cluster? Every device must connect with every other one. */
+export function canCluster(data, devices) { return devices.length > 1 && devices.every((a, i) => devices.every((b, k) => k <= i || parallelOk(data.lib, a, b))); }
 
 /** -> {ok, reason, rack?} for a stack of `devices` (bottom to top). */
 export function canStack(data, devices) {
@@ -102,12 +116,11 @@ export function canStack(data, devices) {
     if (w) return { ok: false, reason: `The earlier ${w.name} is no longer sold: today's ${w.replacement_name} replaces it.` };
     if (!data.deviceChoices.includes(d)) return { ok: false, reason: `The ${nameOf(lib, d)} isn't offered on the desk.` };
   }
-  const bad = devices.find(d => !mixable(data, d, devices[0]));
-  if (bad) return { ok: false, reason: `A stack holds one model; only ${list(deviceNames(lib, data.stack.mix_groups[0] ?? []))} may be mixed. The ${nameOf(lib, bad)} doesn't mix with the ${nameOf(lib, devices[0])}.` };
+  for (const a of devices) for (const b of devices) if (!mixable(data, a, b)) return { ok: false, reason: `The ${nameOf(lib, a)} doesn't connect with the ${nameOf(lib, b)}, so they can't share a stack.` };
   return { ok: true };
 }
 
-export function emptyDesk(product = 'hil404') { return { devices: [product], cluster: false, monitor: false, boards: [] }; }
+export function emptyDesk(product = 'hil404') { return { devices: [product], cluster: false, boards: [] }; }
 
 /** New stack; boards on rows that are gone (or no longer fit) go back to the parts area. */
 export function setDevices(data, cfg, devices) { return normalizeDesk(data, { ...cfg, devices }); }
@@ -139,11 +152,11 @@ export const needsGenderChanger = (lib, board) => !declared(lib, board).includes
 export function canPlug(data, cfg, board, mode = null, target = null) {
   const { lib } = data, bName = nameOf(lib, board);
   if (placedBoard(cfg, board)) return { ok: false, reason: `The ${bName} is already in use.` };
-  const pair = data.onHil.find(p => p.board === board);
-  if (!pair) return { ok: false, reason: `compatibility.json has no entry for the ${bName}, so it can't go on a HIL device yet.` };
+  const row = lib.products.get(board), hils = worksWith(lib, board);
+  if (!row || !hils.length) return { ok: false, reason: `The ${bName} doesn't go on any HIL device yet.` };
   const all = rows(data, cfg);
   if (!all.length) return { ok: false, reason: `hil_front_row_anchors.json has no front row for the ${list([...new Set(cfg.devices.map(d => nameOf(lib, d)))])}.` };
-  const fitsRow = (r) => pair.hil.includes(r.model);
+  const fitsRow = (r) => { const h = lib.products.get(cfg.devices[r.device]); return !!h && hilOk(lib, row, h); };
   const used = (anchor) => cfg.boards.some(b => b.anchor === anchor);
   const hostFree = (anchor) => {
     const occ = cfg.boards.find(b => b.anchor === anchor);
@@ -159,7 +172,7 @@ export function canPlug(data, cfg, board, mode = null, target = null) {
   if (target && rowOf(target)) {
     const r = all.find(x => x.anchor === target);
     if (!r) return { ok: false, reason: 'That row is no longer on the desk.' };
-    if (!fitsRow(r)) return { ok: false, reason: `The ${bName} doesn't fit the ${nameOf(lib, cfg.devices[r.device])}: compatibility.json lists it for the ${list(deviceNames(lib, pair.hil))}.` };
+    if (!fitsRow(r)) return { ok: false, reason: `The ${bName} doesn't fit the ${nameOf(lib, cfg.devices[r.device])}. It works with the ${list(hils)}.` };
     if (!used(target)) return { ok: true, anchor: target, mode: m };
     const h = hostFree(target);
     if (h) return { ok: true, anchor: h, mode: m };
@@ -167,7 +180,7 @@ export function canPlug(data, cfg, board, mode = null, target = null) {
     return { ok: false, reason: `${rowLabel(data, cfg, target)} is in use by ${chainText(target)}. Remove it first, or pick another row.` };
   }
   const fitting = all.filter(fitsRow);
-  if (!fitting.length) return { ok: false, reason: `The ${bName} doesn't fit the ${list([...new Set(cfg.devices.map(d => nameOf(lib, d)))])}: compatibility.json lists it for the ${list(deviceNames(lib, pair.hil))}.` };
+  if (!fitting.length) return { ok: false, reason: `The ${bName} doesn't fit the ${list([...new Set(cfg.devices.map(d => nameOf(lib, d)))])}. It works with the ${list(hils)}.` };
   const free = fitting.find(r => !used(r.anchor));
   if (free) return { ok: true, anchor: free.anchor, mode: m };
   for (const r of fitting) { const h = hostFree(r.anchor); if (h) return { ok: true, anchor: h, mode: m }; }
@@ -207,7 +220,7 @@ export function canSeat(data, cfg, controller) {
   const pairs = data.onBoard.filter(p => p.controller === controller);
   if (!cfg.boards.length) {
     const b = [...new Set(pairs.map(p => nameOf(lib, p.board)))];
-    return { ok: false, reason: `No interface board is on the desk yet. ${b.length ? `Put the ${list(b)} on first, then add the ${cName}.` : `compatibility.json pairs the ${cName} with no board.`}` };
+    return { ok: false, reason: `No interface board is on the desk yet. ${b.length ? `Put the ${list(b)} on first, then add the ${cName}.` : `The ${cName} goes with no board yet.`}` };
   }
   let full = null;
   for (const b of cfg.boards) {
@@ -216,7 +229,7 @@ export function canSeat(data, cfg, controller) {
     if (i >= 0) return { ok: true, board: b.board, seat: i };
     if (partnersOf(data, b.board).includes(controller)) {
       if (!b.partner) return { ok: true, board: b.board, partner: true };
-      full = { b, n: 1, what: 'place for its dSPACE unit' };
+      full = { b, n: 1, what: 'place for a controller beside it' };
     } else if (seats.some(s => accepts(data, s, controller, b.board))) {
       full = { b, n: seats.filter(s => accepts(data, s, controller, b.board)).length, what: `seat for the ${cName}` };
     }
@@ -226,7 +239,7 @@ export function canSeat(data, cfg, controller) {
     return { ok: false, reason: full.n > 1 ? `All ${full.n} seats for the ${cName} on the ${bn} are taken. Remove one first.` : `The ${bn} has one ${full.what}, and it is taken. Remove that first.` };
   }
   const boards = cfg.boards.map(b => nameOf(lib, b.board)), where = [...new Set(pairs.map(p => nameOf(lib, p.board)))];
-  return { ok: false, reason: where.length ? `The ${cName} doesn't go with the ${list(boards)}: compatibility.json pairs it with the ${list(where)}.` : `compatibility.json pairs the ${cName} with no interface board.` };
+  return { ok: false, reason: where.length ? `The ${cName} doesn't go with the ${list(boards)}. It goes with the ${list(where)}.` : `The ${cName} goes with no interface board yet.` };
 }
 
 export function seat(data, cfg, controller) {
@@ -248,9 +261,8 @@ export function normalizeDesk(data, cfg) {
   const W = data.lib.units?.withdrawn ?? {}, swap = (d) => W[d]?.replaced_by ?? d;      // no longer sold -> replacement
   let devices = Array.isArray(cfg?.devices) ? cfg.devices.map(swap).filter(d => data.deviceChoices.includes(d)) : [];
   if (!devices.length) devices = [data.deviceChoices.includes(swap(cfg?.hil)) ? swap(cfg.hil) : data.deviceChoices.includes('hil404') ? 'hil404' : data.deviceChoices[0]];
-  devices = devices.slice(0, data.stack.max_devices).filter(d => mixable(data, d, devices[0]));
-  let out = { devices, cluster: !!cfg?.cluster && devices.length > 1, monitor: !!cfg?.monitor, boards: [] };
-  if (cfg?.hilcore) out.hilcore = cfg.hilcore;
+  devices = devices.slice(0, data.stack.max_devices).reduce((ok, d) => (ok.every(x => mixable(data, x, d)) ? [...ok, d] : ok), []);
+  let out = { devices, cluster: !!cfg?.cluster && canCluster(data, devices), boards: [] };
   for (const b of cfg?.boards ?? []) {
     if (!data.boards.includes(b.board)) continue;
     const host = hostOf(b.anchor);
@@ -274,7 +286,7 @@ export function deskExtras(data, cfg) {
   const out = [], cat = (id) => data.lib.products.has(id), gc = data.stack.cabling?.gender_changer;
   for (const b of cfg.boards) {
     if (cat(b.board)) out.push({ group: 'Interface', id: b.board });
-    for (const c of [...b.seats, b.partner]) if (c && cat(c)) out.push({ group: 'Rack and third-party', id: c });
+    for (const c of [...b.seats, b.partner]) if (c && cat(c)) out.push({ group: 'Rack and extras', id: c });
     if (b.mode === 'desk' && gc && cat(gc) && needsGenderChanger(data.lib, b.board)) out.push({ group: 'Cables and accessories', id: gc });
   }
   return out;

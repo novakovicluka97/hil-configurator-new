@@ -1,0 +1,652 @@
+{
+ "name": "Breakout Box F",
+ "manufacturer": "Typhoon HIL",
+ "model_file": "breakout-box-f.glb",
+ "rack_units": 6,
+ "rack_unit_mm": 44.45,
+ "node_groups": {
+  "hide_in_rack": [],
+  "optional_for_lightweight": [],
+  "all": [
+   "Body",
+   "Handles",
+   "FrontConnectors",
+   "FrontControls",
+   "BackPorts"
+  ]
+ },
+ "product_id": "breakout-box-f",
+ "dimensions_mm": {
+  "width_overall": 482.9,
+  "width_body": 448.2,
+  "height_body": 265.9,
+  "depth_body": 301.2,
+  "depth_overall": 353.3
+ },
+ "front_ports": [
+  {
+   "name": "Status_Light",
+   "label": "Status light",
+   "face": "front",
+   "center_mm": {
+    "x": 128.5,
+    "y": 1.4,
+    "z": 247.5
+   },
+   "size_mm": {
+    "x": 8.4,
+    "y": 2.2,
+    "z": 8.4
+   }
+  },
+  {
+   "name": "Power_Switch",
+   "label": "Mains power switch (rocker)",
+   "face": "front",
+   "center_mm": {
+    "x": 160.4,
+    "y": -0.4,
+    "z": 247.2
+   },
+   "size_mm": {
+    "x": 29.5,
+    "y": 4,
+    "z": 14.3
+   }
+  },
+  {
+   "name": "Probing_Jacks",
+   "label": "144 x 4 mm banana jacks (front-panel probing of channels X1-X24 and A-EL), with channel LEDs",
+   "face": "front",
+   "center_mm": {
+    "x": 0.1,
+    "y": -3.4,
+    "z": 133.9
+   },
+   "size_mm": {
+    "x": 387.7,
+    "y": 7,
+    "z": 186.5
+   }
+  }
+ ],
+ "back_ports": [
+  {
+   "name": "CAN1_IN",
+   "label": "CAN1_IN (DE-9)",
+   "face": "rear",
+   "center_mm": {
+    "x": 159.4,
+    "y": 307.2,
+    "z": 211.5
+   },
+   "size_mm": {
+    "x": 30.8,
+    "y": 6,
+    "z": 12.4
+   }
+  },
+  {
+   "name": "CAN1_OUT",
+   "label": "CAN1_OUT (DE-9)",
+   "face": "rear",
+   "center_mm": {
+    "x": -157.8,
+    "y": 307.2,
+    "z": 211.5
+   },
+   "size_mm": {
+    "x": 30.8,
+    "y": 6,
+    "z": 12.4
+   }
+  },
+  {
+   "name": "CAN2_IN",
+   "label": "CAN2_IN (DE-9)",
+   "face": "rear",
+   "center_mm": {
+    "x": 159.4,
+    "y": 307.2,
+    "z": 192.7
+   },
+   "size_mm": {
+    "x": 30.8,
+    "y": 6,
+    "z": 12.4
+   }
+  },
+  {
+   "name": "CAN2_OUT",
+   "label": "CAN2_OUT (DE-9)",
+   "face": "rear",
+   "center_mm": {
+    "x": -157.8,
+    "y": 307.2,
+    "z": 192.7
+   },
+   "size_mm": {
+    "x": 30.8,
+    "y": 6,
+    "z": 12.4
+   }
+  },
+  {
+   "name": "CAN3_IN",
+   "label": "CAN3_IN (DE-9)",
+   "face": "rear",
+   "center_mm": {
+    "x": 159.4,
+    "y": 307.2,
+    "z": 174
+   },
+   "size_mm": {
+    "x": 30.8,
+    "y": 6,
+    "z": 12.4
+   }
+  },
+  {
+   "name": "CAN3_OUT",
+   "label": "CAN3_OUT (DE-9)",
+   "face": "rear",
+   "center_mm": {
+    "x": -157.8,
+    "y": 307.2,
+    "z": 174
+   },
+   "size_mm": {
+    "x": 30.8,
+    "y": 6,
+    "z": 12.4
+   }
+  },
+  {
+   "name": "CAN4_IN",
+   "label": "CAN4_IN (DE-9)",
+   "face": "rear",
+   "center_mm": {
+    "x": 159.4,
+    "y": 307.2,
+    "z": 155.2
+   },
+   "size_mm": {
+    "x": 30.8,
+    "y": 6,
+    "z": 12.4
+   }
+  },
+  {
+   "name": "CAN4_OUT",
+   "label": "CAN4_OUT (DE-9)",
+   "face": "rear",
+   "center_mm": {
+    "x": -157.8,
+    "y": 307.2,
+    "z": 155.2
+   },
+   "size_mm": {
+    "x": 30.8,
+    "y": 6,
+    "z": 12.4
+   }
+  },
+  {
+   "name": "RES1_IN",
+   "label": "RES1_IN (DE-9)",
+   "face": "rear",
+   "center_mm": {
+    "x": 105.6,
+    "y": 307.2,
+    "z": 211.5
+   },
+   "size_mm": {
+    "x": 30.8,
+    "y": 6,
+    "z": 12.4
+   }
+  },
+  {
+   "name": "RES1_OUT",
+   "label": "RES1_OUT (DE-9)",
+   "face": "rear",
+   "center_mm": {
+    "x": -104.9,
+    "y": 307.2,
+    "z": 211.5
+   },
+   "size_mm": {
+    "x": 30.8,
+    "y": 6,
+    "z": 12.4
+   }
+  },
+  {
+   "name": "RES2_IN",
+   "label": "RES2_IN (DE-9)",
+   "face": "rear",
+   "center_mm": {
+    "x": 105.6,
+    "y": 307.2,
+    "z": 192.7
+   },
+   "size_mm": {
+    "x": 30.8,
+    "y": 6,
+    "z": 12.4
+   }
+  },
+  {
+   "name": "RES2_OUT",
+   "label": "RES2_OUT (DE-9)",
+   "face": "rear",
+   "center_mm": {
+    "x": -104.9,
+    "y": 307.2,
+    "z": 192.7
+   },
+   "size_mm": {
+    "x": 30.8,
+    "y": 6,
+    "z": 12.4
+   }
+  },
+  {
+   "name": "AUX1_IN",
+   "label": "AUX1_IN (DE-9)",
+   "face": "rear",
+   "center_mm": {
+    "x": 105.6,
+    "y": 307.2,
+    "z": 174
+   },
+   "size_mm": {
+    "x": 30.8,
+    "y": 6,
+    "z": 12.4
+   }
+  },
+  {
+   "name": "AUX1_OUT",
+   "label": "AUX1_OUT (DE-9)",
+   "face": "rear",
+   "center_mm": {
+    "x": -104.9,
+    "y": 307.2,
+    "z": 174
+   },
+   "size_mm": {
+    "x": 30.8,
+    "y": 6,
+    "z": 12.4
+   }
+  },
+  {
+   "name": "AUX2_IN",
+   "label": "AUX2_IN (DE-9)",
+   "face": "rear",
+   "center_mm": {
+    "x": 105.6,
+    "y": 307.2,
+    "z": 155.2
+   },
+   "size_mm": {
+    "x": 30.8,
+    "y": 6,
+    "z": 12.4
+   }
+  },
+  {
+   "name": "AUX2_OUT",
+   "label": "AUX2_OUT (DE-9)",
+   "face": "rear",
+   "center_mm": {
+    "x": -104.9,
+    "y": 307.2,
+    "z": 155.2
+   },
+   "size_mm": {
+    "x": 30.8,
+    "y": 6,
+    "z": 12.4
+   }
+  },
+  {
+   "name": "RES1_EXC_IN",
+   "label": "RES1_EXC_IN (DE-9)",
+   "face": "rear",
+   "center_mm": {
+    "x": 65.5,
+    "y": 307.2,
+    "z": 211.5
+   },
+   "size_mm": {
+    "x": 30.8,
+    "y": 6,
+    "z": 12.4
+   }
+  },
+  {
+   "name": "RES1_EXC_OUT",
+   "label": "RES1_EXC_OUT (DE-9)",
+   "face": "rear",
+   "center_mm": {
+    "x": -64.9,
+    "y": 307.2,
+    "z": 211.5
+   },
+   "size_mm": {
+    "x": 30.8,
+    "y": 6,
+    "z": 12.4
+   }
+  },
+  {
+   "name": "RES2_EXC_IN",
+   "label": "RES2_EXC_IN (DE-9)",
+   "face": "rear",
+   "center_mm": {
+    "x": 65.5,
+    "y": 307.2,
+    "z": 192.7
+   },
+   "size_mm": {
+    "x": 30.8,
+    "y": 6,
+    "z": 12.4
+   }
+  },
+  {
+   "name": "RES2_EXC_OUT",
+   "label": "RES2_EXC_OUT (DE-9)",
+   "face": "rear",
+   "center_mm": {
+    "x": -64.9,
+    "y": 307.2,
+    "z": 192.7
+   },
+   "size_mm": {
+    "x": 30.8,
+    "y": 6,
+    "z": 12.4
+   }
+  },
+  {
+   "name": "HIL_CAN",
+   "label": "HIL_CAN (DE-9)",
+   "face": "rear",
+   "center_mm": {
+    "x": -157.8,
+    "y": 307.2,
+    "z": 126.2
+   },
+   "size_mm": {
+    "x": 30.8,
+    "y": 6,
+    "z": 12.4
+   }
+  },
+  {
+   "name": "HIL_CAN_1",
+   "label": "HIL_CAN_1 (DE-9)",
+   "face": "rear",
+   "center_mm": {
+    "x": -157.8,
+    "y": 307.2,
+    "z": 107.4
+   },
+   "size_mm": {
+    "x": 30.8,
+    "y": 6,
+    "z": 12.4
+   }
+  },
+  {
+   "name": "HIL_CAN_2",
+   "label": "HIL_CAN_2 (DE-9)",
+   "face": "rear",
+   "center_mm": {
+    "x": -157.8,
+    "y": 307.2,
+    "z": 88.2
+   },
+   "size_mm": {
+    "x": 30.8,
+    "y": 6,
+    "z": 12.4
+   }
+  },
+  {
+   "name": "HIL_CAN_3",
+   "label": "HIL_CAN_3 (DE-9)",
+   "face": "rear",
+   "center_mm": {
+    "x": -157.8,
+    "y": 307.2,
+    "z": 69.4
+   },
+   "size_mm": {
+    "x": 30.8,
+    "y": 6,
+    "z": 12.4
+   }
+  },
+  {
+   "name": "HIL_CAN_4",
+   "label": "HIL_CAN_4 (DE-9)",
+   "face": "rear",
+   "center_mm": {
+    "x": -157.8,
+    "y": 307.2,
+    "z": 50.3
+   },
+   "size_mm": {
+    "x": 30.8,
+    "y": 6,
+    "z": 12.4
+   }
+  },
+  {
+   "name": "Conn_IN",
+   "label": "IN: EDAC (ELCO) 120-pin, 120 general purpose channels",
+   "face": "rear",
+   "center_mm": {
+    "x": 105.1,
+    "y": 312.2,
+    "z": 97
+   },
+   "size_mm": {
+    "x": 39.4,
+    "y": 11,
+    "z": 69.8
+   }
+  },
+  {
+   "name": "Conn_OUT",
+   "label": "OUT: EDAC (ELCO) 120-pin, 120 general purpose channels",
+   "face": "rear",
+   "center_mm": {
+    "x": -104.9,
+    "y": 312.2,
+    "z": 97
+   },
+   "size_mm": {
+    "x": 39.7,
+    "y": 11,
+    "z": 69.8
+   }
+  },
+  {
+   "name": "Fault_Lines",
+   "label": "Fault lines FL1-FL3, 8-pin terminal block",
+   "face": "rear",
+   "center_mm": {
+    "x": -0.2,
+    "y": 310.2,
+    "z": 211.4
+   },
+   "size_mm": {
+    "x": 44.9,
+    "y": 9,
+    "z": 10.5
+   }
+  },
+  {
+   "name": "FL1",
+   "label": "Fault line 1 (4 mm banana jack)",
+   "face": "rear",
+   "center_mm": {
+    "x": -197.2,
+    "y": 309.2,
+    "z": 245.3
+   },
+   "size_mm": {
+    "x": 11.2,
+    "y": 8,
+    "z": 11.2
+   }
+  },
+  {
+   "name": "FL2",
+   "label": "Fault line 2 (4 mm banana jack)",
+   "face": "rear",
+   "center_mm": {
+    "x": -173.2,
+    "y": 309.2,
+    "z": 245.3
+   },
+   "size_mm": {
+    "x": 11.2,
+    "y": 8,
+    "z": 11.2
+   }
+  },
+  {
+   "name": "FL3",
+   "label": "Fault line 3 (4 mm banana jack)",
+   "face": "rear",
+   "center_mm": {
+    "x": -149.1,
+    "y": 309.2,
+    "z": 245.3
+   },
+   "size_mm": {
+    "x": 11.2,
+    "y": 8,
+    "z": 11.2
+   }
+  },
+  {
+   "name": "Port_Mains_Extension",
+   "label": "Mains extension output (IEC C13)",
+   "face": "rear",
+   "center_mm": {
+    "x": 182.3,
+    "y": 306.2,
+    "z": 81.2
+   },
+   "size_mm": {
+    "x": 35.6,
+    "y": 5,
+    "z": 27.4
+   }
+  },
+  {
+   "name": "Port_Mains",
+   "label": "Mains input 90-240 V 50/60 Hz, 3.15 A fuse (IEC C14 with fuse drawer)",
+   "face": "rear",
+   "center_mm": {
+    "x": 182.3,
+    "y": 306.2,
+    "z": 37.1
+   },
+   "size_mm": {
+    "x": 30.4,
+    "y": 5,
+    "z": 32.8
+   }
+  },
+  {
+   "name": "CAN_ID",
+   "label": "CAN ID rotary switch",
+   "face": "rear",
+   "center_mm": {
+    "x": -185,
+    "y": 302.8,
+    "z": 126.8
+   },
+   "size_mm": {
+    "x": 8.6,
+    "y": 1.6,
+    "z": 8.6
+   }
+  },
+  {
+   "name": "TERM_1",
+   "label": "HIL_CAN_1 termination ON / OFF (slide switch)",
+   "face": "rear",
+   "center_mm": {
+    "x": -185.3,
+    "y": 303,
+    "z": 107.4
+   },
+   "size_mm": {
+    "x": 8.3,
+    "y": 1.8,
+    "z": 5.1
+   }
+  },
+  {
+   "name": "TERM_2",
+   "label": "HIL_CAN_2 termination ON / OFF (slide switch)",
+   "face": "rear",
+   "center_mm": {
+    "x": -185.3,
+    "y": 303,
+    "z": 88.2
+   },
+   "size_mm": {
+    "x": 8.3,
+    "y": 1.8,
+    "z": 5.1
+   }
+  },
+  {
+   "name": "TERM_3",
+   "label": "HIL_CAN_3 termination ON / OFF (slide switch)",
+   "face": "rear",
+   "center_mm": {
+    "x": -185.3,
+    "y": 303,
+    "z": 69.4
+   },
+   "size_mm": {
+    "x": 8.3,
+    "y": 1.8,
+    "z": 5.1
+   }
+  },
+  {
+   "name": "TERM_4",
+   "label": "HIL_CAN_4 termination ON / OFF (slide switch)",
+   "face": "rear",
+   "center_mm": {
+    "x": -185.3,
+    "y": 303,
+    "z": 50.3
+   },
+   "size_mm": {
+    "x": 8.3,
+    "y": 1.8,
+    "z": 5.1
+   }
+  }
+ ],
+ "rack_mounting": {
+  "ear_open_slot_z_mm": [
+   38,
+   228
+  ],
+  "ear_thickness_mm": 3
+ }
+}

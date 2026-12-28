@@ -1,5 +1,5 @@
 // Rack editing panel: product list, rack-unit map (free units at a glance),
-// add / move / remove, connections and paralleling, undo and redo, start
+// add / move / remove, cables (by themselves and with the cable button), undo and redo, start
 // from empty / sample / saved, save. Every change goes through rackmodel.js
 // (the rules) and then main.js's onChange, which rebuilds the 3D scene.
 import * as M from './rackmodel.js';
@@ -12,8 +12,14 @@ const $ = (s) => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const btn = (text, onClick, cls = 'btn small') => { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', onClick); return b; };
 // the filters over the product list: [group, short text so all four fit one row, full name]
-const CATS = [['device', 'Devices', 'HIL devices'], ['hc', 'HIL Connect', 'HIL Connect'], ['compat', 'HIL Compatible', 'HIL Compatible® devices'], ['third', 'Third-party', 'Third-party']];
+const CATS = [['device', 'Devices', 'HIL devices'], ['hc', 'HIL Connect', 'HIL Connect'], ['compat', 'HIL Compatible', 'HIL Compatible® devices'], ['more', 'More', 'Accessories and extras']];
+// the racks everybody can open: [file in configs/, name]
+const READY = [['sample-rack', 'Sample rack'], ['example-microgrid', 'Microgrid'], ['example-e-drive', 'e-Drive'], ['example-bms', 'BMS']];
 const HISTORY_MAX = 100;
+const SVG = 'http://www.w3.org/2000/svg';
+const cross = (title, onClick) => { const b = btn('✕', onClick, 'btn small rm'); b.title = title; b.setAttribute('aria-label', title); return b; };
+/** The cable picture of the button on the unit, for the same button in the menu. */
+const cableIcon = () => { const s = document.createElementNS(SVG, 'svg'); s.setAttribute('class', 'ic'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = $('#sel-tools [data-do="cable"] svg').innerHTML; return s; };
 
 export class RackEditor {
   /**
@@ -25,6 +31,8 @@ export class RackEditor {
    * @param o.onHover (id|null) => void     the pointer is over a unit in the rack strip
    * @param o.unitAt (event, units) => unit|null   the rack unit under the pointer in the 3D view, for a block that tall
    * @param o.onGhost (unit|null, units, fits) => void   show where a dragged block would land, in the 3D view
+   * @param o.onLink (link|null) => void    a cable is being connected (see startLink), or that ended
+   * @param o.onSelectCable (index, group) => void   light up cables: the one the panel tells about, and all that belong to it
    */
   constructor(o) {
     Object.assign(this, o);
@@ -34,6 +42,8 @@ export class RackEditor {
     this.cats = new Set();          // groups switched on in the filter; none: the list shows everything
     this.query = '';
     this.savedHc = [];
+    this.link = null;               // {from, targets: Set of ids}: the cable button was pressed, and the visitor picks the other end
+    this.leave = new Set();         // units whose IO cable the visitor took off: a new HIL device does not bring it back
     this.savedAs = null;            // name under which the rack on screen is saved; saving over any other saved rack asks first
     this._wire();
   }
@@ -46,6 +56,7 @@ export class RackEditor {
   load(cfg) {
     const { cfg: c, problems } = M.validate(this.lib, M.normalize(cfg));
     this.past = []; this.future = []; this.pending = null;
+    this.leave.clear();
     this.savedAs = null;
     this.saveNote('');
     this.onChange(c);
@@ -99,23 +110,27 @@ export class RackEditor {
     const prods = [...lib.products.entries()].map(([id, p]) => ({ id, ...p })).filter(p => !p.hidden);   // hidden: switched off by an admin
     for (const p of prods.filter(p => p.kind === 'hil-device')) {
       // a desk device cannot be mounted by itself: it brings its shelf
-      if (M.isDeskDevice(lib, p.name)) add('device', p.name, { product: M.SHELF, carries: p.id }, { hint: 'comes with a rack shelf' });
+      if (M.onShelf(lib, p.id)) add('device', p.name, { product: M.SHELF, carries: p.id }, { hint: 'comes with a rack shelf' });
       else add('device', p.name, { product: p.id });
     }
     for (const c of lib.hc.configurations) add('hc', `HIL Connect, ${c.name}`, { product: 'hil-connect-chassis', configuration: c.id });
     add('hc', 'HIL Connect, empty', { product: 'hil-connect-chassis', label: 'empty', slots: {} });
+    for (const p of prods.filter(p => p.kind === 'hil-connect' && p.id !== 'hil-connect-chassis')) add('hc', p.name, { product: p.id });
     for (const s of this.savedHc) {
       const d = savedDraft(s);
       add('hc', `HIL Connect, ${s.name}`, { product: 'hil-connect-chassis', saved: s.name, slots: d.slots, frontText: d.frontText, label: s.name, ...(d.base ? { configuration: d.base } : {}) }, { hint: 'saved configuration' });
     }
-    for (const p of prods.filter(p => p.kind === 'hil-compatible')) add('compat', p.name, { product: p.id });
+    for (const p of prods.filter(p => p.kind === 'hil-compatible' && !p.system)) add('compat', p.name, { product: p.id });
     // negotiated systems: a Universal HIL Connect plus the vendor's controller
     for (const [id, s] of Object.entries(lib.details?.systems ?? {})) {
+      if (lib.products.get(id)?.hidden) continue;
       add('compat', s.name, { product: 'hil-connect-chassis', configuration: 'universal', system: id, label: s.name,
         frontText: `${s.manufacturer} HIL Compatible`.slice(0, 40) }, { hint: 'negotiated · Universal HIL Connect + controller' });
     }
-    for (const p of prods.filter(p => p.kind === 'third-party')) {
-      add('third', p.name, { product: p.id }, M.genericBox(lib, p.id) ? { hint: 'generic box' } : {});
+    for (const p of [...prods.filter(p => p.kind === 'accessory'), ...prods.filter(p => p.kind === 'third-party')]) {
+      // a small controller without rack ears stands on a shelf, like a desk device
+      if (M.onShelf(lib, p.id)) add('more', p.name, { product: M.SHELF, carries: p.id }, { hint: 'comes with a rack shelf' });
+      else add('more', p.name, { product: p.id }, M.genericBox(lib, p.id) ? { hint: 'generic box' } : {});
     }
     return out;
   }
@@ -123,12 +138,12 @@ export class RackEditor {
   async refreshSaved() {
     this.savedHc = await this.adapter.listConfigurations();
     const racks = await this.adapter.listRacks();
-    const sel = $('#ed-open');
-    sel.replaceChildren(new Option(racks.length ? 'Open a saved rack…' : 'No saved racks yet', ''), ...racks.map(r => new Option(r.name, r.name)));
-    sel.disabled = !racks.length;
+    // one list: the ready-made racks, and under them the visitor's own
+    const group = (label, kind, options) => { const g = el('optgroup'); g.label = label; g.dataset.kind = kind; g.append(...options.map(([id, name]) => new Option(name, `${kind}:${id}`))); return g; };
+    $('#ed-open').replaceChildren(new Option('Open a rack…', ''), group('Ready-made', 'ready', READY),
+      ...(racks.length ? [group('Saved by you', 'saved', racks.map(r => [r.name, r.name]))] : []));
     const shared = (await this.adapter.storageKind()) === 'shared';
-    $('#ed-where').textContent = shared ? 'Saved racks are shared with everyone who can open this page.' : 'Saved in this browser only. For another computer, use Copy link.';
-    $('#ed-manage-count').textContent = racks.length ? ` (${racks.length})` : '';
+    $('#ed-manage').hidden = !racks.length;
     renderSavedList($('#ed-saved'), racks, { what: 'rack', shared, open: (n) => this.openRack(n),
       rename: (a, b) => this.renameSaved(a, b), remove: (n) => this.adapter.deleteRack(n),
       done: () => this.refreshSaved() });
@@ -266,13 +281,79 @@ export class RackEditor {
         return;
       }
     }
-    const r = M.addItem(this.lib, cfg, { ...e.cand, unit });
-    if (this.commit(r)) {
+    const r = this.add({ ...e.cand, unit });
+    if (r.id) {
       this.pending = null;
-      this.note(e.key, `✓ Added at U${unit}`);
-      this.onSelect(r.id);
+      this.note(e.key, `✓ Added at U${unit}${this.cabledText(r)}`);
     } else this.note(e.key, r?.error ?? 'That change is not possible.', true);
   }
+
+  /** Put `cand` ({..., unit}) in the rack, with the cables it gets by itself, and select it. -> {cfg, id, cabled} or {error} */
+  add(cand) {
+    const r = M.addCabled(this.lib, this.cfg, cand, this.leave);
+    if (this.commit(r)) this.onSelect(r.id);
+    return r;
+  }
+
+  /** What to say about the cables of a unit that was just added: ", connected to HIL606", or that it still has none. */
+  cabledText({ cfg, id, cabled }) {
+    const it = cfg.items.find(i => i.id === id), name = (x) => M.itemName(this.lib, cfg.items.find(i => i.id === x));
+    if (cabled.length) return cabled.length === 1 ? `, connected to ${name(cabled[0])}` : `, connected to ${cabled.length} units`;
+    if (!M.needsIo(this.lib, it)) return '';
+    return cfg.items.some(o => M.deviceName(this.lib, o)) ? '. No cable yet: no HIL device here has a free row for it.' : '. Add a HIL device, and it connects by itself.';
+  }
+
+  // ---------- connecting a cable: the cable button, then a click on one of the green units ----------
+
+  label(id) { const o = this.cfg.items.find(i => i.id === id); return o ? `${M.itemName(this.lib, o)} (U${o.unit})` : ''; }
+
+  /** The cable button of unit `id`. With nothing to connect it to, the bar over the 3D view says why. */
+  startLink(id) {
+    const lib = this.lib, cfg = this.cfg, it = cfg.items.find(i => i.id === id);
+    if (!it) return;
+    if (this.getState().selectedId !== id) this.onSelect(id);
+    this.pending = null;
+    const targets = new Set(M.cableTargets(lib, cfg, id)), hil = !!M.deviceName(lib, it);
+    this.link = { from: id, targets };
+    if (targets.size) this.linkText(`Pick a green ${hil ? 'unit' : 'HIL device'} for ${this.label(id)}.`);
+    else {
+      const k = cfg.connections.find(c => c.from === id), others = cfg.items.filter(o => o.id !== id && M.deviceName(lib, o) && o.id !== k?.to);
+      this.linkText(hil ? 'Nothing in the rack can be connected to it. Add a HIL Connect or a HIL Compatible® device.'
+        : !others.length ? (k ? `It is connected to ${this.label(k.to)}. There is no other HIL device in the rack.` : 'There is no HIL device in the rack. Add one, and it connects by itself.')
+          : M.join(lib, cfg, id, others[0].id).error, true);
+    }
+    this.onLink(this.link);
+    this.render();
+  }
+
+  linkText(text, stuck = !this.link.targets.size) {
+    const bar = $('#link-bar');
+    bar.firstElementChild.textContent = text;
+    bar.classList.toggle('stuck', stuck);
+    $('#link-cancel').textContent = this.link.targets.size ? 'Cancel' : 'OK';
+    bar.hidden = false;
+  }
+
+  /** The visitor picked the other end. A unit that does not fit says why, and the choice stays open. */
+  linkTo(id) {
+    const { from } = this.link;
+    if (id === from) { this.endLink(); return; }
+    const r = M.join(this.lib, this.cfg, from, id);
+    if (r.error) { this.linkText(r.error, true); return; }
+    if (r.from) this.leave.delete(r.from);
+    this.commit(r);
+  }
+
+  endLink() {
+    if (!this.link) return;
+    this.link = null;
+    $('#link-bar').hidden = true;
+    this.onLink(null);
+    this.render();
+  }
+
+  /** Take the IO cable of unit `id` off. */
+  unplug(id) { this.leave.add(id); this.commit(M.disconnect(this.cfg, id)); }
 
   // ---------- rack map, selection, connections ----------
 
@@ -296,7 +377,8 @@ export class RackEditor {
     // With a mouse a block can also be dragged (see _drag).
     const map = $('#ed-map'), nU = lib.desc(cfg.rack)?.rack_units ?? 42, UH = Math.max(11, Math.min(22, Math.round(440 / nU)));
     this.strip = { nU, UH };
-    map.className = 'rack-strip' + (this.pending || it ? ' can' : '');
+    const link = this.link?.targets.size ? this.link : null;
+    map.className = 'rack-strip' + (link ? ' linking' : this.pending || it ? ' can' : '');
     map.style.height = `${nU * UH}px`;
     const kids = [];
     for (let u = 5; u <= nU; u += 5) {
@@ -313,15 +395,19 @@ export class RackEditor {
         b.type = 'button';
         b.setAttribute('aria-current', String(r.item.id === sel));
         b.title = `${name}, ${range}`;
+        if (link?.targets.has(r.item.id)) { b.classList.add('ok'); b.title = `Connect to ${b.title}`; }
         b.append(el('span', 'nm', name), el('span', 'u', range));
-        b.addEventListener('click', () => { if (!this._dragged) this.onSelect(r.item.id === sel ? null : r.item.id); });
+        b.addEventListener('click', () => {
+          if (this._dragged) return;
+          if (link) this.linkTo(r.item.id); else { this.endLink(); this.onSelect(r.item.id === sel ? null : r.item.id); }
+        });
         b.addEventListener('pointerdown', (ev) => this._dragUnit(ev, r.item));
         b.addEventListener('pointerenter', () => this.onHover?.(r.item.id));
         b.addEventListener('pointerleave', () => this.onHover?.(null));
         li.append(b);
       } else {
         li.className = 'free';
-        const can = this.pending || it, b = el(can ? 'button' : 'span', 'gap', n * UH >= 16 ? `${n}U free` : '');
+        const can = !link && (this.pending || it), b = el(can ? 'button' : 'span', 'gap', n * UH >= 16 ? `${n}U free` : '');
         if (can) {
           b.type = 'button';
           b.title = `${this.pending ? 'Place here' : 'Move here'}: ${range}, ${n}U free`; b.setAttribute('aria-label', b.title);
@@ -336,9 +422,11 @@ export class RackEditor {
     }
     map.replaceChildren(...kids);
 
+    const cable = $('#sel-tools [data-do="cable"]');
+    cable.hidden = !it || !M.canCable(lib, it);
     this.renderSelection(it);
     $('#details').replaceChildren(...(it && this.describe ? [this.describe(it)] : []).filter(Boolean));
-    this.renderLinks();
+    this.renderCables();
   }
 
   // ---------- dragging (mouse or pen; a finger scrolls the panel, and taps use the buttons instead) ----------
@@ -417,15 +505,14 @@ export class RackEditor {
     this.onSelect(null);
   }
 
-  /** Put a copy of the selected unit into the lowest free space. Its cables are not copied. */
+  /** Put a copy of the selected unit into the lowest free space. It gets its own cable, like any new unit. */
   duplicateSelected() {
     const it = this.cfg.items.find(i => i.id === this.getState().selectedId);
     if (!it) return;
     const { id: _id, unit: _unit, ...cand } = it;
     const unit = M.lowestFree(this.lib, this.cfg, cand);
     if (unit == null) { this.message(`There is no free space of ${M.itemUnits(this.lib, cand)}U left for a copy. Make room, or choose a taller rack.`); return; }
-    const r = M.addItem(this.lib, this.cfg, { ...cand, unit });
-    if (this.commit(r)) this.onSelect(r.id);
+    this.add({ ...cand, unit });
   }
 
   renderSelection(it) {
@@ -438,13 +525,14 @@ export class RackEditor {
     $('#sel-section').hidden = !it && !cab;   // nothing selected: no empty box in the panel
     if (!it && cab) {
       box.append(el('strong', '', cab.label.split(':')[0]), el('span', '', cab.label.slice(cab.label.indexOf(':') + 2)));
-      const lines = [`Routed length ${cab.lengthM.toFixed(2)} m${cab.via ? `, through the free rack unit${cab.via.length > 1 ? 's' : ''} U${cab.via.join(' and U')}${cab.rearEnd ? ' to the back' : ', along the back of the rack'}` : cab.rearEnd ? ', round the side to the rear panel' : ''}.`];
+      const lines = [`Routed length ${cab.lengthM.toFixed(2)} m${!cab.rearEnd ? '' : cab.via ? `, through the free rack unit U${cab.via[0]} to the back` : ', between two units to the back'}.`];
       if (cab.type === 'io') {
         lines.push(cab.set?.too ? `Needs ${cab.set.need.toFixed(2)} m, more than the 1 m sets: move the units closer.`
           : `${cab.productName} (one set covers both cables of the row).`);
       } else lines.push(cab.type === 'par' ? `${cab.productName}.` : 'Network cable, not a catalogue item.');
       act.hidden = false;
       act.append(...lines.map(l => el('span', 'hint', l)));
+      if (cab.type === 'io') { const r = el('div', 'row'); r.append(btn('Remove this cable', () => this.unplug(cab.to))); act.append(r); }
       return;
     }
     if (!it) return;
@@ -472,105 +560,70 @@ export class RackEditor {
       }
     }
 
-    const devices = cfg.items.filter(o => o.id !== it.id && M.deviceName(lib, o));
-    const devName = (o) => `${M.itemName(lib, o)} (U${o.unit})`;
-    const isUnit = p?.model === 'HILConnect_chassis' || p?.kind === 'hil-compatible';
-    if (isUnit) {
-      const k = cfg.connections.find(c => c.from === it.id);
-      if (k) {
-        const to = cfg.items.find(o => o.id === k.to);
-        const line = el('div', 'row');
-        line.append(el('span', 'hint', `Connected to ${devName(to)}, IO row${k.rows.length > 1 ? 's' : ''} ${k.rows.join(' and ')}.`),
-          btn('Disconnect', () => this.commit(M.disconnect(cfg, it.id))));
-        act.append(line);
-      } else {
-        const s = el('select');
-        s.append(new Option(devices.length ? 'Connect to a HIL device…' : 'No HIL device in the rack', ''), ...devices.map(o => new Option(devName(o), o.id)));
-        s.disabled = !devices.length;
-        s.addEventListener('change', () => { if (s.value) this.commit(M.connect(lib, cfg, it.id, s.value)); s.value = ''; });
-        act.append(labelled('Connection', s));
-      }
-    }
-    const dn = M.deviceName(lib, it);
-    const tc = this.tierControl?.(it);
-    if (tc) act.append(tc);
-    if (dn) {
-      const rows = lib.rules.hil_devices[dn].io_rows, used = M.rowsUsed(cfg, it.id).length;
-      act.append(el('span', 'hint', `IO rows: ${used} of ${rows} in use.`));
-      const chain = M.chainOf(cfg, it.id);
-      if (chain) {
-        const line = el('div', 'row');
-        line.append(el('span', 'hint', `Paralleled: chain of ${chain.length}, position ${chain.indexOf(it.id) + 1}.`),
-          btn('Leave chain', () => this.commit(M.unparallel(cfg, it.id))));
-        act.append(line);
-      }
-      const others = devices.filter(o => !chain?.includes(o.id));
-      const s = el('select');
-      s.append(new Option(others.length ? 'Parallel with…' : 'No other HIL device in the rack', ''), ...others.map(o => new Option(devName(o), o.id)));
-      s.disabled = !others.length;
-      s.addEventListener('change', () => { if (s.value) this.commit(M.parallel(lib, cfg, it.id, s.value)); s.value = ''; });
-      act.append(labelled('Paralleling', s));
-    }
+    // its cables: the same rows as in the Cables section, and the cable button
+    if (!M.canCable(lib, it)) return;
+    const dn = M.deviceName(lib, it), rows = this.linkRows().filter(r => r.ids.includes(it.id)).map(r => r.li);
+    if (rows.length) { const ul = el('ul', 'link-list'); ul.append(...rows); act.append(ul); }
+    const b = btn('', () => this.startLink(it.id));
+    b.append(cableIcon(), 'Connect a cable');
+    const line = el('div', 'row');
+    line.append(b);
+    if (dn) line.append(el('span', 'hint', `IO rows: ${M.rowsUsed(cfg, it.id).length} of ${lib.rules.hil_devices[dn].io_rows} in use`));
+    act.append(line);
   }
 
-  renderLinks() {
-    const lib = this.lib, cfg = this.cfg;
-    const name = (id) => { const o = cfg.items.find(i => i.id === id); return o ? `${M.itemName(lib, o)} (U${o.unit})` : id; };
-    const conns = $('#ed-conns');
-    conns.replaceChildren(...cfg.connections.map(k => {
-      const li = el('li');
-      li.append(el('span', 'nm', `${name(k.from)} → ${name(k.to)}, IO row${k.rows.length > 1 ? 's' : ''} ${k.rows.join(' and ')}`),
-        btn('Remove', () => this.commit(M.disconnect(cfg, k.from))));
-      return li;
-    }));
-    if (!cfg.connections.length) conns.append(el('li', 'empty', 'None yet. Select a HIL Connect or a HIL Compatible® device to connect it.'));
-    const par = $('#ed-par');
-    const rings = new Set(cfg.cables?.rings ?? []);
-    par.replaceChildren(...cfg.parallel.map(ch => {
-      const li = el('li', 'chain');
-      const txt = el('span', 'nm', ch.map((id, i) => `ID ${i}: ${name(id)}`).join(' → '));
-      const right = el('div', 'row');
+  /**
+   * One row per cable, for the menu: every IO connection, every chain of paralleled HIL devices, and every unit that still
+   * needs a cable. A click on a row lights the cable up. -> [{ids: units it touches, li}]
+   */
+  linkRows() {
+    const lib = this.lib, cfg = this.cfg, st = this.getState(), plan = st.cables?.cables ?? [], rings = new Set(cfg.cables?.rings ?? []), out = [];
+    const row = (text, how, cables) => {
+      const b = el('button', 'row-btn', text);
+      b.type = 'button';
+      b.append(el('span', 'how', how));
+      b.setAttribute('aria-current', String(cables.includes(st.selectedCable)));
+      b.addEventListener('click', () => { this.endLink(); if (cables.length) this.onSelectCable(cables[0], cables); });
+      return b;
+    };
+    const at = (test) => plan.flatMap((c, i) => (test(c) ? [i] : []));
+    for (const k of cfg.connections) {
+      const li = el('li'), mine = at(c => c.type === 'io' && c.to === k.from), m = Math.max(0, ...mine.map(i => plan[i].lengthM));
+      li.append(row(`${this.label(k.from)} → ${this.label(k.to)}`, `IO row${k.rows.length > 1 ? 's' : ''} ${k.rows.join(' and ')}${m ? ` · ${m.toFixed(2)} m` : ''}`, mine),
+        cross(`Remove the cable of ${this.label(k.from)}`, () => this.unplug(k.from)));
+      out.push({ ids: [k.from, k.to], li });
+    }
+    for (const ch of cfg.parallel) {
+      const li = el('li', 'chain'), mine = at(c => c.type === 'par' && c.ends.every(e => ch.includes(e)));
+      li.append(row(ch.map(id => this.label(id)).join(' → '), `Paralleling, ID 0 to ${ch.length - 1}`, mine),
+        cross('Remove these paralleling cables', () => { let c = cfg; for (const id of ch) c = M.unparallel(c, id).cfg; this.commit({ cfg: c }); }));
       if (ch.length >= 3) {
         const l = el('label', 'ring'), cb = el('input');
         cb.type = 'checkbox'; cb.checked = rings.has(ch[0]);
         cb.addEventListener('change', () => this.commit(M.setRing(cfg, ch[0], cb.checked)));
         l.append(cb, el('span', '', 'Close the ring'));
-        right.append(l);
+        li.append(l);
       }
-      right.append(btn('Remove', () => { let c = cfg; for (const id of ch) c = M.unparallel(c, id).cfg; this.commit({ cfg: c }); }));
-      li.append(txt, right);
-      return li;
-    }));
-    if (!cfg.parallel.length) par.append(el('li', 'empty', 'None. Select a HIL device to parallel it with another.'));
-    this.renderCables();
+      out.push({ ids: ch, li });
+    }
+    for (const it of M.waiting(lib, cfg)) {
+      const li = el('li', 'open'), nm = el('span', 'nm', this.label(it.id));
+      nm.append(el('span', 'how', 'No cable yet'));
+      li.append(nm, btn('Connect', () => this.startLink(it.id)));
+      out.push({ ids: [it.id], li });
+    }
+    return out;
   }
 
-  /** Cable list, the products they need, and plain notes (such as a cable that is too long). */
+  /** The Cables section: plain notes (such as a cable that is too long) and one row per cable. What to buy for them is in the parts list. */
   renderCables() {
-    const st = this.getState(), plan = st.cables;
-    const variant = this.cfg.cables?.ioVariant ?? 'with_housing';
-    for (const b of document.querySelectorAll('#cab-variant button')) b.setAttribute('aria-pressed', String(b.dataset.variant === variant));
-    const routing = this.cfg.cables?.routing ?? 'tidy';
-    for (const b of document.querySelectorAll('#cab-routing button')) b.setAttribute('aria-pressed', String(b.dataset.routing === routing));
+    const plan = this.getState().cables;
     if (!plan) return;
     const notes = $('#cab-notes');
     notes.replaceChildren(...plan.notes.map(n => el('li', '', n)));
     notes.hidden = !plan.notes.length;
-    const items = $('#cab-items');
-    items.replaceChildren(...plan.items.map(i => el('li', '', `${i.qty} × ${i.name}`)));
-    if (!plan.items.length) items.append(el('li', 'empty', 'No cable products yet: connect or parallel units.'));
-    const list = $('#cab-list');
-    const TYPE = { io: 'IO', par: 'Paralleling', pc: 'Network' };
-    list.replaceChildren(...plan.cables.map((c, i) => {
-      const li = el('li'), b = el('button', 'row-btn');
-      b.type = 'button';
-      b.setAttribute('aria-current', String(st.selectedCable === i));
-      b.append(el('span', 'u', TYPE[c.type]), el('span', 'nm', `${c.label.slice(c.label.indexOf(':') + 2)} · ${c.lengthM.toFixed(2)} m`));
-      b.addEventListener('click', () => this.onSelectCable(i));
-      li.append(b);
-      return li;
-    }));
-    if (!plan.cables.length) list.append(el('li', 'empty', 'No cables: nothing is connected yet.'));
+    const rows = this.linkRows();
+    $('#ed-links').replaceChildren(...(rows.length ? rows.map(r => r.li) : [el('li', 'empty', 'None yet. Cables come by themselves once a HIL device and a HIL Connect are in the rack.')]));
   }
 
   // ---------- wiring ----------
@@ -583,27 +636,15 @@ export class RackEditor {
     }));
     $('#ed-search').addEventListener('input', (e) => { this.query = e.target.value; this.renderProducts(); });
     $('#ed-undo').addEventListener('click', () => this.undo());
-    for (const b of document.querySelectorAll('#cab-routing button')) {
-      b.addEventListener('click', () => {
-        if ((this.cfg.cables?.routing ?? 'tidy') !== b.dataset.routing) {
-          this.commit(M.setRouting(this.cfg, b.dataset.routing));
-        }
-      });
-    }
-    for (const b of document.querySelectorAll('#cab-variant button')) {
-      b.addEventListener('click', () => {
-        if ((this.cfg.cables?.ioVariant ?? 'with_housing') !== b.dataset.variant) {
-          this.commit(M.setIoVariant(this.cfg, b.dataset.variant));
-        }
-      });
-    }
     $('#ed-redo').addEventListener('click', () => this.redo());
     $('#ed-name').addEventListener('change', (e) => { this.saveNote(''); this.setName(e.target.value.trim()); });
     $('#ed-save').addEventListener('submit', (e) => { e.preventDefault(); this.save(); });
     $('#ed-replace-yes').addEventListener('click', () => this.save(true));
     $('#ed-replace-no').addEventListener('click', () => this.saveNote(''));
     $('#ed-link').addEventListener('click', () => this.copyLink());
+    $('#link-cancel').addEventListener('click', () => this.endLink());
     addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && this.link) { this.endLink(); return; }
       if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) return;
       // ↑ / ↓ move the selected unit by one rack unit (rack mode only)
       if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && !e.ctrlKey && !e.metaKey && !e.altKey

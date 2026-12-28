@@ -1,0 +1,197 @@
+{
+ "name": "Rack Mounted PC (Windows)",
+ "manufacturer": "Third party (3U industrial PC)",
+ "model_file": "rack-mounted-pc-windows.glb",
+ "rack_units": 3,
+ "rack_unit_mm": 44.45,
+ "node_groups": {
+  "hide_in_rack": [],
+  "optional_for_lightweight": [
+   "Labels"
+  ],
+  "all": [
+   "Body",
+   "Labels",
+   "FrontControls",
+   "FrontConnectors",
+   "BackPorts"
+  ]
+ },
+ "product_id": "rack-mounted-pc-windows",
+ "dimensions_mm": {
+  "width_overall": 482.6,
+  "width_body": 430,
+  "height_body": 132.6,
+  "depth_body": 450,
+  "depth_overall": 485
+ },
+ "front_ports": [
+  {
+   "name": "Port_USB_F1",
+   "label": "USB 3.0 (front)",
+   "face": "front",
+   "center_mm": {
+    "x": 150,
+    "y": -0.5,
+    "z": 59.8
+   },
+   "size_mm": {
+    "x": 13.9,
+    "y": 0.5,
+    "z": 6.5
+   }
+  },
+  {
+   "name": "Port_USB_F2",
+   "label": "USB 3.0 (front)",
+   "face": "front",
+   "center_mm": {
+    "x": 168,
+    "y": -0.5,
+    "z": 59.8
+   },
+   "size_mm": {
+    "x": 13.9,
+    "y": 0.5,
+    "z": 6.5
+   }
+  }
+ ],
+ "back_ports": [
+  {
+   "name": "Port_Mains",
+   "label": "Power input (IEC C14)",
+   "face": "rear",
+   "center_mm": {
+    "x": -80,
+    "y": 453.5,
+    "z": 30
+   },
+   "size_mm": {
+    "x": 30.5,
+    "y": 3.5,
+    "z": 24
+   }
+  },
+  {
+   "name": "Port_USB1",
+   "label": "USB 3.0",
+   "face": "rear",
+   "center_mm": {
+    "x": -18,
+    "y": 450.5,
+    "z": 112
+   },
+   "size_mm": {
+    "x": 13.9,
+    "y": 0.5,
+    "z": 6.5
+   }
+  },
+  {
+   "name": "Port_USB2",
+   "label": "USB 3.0",
+   "face": "rear",
+   "center_mm": {
+    "x": -18,
+    "y": 450.5,
+    "z": 104
+   },
+   "size_mm": {
+    "x": 13.9,
+    "y": 0.5,
+    "z": 6.5
+   }
+  },
+  {
+   "name": "Port_USB3",
+   "label": "USB 2.0",
+   "face": "rear",
+   "center_mm": {
+    "x": -18,
+    "y": 450.5,
+    "z": 96
+   },
+   "size_mm": {
+    "x": 13.9,
+    "y": 0.5,
+    "z": 6.5
+   }
+  },
+  {
+   "name": "Port_USB4",
+   "label": "USB 2.0",
+   "face": "rear",
+   "center_mm": {
+    "x": -18,
+    "y": 450.5,
+    "z": 88
+   },
+   "size_mm": {
+    "x": 13.9,
+    "y": 0.5,
+    "z": 6.5
+   }
+  },
+  {
+   "name": "Port_ETH1",
+   "label": "Ethernet 1 (RJ45)",
+   "face": "rear",
+   "center_mm": {
+    "x": -18,
+    "y": 450.6,
+    "z": 70
+   },
+   "size_mm": {
+    "x": 16.8,
+    "y": 0.6,
+    "z": 14.3
+   }
+  },
+  {
+   "name": "Port_ETH2",
+   "label": "Ethernet 2 (RJ45)",
+   "face": "rear",
+   "center_mm": {
+    "x": -18,
+    "y": 450.6,
+    "z": 50
+   },
+   "size_mm": {
+    "x": 16.8,
+    "y": 0.6,
+    "z": 14.3
+   }
+  },
+  {
+   "name": "Port_DP",
+   "label": "DisplayPort",
+   "face": "rear",
+   "center_mm": {
+    "x": -18,
+    "y": 454,
+    "z": 32
+   },
+   "size_mm": {
+    "x": 20,
+    "y": 3.5,
+    "z": 8
+   }
+  },
+  {
+   "name": "Port_VGA",
+   "label": "VGA",
+   "face": "rear",
+   "center_mm": {
+    "x": -18,
+    "y": 455,
+    "z": 16
+   },
+   "size_mm": {
+    "x": 24,
+    "y": 4.5,
+    "z": 8
+   }
+  }
+ ]
+}

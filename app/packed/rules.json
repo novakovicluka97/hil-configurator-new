@@ -15,7 +15,7 @@
    "hssl": "SFP+",
    "max_in_chain": 4
   },
-  "HIL506": {
+  "HIL506+": {
    "io_rows": 1,
    "mounting": "rack",
    "rack_units": 2,
@@ -56,7 +56,7 @@
   "rule": "The channels used by the cards in one chassis may not exceed these limits. One card per slot. Empty slots get a blank panel."
  },
  "paralleling": {
-  "who_with_whom": "Devices of the same model. HIL506 and HIL606 may also be mixed with each other.",
+  "who_with_whom": "Devices of the same model. HIL506+ and HIL606 may also be mixed with each other.",
   "topology": "A chain: HSSL1 of device n to HSSL2 of device n+1. Optionally one more cable closes the ring, from HSSL1 of the last device to HSSL2 of the first, to shorten the transfer delay.",
   "ports": "Each device has two HSSL ports on its back plate: HSSL1 (lower) and HSSL2 (upper).",
   "cable_products": {

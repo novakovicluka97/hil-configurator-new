@@ -38,11 +38,27 @@ function showLogin() {
 
 async function showPanel() {
   root.replaceChildren(h('p', { className: 'hint', style: 'padding:24px' }, 'Loading…'));
-  const [{ createWebAdapter }, { AdminPanel }] = await Promise.all([import('./adapters/web.js'), import('./admin.js')]);
-  const adapter = createWebAdapter('./');
-  // The catalogue with the admin's edits on top, and the catalogue's own texts (adapter.originals) for the placeholders.
-  const [catalog] = await Promise.all([adapter.loadJSON('packed/catalog.json'), adapter.loadJSON('packed/details.json')]);
-  new AdminPanel({ lib: { products: new Map(catalog.products.map((p) => [p.id, p])) }, adapter, root });
+  const [{ createWebAdapter }, { AdminPanel }, { loadThumbs }] = await Promise.all([import('./adapters/web.js'), import('./admin.js'), import('./thumbs.js')]);
+  const adapter = createWebAdapter('./'), load = (f) => adapter.loadJSON(`packed/${f}.json`);
+  // The catalogue with the admin's edits on top. The catalogue's own names and texts come along in adapter.originals.
+  const [catalog, index, units, rules, details, hc, boardFacts, plain] = await Promise.all([load('catalog'), load('models.index'), load('units'), load('rules'), load('details'),
+    load('hilconnect-configurations'), load('interfaces/compatibility'), import('./adapters/artifact.js').then((m) => m.createArtifactAdapter('./').loadJSON('packed/units.json')), loadThumbs(adapter)]);
+  const products = new Map(catalog.products.map((p) => [p.id, p])), entries = new Map(index.models.map((m) => [m.id, m])), descs = new Map();
+  await Promise.all(index.models.filter((m) => m.desc).map(async (m) => descs.set(m.id, await adapter.loadJSON('packed/' + m.desc))));
+  // The facts rackmodel.js asks for, so the panel can say where a product will show up. No 3D library here.
+  const lib = {
+    products, entries, units, rules, hc, details, boardFacts, pairs: new Map(catalog.pairs),
+    ownBoxes: plain.third_party,                                                                   // the catalogue's own plain boxes, before any edit
+    models: index.models.filter((m) => !['shelf', 'part'].includes(m.kind) && m.id !== 'blank-panel').sort((a, b) => a.name.localeCompare(b.name)),
+    desc: (id) => descs.get(id) ?? null,
+    hcConfiguration: (id) => hc.configurations.find((c) => c.id === id) ?? null,
+    deviceOf: (model) => { for (const [, p] of adapter.originals.products) if (p.kind === 'hil-device' && p.model === model) return p.name; return null; },
+    product(id) {
+      const p = products.get(id), e = entries.get(id);
+      return p ? { id, name: p.name, kind: p.kind, model: p.model ?? null, device: p.device } : e ? { id, name: e.name, kind: e.kind, model: id } : null;
+    },
+  };
+  new AdminPanel({ lib, adapter, root });
 }
 
 if (session.isAdmin) showPanel().catch((e) => root.replaceChildren(h('p', { className: 'tdlg-err', style: 'padding:24px' }, e.message)));

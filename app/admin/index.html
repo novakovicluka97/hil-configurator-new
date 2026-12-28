@@ -15,6 +15,15 @@
 <!-- pack:css -->
 <link rel="stylesheet" href="admin/admin.css">
 <!-- /pack:css -->
+<!-- pack:importmap (only for working from app/ directly; the packed copy carries the 3D library inside its code file) -->
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+  "fflate": "https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js"
+} }
+</script>
+<!-- /pack:importmap -->
 </head>
 <body>
 <main id="admin" style="height:100%"></main>

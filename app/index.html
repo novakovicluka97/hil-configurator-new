@@ -17,7 +17,7 @@
    at phone width the view sits on top and the controls follow below. */
 :root{
   /* Typhoon HIL brand, screen style. Only these colours: red e90c17, grays 414042 58595b d6d6d6 e6e7e8, black, white.
-     Red is a signal (the quote button, the selected thing, an error), never a surface. No rounded corners, shadows or italics.
+     Red is a signal (the quote and PDF buttons, the selected thing, an error), never a surface. No rounded corners, shadows or italics.
      Light only: the brand has no dark look, so the page stays light on a computer set to dark. The font files: see fonts/fonts.css. */
   color-scheme:only light;
   --bg:#e6e7e8; --panel:#ffffff; --fg:#000000; --title:#414042; --muted:#58595b; --line:#d6d6d6; --chip:#e6e7e8;
@@ -40,10 +40,26 @@ body{background:var(--panel);color:var(--fg);font-family:var(--sans);font-size:v
 /* The buttons that sit on the selected unit in the 3D view (placed by placeTools in src/main.js). */
 .sel-tools{position:absolute;z-index:2;left:0;top:0;display:flex;gap:1px;padding:0;background:var(--panel)}
 .sel-tools[hidden]{display:none}
+.sel-tools button[hidden]{display:none}
 .sel-tools button{width:38px;height:38px;border:0;background:transparent;color:var(--title);cursor:pointer;display:grid;place-items:center;padding:0}
 .sel-tools svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:square;stroke-linejoin:miter}
 .sel-tools button:hover{background:var(--chip)}
 .sel-tools button.danger:hover{background:var(--accent);color:var(--accent-ink)}
+/* The View button: a small menu above it, with everything that changes the picture and not the rack */
+.view-menu{position:absolute;z-index:4;left:calc(10px + env(safe-area-inset-left,0px));bottom:50px;width:min(290px,calc(100% - 20px));max-height:calc(100% - 60px);box-sizing:border-box;overflow-y:auto;
+  background:var(--panel);border:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:8px}
+.view-menu[hidden]{display:none}
+.view-menu .label{color:var(--title);font-weight:700}
+.view-menu>:not(:first-child).label,.view-menu .stack{margin-top:6px}
+.view-menu .toggles{display:grid;grid-template-columns:auto auto;justify-content:space-between;gap:2px 12px}
+#view-btn[aria-expanded="true"]{background:var(--strong);color:var(--strong-ink)}
+/* While a cable is being connected: what to do, over the 3D view */
+.link-bar{position:absolute;z-index:3;left:50%;top:14px;transform:translateX(-50%);max-width:calc(100% - 250px);display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;
+  background:var(--panel);box-shadow:inset 4px 0 0 #1a8f3c;font-size:var(--t-small);font-weight:500}
+.link-bar[hidden]{display:none}
+.link-bar.stuck{box-shadow:inset 4px 0 0 var(--accent)}
+.link-bar .btn{flex:none}
+@media (max-width:760px){.view-menu{padding:10px 12px;gap:5px}.view-menu .toggles label{min-height:28px}.link-bar{left:10px;right:96px;transform:none;max-width:none}}
 /* While the 3D loads: a ready-made picture of the sample rack fills the stage (drawn by scripts/render.mjs), with a
    small note and a progress bar on top. The picture has the height of the stage and is centred, as the live view frames it. */
 .stage{overflow:hidden}
@@ -70,12 +86,18 @@ section{display:flex;flex-direction:column;gap:8px}
 .label{font-size:var(--t-small);font-weight:500;color:var(--muted)}
 section>.label:first-child,.info-head>.label{font-size:var(--t-head);font-weight:700;letter-spacing:-.01em;color:var(--title)}
 section>:not(:first-child)+.label{margin-top:6px}
+/* A heading with its small buttons on the right */
+.head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.head>.label{font-size:var(--t-head);font-weight:700;letter-spacing:-.01em;color:var(--title)}
+/* A thick line opens every section of the menu */
+.sub-panel>section:not(.rackbar),#desk-parts-slot>section{border-top:3px solid var(--line);padding-top:16px}
 .seg{display:flex;gap:1px;background:var(--panel)}
+#rack-size,#rack-base{flex-wrap:wrap}
 .seg button{flex:1;border:0;background:var(--chip);color:var(--title);font:inherit;font-weight:500;padding:7px 4px;cursor:pointer;min-height:36px}
 .seg button:hover:not(:disabled){background:var(--line)}
 .seg button[aria-pressed="true"],.seg button[aria-pressed="true"]:hover{background:var(--strong);color:var(--strong-ink)}
 button:focus-visible,input:focus-visible,select:focus-visible,input:focus-visible+span{outline:2px solid var(--title);outline-offset:1px}
-.prod-list button:focus-visible,.rack-map button:focus-visible,.rack-strip button:focus-visible,#hc-slots button:focus-visible,.card-opt:focus-visible{outline-offset:-2px}
+.prod-list button:focus-visible,.rack-strip button:focus-visible,#hc-slots button:focus-visible,.card-opt:focus-visible{outline-offset:-2px}
 .toggles{display:flex;flex-wrap:wrap;gap:8px 18px}
 .toggles label{display:flex;gap:7px;align-items:center;cursor:pointer;min-height:32px}
 .toggles input{width:18px;height:18px;accent-color:var(--strong);margin:0}
@@ -94,8 +116,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,input:focus-visibl
 #omitted li::before,.notes li::before{content:"";position:absolute;left:-14px;top:.5em;width:6px;height:6px;background:var(--accent)}
 .error{color:var(--accent-text)}
 table.parts .inc{color:var(--muted)}
-.tier-pick .seg button{padding:4px 8px;min-height:30px;font-size:var(--t-small)}
-.tier-pick .seg button:disabled{opacity:.45;cursor:not-allowed}
 @media (min-width:1100px){.app.info-on{grid-template-columns:360px minmax(0,1fr) 344px}}
 .info-panel{min-width:0;overflow-y:auto;background:var(--panel);border-right:1px solid var(--line);padding:14px 16px 20px;display:flex;flex-direction:column;gap:10px}
 .info-head{display:flex;justify-content:space-between;align-items:center}
@@ -169,10 +189,13 @@ table.parts .note{display:block;padding:0;background:none;color:var(--muted);fon
 .copybox{width:100%;height:6em;margin-top:6px;font:12px var(--sans)}
 .notes{margin:0;padding:9px 12px 9px 30px}
 .notes li{margin:2px 0}
-.cab-list{max-height:260px;overflow-y:auto}
-.cab-list li{grid-template-columns:minmax(0,1fr)}
-.cab-list .row-btn{grid-template-columns:6.5em minmax(0,1fr);font-size:var(--t-small)}
+.link-list .row-btn{flex:1;min-width:0;text-align:left;background:none;border:0;color:var(--fg);font:inherit;padding:3px 0 3px 8px;cursor:pointer}
+.link-list .row-btn:hover{color:var(--title);text-decoration:underline}
+.link-list .how{display:block;color:var(--muted);font-size:var(--t-cap)}
+.link-list li:has(.row-btn[aria-current="true"]){background:var(--chip);box-shadow:inset 4px 0 0 var(--accent)}
 .link-list li.chain{flex-wrap:wrap}
+.link-list li.chain .ring{flex-basis:100%;padding-left:8px}
+.link-list li.open .nm{padding-left:8px}
 .ring{display:flex;gap:6px;align-items:center;font-size:var(--t-small);cursor:pointer}
 .ring input{width:16px;height:16px;accent-color:var(--strong);margin:0}
 .sel-actions{display:flex;flex-direction:column;gap:10px;margin-top:10px}
@@ -200,6 +223,9 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 .rack-strip .unit .u{font-size:var(--t-tiny);color:var(--muted)}
 .rack-strip .unit:hover{box-shadow:inset 0 0 0 1px var(--muted)}
 .rack-strip .unit[aria-current="true"]{box-shadow:inset 4px 0 0 var(--accent);font-weight:700}
+/* connecting a cable: the units that fit are green, as in the 3D view */
+.rack-strip.linking .unit:not(.ok){color:var(--muted);background:var(--bg)}
+.rack-strip .unit.ok{box-shadow:inset 4px 0 0 #1a8f3c;background:rgba(26,143,60,.16);font-weight:700;cursor:pointer}
 .rack-strip .gap{position:absolute;inset:0;width:100%;display:grid;place-items:center;border:0;padding:0;background:repeating-linear-gradient(135deg,transparent 0 6px,var(--line) 6px 7px);color:var(--muted);font:inherit;font-size:var(--t-tiny);line-height:1}
 .rack-strip.can button.gap{cursor:pointer}
 .rack-strip.can button.gap:hover{background:rgba(26,143,60,.2);color:var(--fg)}
@@ -216,18 +242,6 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 .prod-note{padding:4px 6px 6px;font-size:var(--t-small);font-weight:700;color:var(--title)}
 .prod-note.warn{font-weight:400;padding:6px 8px 6px 12px}
 .pending{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--chip);padding:8px 10px;font-size:var(--t-small)}
-.rack-map{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
-.rack-map li{display:grid;grid-template-columns:5.2em minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid var(--line);min-height:32px;padding:0 2px}
-.rack-map li.used{padding:0}
-.rack-map .row-btn{grid-column:1/-1;display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:8px;width:100%;text-align:left;background:none;border:0;color:var(--fg);font:inherit;padding:6px 2px 6px 10px;cursor:pointer}
-.rack-map .row-btn:hover{background:var(--chip)}
-.rack-map .row-btn[aria-current="true"]{font-weight:700;background:var(--chip);box-shadow:inset 4px 0 0 var(--accent)}
-.rack-map li.used.sel{background:var(--chip)}
-.rack-map li.used.sel .row-btn{grid-column:1/3}
-.rack-map .nudge{display:flex;gap:4px;padding-right:4px}
-.rack-map .arrow{min-width:40px;min-height:36px;padding:0 8px;font-size:var(--t-body);line-height:1}
-.rack-map li.free{color:var(--muted);background:repeating-linear-gradient(135deg,transparent 0 6px,var(--line) 6px 7px)}
-.rack-map .u{font-size:var(--t-cap);color:var(--muted);font-variant-numeric:tabular-nums}
 .link-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .link-list li{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:5px 2px;font-size:var(--t-small)}
 .link-list .nm{min-width:0;overflow-wrap:anywhere}
@@ -242,6 +256,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 .desk-parts .rm{flex:none;padding:2px 8px}
 .desk-parts{max-height:420px}
 .seg.wrap{flex-wrap:wrap}
+.stack{display:flex;flex-direction:column;gap:8px}
 .stack-row{display:flex;align-items:center;gap:8px;margin:8px 0}
 .stack-row strong{min-width:1.2em;text-align:center}
 .desk-rows .dev-head{display:flex;justify-content:space-between;align-items:center;padding:6px 4px 2px 10px;font-weight:700}
@@ -256,9 +271,18 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 .btn.primary:hover:not(:disabled){background:var(--strong-hover)}
 /* Buttons and fields that sit on a gray panel turn white, or they would vanish in it */
 .rackbar .btn:not(.primary),.confirm .btn:not(.primary),.prod-act .btn:not(.primary),.pending .btn:not(.primary),.note .btn:not(.primary),.overlay .btn{background:var(--panel)}
+.btn.pdf{width:100%;min-height:44px;font-weight:700;background:var(--accent);color:var(--accent-ink)}
+.btn.pdf:hover:not(:disabled){background:var(--strong)}
+.btn.small.icon{width:34px;padding:0;display:grid;place-items:center;flex:none}
+.icons{display:flex;gap:4px}
+@media (max-width:760px){.btn.small.icon{width:42px;min-height:40px}}
+.btn .ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:square;stroke-linejoin:miter;vertical-align:-3px;margin-right:7px}
+.btn.icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:square;stroke-linejoin:miter}
 .btn.small{padding:3px 10px;min-height:30px;font-size:var(--t-small)}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-#ed-save .field{margin:0 0 8px}
+#ed-save .field{flex-direction:row;align-items:center;gap:10px}
+#ed-save input{flex:1;height:36px;box-sizing:border-box}
+#ed-save-msg:empty{display:none}
 .field{display:flex;flex-direction:column;gap:6px;font-size:var(--t-small);color:var(--muted)}
 input[type=text],input:not([type]),select{font:inherit;color:var(--fg);background:var(--bg);border:0;padding:6px 10px;min-height:36px;min-width:0}
 .rackbar input,.prod-act select,.prod-act input{background:var(--panel)}
@@ -416,9 +440,43 @@ dialog.tdlg.qdlg{width:min(1040px,calc(100vw - 24px));padding:36px 46px 36px}
       <button type="button" data-do="up" title="Move up one rack unit" aria-label="Move up one rack unit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 12l6-6 6 6"/></svg></button>
       <button type="button" data-do="down" title="Move down one rack unit" aria-label="Move down one rack unit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v13M6 12l6 6 6-6"/></svg></button>
       <button type="button" data-do="copy" title="Add a copy of this unit" aria-label="Add a copy of this unit"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11"/><path d="M5 15V4h11"/></svg></button>
+      <button type="button" data-do="cable" title="Connect a cable" aria-label="Connect a cable" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v5M15 3v5M5 8h14v3a7 7 0 0 1-14 0zM12 18v4"/></svg></button>
       <button type="button" data-do="remove" class="danger" title="Remove this unit" aria-label="Remove this unit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
     </div>
-    <div class="overlay"><button class="btn small" id="guide" type="button" title="Show the guide again">Guide</button></div>
+    <div class="overlay">
+      <button class="btn small" id="guide" type="button" title="Show the guide again">Guide</button>
+      <button class="btn small" id="view-btn" type="button" title="Doors, cables, dimensions and units" aria-expanded="false" aria-controls="view-menu">View</button>
+    </div>
+    <div id="view-menu" class="view-menu" role="group" aria-label="What the 3D view shows" hidden>
+      <div class="label" id="lbl-door">Door</div>
+      <div class="seg" role="group" aria-labelledby="lbl-door" id="door">
+        <button type="button" data-door="closed">Closed</button>
+        <button type="button" data-door="open">Open</button>
+        <button type="button" data-door="hidden">Hidden</button>
+      </div>
+      <div id="sides-row" class="stack" hidden>
+        <div class="label" id="lbl-sides">Side doors</div>
+        <div class="seg" role="group" aria-labelledby="lbl-sides" id="sides">
+          <button type="button" data-sides="closed">Closed</button>
+          <button type="button" data-sides="open">Open</button>
+          <button type="button" data-sides="hidden">Hidden</button>
+        </div>
+      </div>
+      <div class="label">Show</div>
+      <div class="toggles">
+        <label><input type="checkbox" id="show-dims" checked><span>Dimensions</span></label>
+        <label><input type="checkbox" id="show-desk" checked><span>Desk</span></label>
+        <label><input type="checkbox" id="show-io" checked><span>IO cables</span></label>
+        <label><input type="checkbox" id="show-pc" checked><span>PC cables</span></label>
+        <label><input type="checkbox" id="show-par" checked><span>Paralleling cables</span></label>
+      </div>
+      <div class="label" id="lbl-units">Units</div>
+      <div class="seg" role="group" aria-labelledby="lbl-units" id="units">
+        <button type="button" data-unit="mm" aria-pressed="true">Millimeters</button>
+        <button type="button" data-unit="in" aria-pressed="false">Inches</button>
+      </div>
+    </div>
+    <div id="link-bar" class="link-bar" role="status" hidden><span></span><button class="btn small" type="button" id="link-cancel">Cancel</button></div>
     <button class="rfq" id="rfq" type="button" hidden>Request a Quote<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></button>
     <div id="loading" role="status"><span id="loading-text">Loading the 3D view…</span><i id="loading-bar"><b></b></i></div>
   </div>
@@ -437,6 +495,44 @@ dialog.tdlg.qdlg{width:min(1040px,calc(100vw - 24px));padding:36px 46px 36px}
       <div id="details"></div>
     </section>
     <div id="ed-msg" class="msg" role="alert" hidden></div>
+    <section id="tour-rack">
+      <div class="head">
+        <div class="label">Rack</div>
+        <div class="icons">
+          <button class="btn small icon" type="button" id="ed-undo" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3"/></svg></button>
+          <button class="btn small icon" type="button" id="ed-redo" title="Redo (Ctrl+Y)" aria-label="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l5 5-5 5M20 10H10a6 6 0 0 0 0 12h3"/></svg></button>
+          <button class="btn small icon" type="button" id="ed-new" title="Empty the rack" aria-label="Empty the rack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
+          <button class="btn small icon" type="submit" form="ed-save" id="ed-keep" title="Save this rack in your browser" aria-label="Save this rack in your browser"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h13l3 3v13H4zM8 4v5h7V4M8 20v-7h8v7"/></svg></button>
+          <button class="btn small icon" type="button" id="ed-link" title="Copy a link to this rack" aria-label="Copy a link to this rack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13.5a4.5 4.5 0 0 0 6.4 0l3-3A4.5 4.5 0 0 0 13 4.1l-1 1M14 10.5a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg></button>
+        </div>
+      </div>
+      <div id="ed-confirm" class="confirm" role="alertdialog" aria-labelledby="ed-confirm-text" hidden>
+        <p id="ed-confirm-text"></p>
+        <div class="row">
+          <button class="btn primary" type="button" id="ed-confirm-yes">Yes, empty the rack</button>
+          <button class="btn" type="button" id="ed-confirm-no">Cancel</button>
+        </div>
+      </div>
+      <div class="seg" role="group" aria-label="Rack height" id="rack-size"></div>
+      <div class="seg" role="group" aria-label="Width × depth" id="rack-base"></div>
+      <div id="omitted" role="status" hidden></div>
+      <select id="ed-open" aria-label="Open a ready-made or a saved rack"><option value="">Open a rack…</option></select>
+      <form id="ed-save">
+        <label class="field" title="The name on the rack door, on the PDF and in your saved racks"><span>Name</span><input id="ed-name" maxlength="60" autocomplete="off"></label>
+      </form>
+      <div id="ed-replace" class="confirm" role="alertdialog" aria-labelledby="ed-replace-text" hidden>
+        <p id="ed-replace-text"></p>
+        <div class="row">
+          <button class="btn primary" type="button" id="ed-replace-yes">Yes, replace it</button>
+          <button class="btn" type="button" id="ed-replace-no">Cancel</button>
+        </div>
+      </div>
+      <p id="ed-save-msg" class="hint" role="status"></p>
+      <details id="ed-manage" class="manage" hidden>
+        <summary>Rename or delete saved racks</summary>
+        <ul id="ed-saved" class="saved-list"></ul>
+      </details>
+    </section>
     <section id="tour-add">
       <div id="tour-pick">
       <input id="ed-search" type="search" placeholder="Search products" aria-label="Search products" autocomplete="off">
@@ -447,115 +543,30 @@ dialog.tdlg.qdlg{width:min(1040px,calc(100vw - 24px));padding:36px 46px 36px}
     <section id="tour-map">
       <div class="label">Your rack, to scale</div>
       <div id="ed-pending" class="pending" hidden></div>
-      <ol id="ed-map" class="rack-map"></ol>
+      <ol id="ed-map" class="rack-strip"></ol>
     </section>
-    <section>
-      <div class="label">Connections to HIL devices</div>
-      <ul id="ed-conns" class="link-list"></ul>
-      <div class="label">Paralleling</div>
-      <ul id="ed-par" class="link-list"></ul>
+    <section id="tour-cables">
+      <div class="label">Cables</div>
+      <ul id="cab-notes" class="msg notes" hidden></ul>
+      <ul id="ed-links" class="link-list"></ul>
     </section>
     <section id="parts-section" hidden>
       <div class="label">Parts list</div>
-      <div class="row">
-        <button class="btn small" type="button" id="parts-pdf" hidden>Download PDF</button>
-      </div>
-      <p id="parts-msg" class="hint" role="status"></p>
       <div id="parts" class="parts-wrap"></div>
-    </section>
-    <section>
-      <div class="label">Cables</div>
-      <ul id="cab-notes" class="msg notes" hidden></ul>
-      <div class="label" id="lbl-routing">Ribbon routing</div>
-      <div class="seg" role="group" aria-labelledby="lbl-routing" id="cab-routing">
-        <button type="button" data-routing="tidy" title="Through free rack units where the route is clear">Tidy</button>
-        <button type="button" data-routing="shortest" title="Hanging in front of the panels; keeps the standard sets">Shortest</button>
-      </div>
-      <div class="label" id="lbl-variant">IO cable sets</div>
-      <div class="seg" role="group" aria-labelledby="lbl-variant" id="cab-variant">
-        <button type="button" data-variant="with_housing">With housing</button>
-        <button type="button" data-variant="without_housing">Without housing</button>
-      </div>
-      <div class="label">Cable products</div>
-      <ul id="cab-items" class="link-list"></ul>
-      <div class="label">Every cable (click to select)</div>
-      <ul id="cab-list" class="rack-map cab-list"></ul>
-    </section>
-    <section id="tour-rack">
-      <div class="label">Rack</div>
-      <div class="row">
-        <button class="btn small" type="button" id="ed-undo" title="Ctrl+Z">Undo</button>
-        <button class="btn small" type="button" id="ed-redo" title="Ctrl+Y">Redo</button>
-        <button class="btn small" type="button" id="ed-new">Empty the rack</button>
-        <button class="btn small" type="button" id="ed-sample">Sample rack</button>
-      </div>
-      <div id="ed-confirm" class="confirm" role="alertdialog" aria-labelledby="ed-confirm-text" hidden>
-        <p id="ed-confirm-text"></p>
-        <div class="row">
-          <button class="btn primary" type="button" id="ed-confirm-yes">Yes, empty the rack</button>
-          <button class="btn" type="button" id="ed-confirm-no">Cancel</button>
-        </div>
-      </div>
-      <div class="label">Example racks</div>
-      <div class="row" id="ed-examples">
-        <button class="btn small" type="button" data-example="microgrid">Microgrid</button>
-        <button class="btn small" type="button" data-example="e-drive">e-Drive</button>
-        <button class="btn small" type="button" data-example="bms">BMS</button>
-      </div>
-      <select id="ed-open" aria-label="Open a saved rack"><option value="">Open a saved rack…</option></select>
-      <details id="ed-manage" class="manage">
-        <summary>Rename or delete saved racks<span id="ed-manage-count"></span></summary>
-        <ul id="ed-saved" class="saved-list"></ul>
-      </details>
-      <form id="ed-save">
-        <label class="field"><span>Rack name (also on the door)</span><input id="ed-name" maxlength="60" autocomplete="off"></label>
-        <div class="row">
-          <button class="btn primary" type="submit">Save rack</button>
-          <button class="btn" type="button" id="ed-link">Copy link</button>
-        </div>
-      </form>
-      <div id="ed-replace" class="confirm" role="alertdialog" aria-labelledby="ed-replace-text" hidden>
-        <p id="ed-replace-text"></p>
-        <div class="row">
-          <button class="btn primary" type="button" id="ed-replace-yes">Yes, replace it</button>
-          <button class="btn" type="button" id="ed-replace-no">Cancel</button>
-        </div>
-      </div>
-      <p id="ed-save-msg" class="hint" role="status"></p>
-      <p id="ed-where" class="hint"></p>
-    </section>
-    <section>
-      <div class="label" id="lbl-rack">Rack height</div>
-      <div class="seg" role="group" aria-labelledby="lbl-rack" id="rack-size">
-        <button type="button" data-rack="rack-42u">42U</button>
-        <button type="button" data-rack="rack-24u">24U</button>
-        <button type="button" data-rack="rack-12u">12U</button>
-      </div>
-      <div id="omitted" role="status" hidden></div>
-    </section>
-    <section>
-      <div class="label" id="lbl-door">Door</div>
-      <div class="seg" role="group" aria-labelledby="lbl-door" id="door">
-        <button type="button" data-door="closed">Closed</button>
-        <button type="button" data-door="open">Open</button>
-        <button type="button" data-door="hidden">Hidden</button>
-      </div>
-    </section>
-    <section>
-      <div class="label">Show</div>
-      <div class="toggles">
-        <label><input type="checkbox" id="show-figure" checked><span>Scale figure</span></label>
-        <label><input type="checkbox" id="show-desk" checked><span>Desk</span></label>
-        <label><input type="checkbox" id="show-io" checked><span>IO cables</span></label>
-        <label><input type="checkbox" id="show-par" checked><span>Paralleling cables</span></label>
-        <label><input type="checkbox" id="show-pc" checked><span>PC cables</span></label>
-      </div>
+      <button class="btn pdf" type="button" id="parts-pdf" hidden>Download PDF</button>
+      <p id="parts-msg" class="hint" role="status"></p>
     </section>
     </div>
 
     <div id="desk-panel" class="sub-panel" hidden>
       <section id="tour-desk-hil">
-        <div class="label">HIL devices</div>
+        <div class="head">
+          <div class="label">HIL devices</div>
+          <div class="row">
+          <button class="btn small icon" type="button" id="desk-undo" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3"/></svg></button>
+          <button class="btn small icon" type="button" id="desk-redo" title="Redo (Ctrl+Y)" aria-label="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l5 5-5 5M20 10H10a6 6 0 0 0 0 12h3"/></svg></button>
+          </div>
+        </div>
         <div class="seg wrap" role="group" aria-label="HIL device model on the desk" id="desk-hil"></div>
         <div class="row stack-row">
           <span>Devices on the desk</span>
@@ -564,7 +575,6 @@ dialog.tdlg.qdlg{width:min(1040px,calc(100vw - 24px));padding:36px 46px 36px}
           <button class="btn small" type="button" id="desk-count-plus" aria-label="One device more">+</button>
         </div>
         <div class="toggles"><label><input type="checkbox" id="desk-cluster"><span>Run as one cluster</span></label></div>
-        <div id="desk-tier"></div>
       </section>
       <section>
         <div class="label">Rows, top to bottom</div>
@@ -572,18 +582,16 @@ dialog.tdlg.qdlg{width:min(1040px,calc(100vw - 24px));padding:36px 46px 36px}
       </section>
       <div id="desk-msg" class="note" role="status" hidden></div>
       <section>
-        <div class="label">Parts</div>
-        <ul id="desk-parts" class="prod-list desk-parts"></ul>
+        <div class="label">Interface boards</div>
+        <ul id="desk-boards" class="prod-list desk-parts"></ul>
         <p id="desk-note" class="hint"></p>
-        <div class="row">
-          <button class="btn small" type="button" id="desk-undo" title="Ctrl+Z">Undo</button>
-          <button class="btn small" type="button" id="desk-redo" title="Ctrl+Y">Redo</button>
-          <button class="btn small" type="button" id="desk-clear">Put everything back</button>
-        </div>
       </section>
       <section>
-        <div class="label">Show</div>
-        <div class="toggles"><label><input type="checkbox" id="desk-monitor"><span>External monitor (HIL SCADA)</span></label></div>
+        <div class="label">Controllers</div>
+        <ul id="desk-controllers" class="prod-list desk-parts"></ul>
+        <div class="row">
+          <button class="btn small" type="button" id="desk-clear">Put everything back</button>
+        </div>
       </section>
       <div id="desk-parts-slot"></div>
     </div>

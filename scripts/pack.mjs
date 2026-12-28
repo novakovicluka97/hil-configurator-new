@@ -3,6 +3,7 @@
 // Why: working from app/ the page asks for about 130 files, one wave after another. The packed copy asks for a handful, at once.
 //   - the code and the 3D library become a few files (esbuild)
 //   - every small data file travels inside the code (src/pack.js is swapped for a filled-in one)
+//   - the shapes inside a model are stored in a tighter form (meshopt), about half the size; the app unfolds them in a blink
 //   - a model is one gzip-squeezed GLB file; the page starts fetching the first scene's models before the code has arrived
 //   - pictures are re-saved as WebP: the ones inside models without any loss, photos (the monitor screens) a little smaller
 //   - fonts, pictures, models and code get a fingerprint of their content in their name and live in dist/a/.
@@ -21,6 +22,7 @@ import { render, fresh } from './render.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const tool = createRequire(path.join(HERE, 'package.json'));
 const esbuild = tool('esbuild'), sharp = tool('sharp');
+const { MeshoptEncoder } = await import(pathToFileURL(path.join(HERE, 'node_modules', 'meshoptimizer', 'index.js')).href);
 const APP = path.join(ROOT, 'app'), DIST = path.join(ROOT, 'dist'), A = 'a';
 const QUIET = process.argv.includes('--quiet');
 const say = (...a) => { if (!QUIET) console.log(...a); };
@@ -44,17 +46,49 @@ async function webp(buf, isPhoto) {
   return out.length < buf.length ? out : null;   // null: no gain, keep the original
 }
 
+const BYTES = { 5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4 }, PARTS = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
+/**
+ * The shapes of a model in the tighter meshopt form (EXT_meshopt_compression, a standard glTF extension). Nothing is lost:
+ * corners and triangles only change their order. -> Map: number of the buffer view -> { data, count, stride, mode }.
+ * Only pieces that share no data with another piece are done; the others stay as they are.
+ */
+function meshopt(doc, views) {
+  const uses = new Map(), out = new Map(), one = (list) => list.every((a) => uses.get(a) === 1 && uses.get('v' + doc.accessors[a].bufferView) === 1);
+  const prims = doc.meshes.flatMap((m) => m.primitives), all = (p) => [...Object.values(p.attributes), ...(p.indices != null ? [p.indices] : [])];
+  const count = (k) => uses.set(k, (uses.get(k) ?? 0) + 1);
+  for (const p of prims) all(p).forEach(count);
+  doc.accessors.forEach((a) => count('v' + a.bufferView));
+  for (const p of prims) {
+    if (p.indices == null || (p.mode ?? 4) !== 4 || p.targets || !one(all(p)) || all(p).some((a) => doc.accessors[a].sparse)) continue;
+    const I = doc.accessors[p.indices], wide = I.componentType === 5125, src = views[I.bufferView], from = I.byteOffset ?? 0;
+    if (I.count % 3 || I.componentType === 5121) continue;
+    const idx = Uint32Array.from({ length: I.count }, (_, i) => (wide ? src.readUInt32LE(from + i * 4) : src.readUInt16LE(from + i * 2)));
+    const [remap, unique] = MeshoptEncoder.reorderMesh(idx, true, true);
+    for (const a of Object.values(p.attributes)) {
+      const A = doc.accessors[a], v = doc.bufferViews[A.bufferView], tight = BYTES[A.componentType] * PARTS[A.type], step = v.byteStride ?? tight, stride = Math.ceil(tight / 4) * 4;
+      const data = Buffer.alloc(unique * stride), at = A.byteOffset ?? 0;
+      for (let i = 0; i < A.count; i++) if (remap[i] !== 0xffffffff) views[A.bufferView].copy(data, remap[i] * stride, at + i * step, at + i * step + tight);
+      A.count = unique; delete A.byteOffset;
+      out.set(A.bufferView, { data: Buffer.from(MeshoptEncoder.encodeGltfBuffer(new Uint8Array(data), unique, stride, 'ATTRIBUTES')), count: unique, stride, mode: 'ATTRIBUTES' });
+    }
+    const list = wide ? idx : Uint16Array.from(idx), stride = wide ? 4 : 2;
+    delete I.byteOffset;
+    out.set(I.bufferView, { data: Buffer.from(MeshoptEncoder.encodeGltfBuffer(new Uint8Array(list.buffer), I.count, stride, 'TRIANGLES')), count: I.count, stride, mode: 'TRIANGLES' });
+  }
+  return out;
+}
+
 /**
  * The pictures inside a GLB model (PNG) re-saved as WebP without loss, about half the size. The 3D loader reads them through
- * the standard EXT_texture_webp extension. The model's binary part is laid out again, because the pictures changed size.
+ * the standard EXT_texture_webp extension. The shapes go into the meshopt form. The model's binary part is laid out again after that.
  */
 async function slimGlb(glb) {
   const jsonLen = glb.readUInt32LE(12), doc = JSON.parse(glb.subarray(20, 20 + jsonLen).toString('utf8'));
   const bin = glb.subarray(20 + jsonLen + 8);
-  if (!doc.images?.length || doc.buffers?.length !== 1) return glb;
+  if (doc.buffers?.length !== 1) return glb;
   const views = doc.bufferViews.map((v) => bin.subarray(v.byteOffset ?? 0, (v.byteOffset ?? 0) + v.byteLength));
   let changed = false;
-  for (const [i, img] of doc.images.entries()) {
+  for (const [i, img] of (doc.images ?? []).entries()) {
     if (img.bufferView == null || img.mimeType !== 'image/png') continue;
     const small = await webp(views[img.bufferView], false);
     if (!small) continue;
@@ -63,18 +97,29 @@ async function slimGlb(glb) {
     for (const t of doc.textures ?? []) if (t.source === i) { delete t.source; t.extensions = { ...t.extensions, EXT_texture_webp: { source: i } }; }
     changed = true;
   }
-  if (!changed) return glb;
-  for (const k of ['extensionsUsed', 'extensionsRequired']) doc[k] = [...new Set([...(doc[k] ?? []), 'EXT_texture_webp'])];
+  const needs = (name) => { for (const k of ['extensionsUsed', 'extensionsRequired']) doc[k] = [...new Set([...(doc[k] ?? []), name])]; };
+  if (changed) needs('EXT_texture_webp');
+  const packed = meshopt(doc, views);
+  if (packed.size) needs('EXT_meshopt_compression');
+  let loose = 0;                     // the unfolded data's place in the made-up second buffer
   const parts = [];
   let at = 0;
   doc.bufferViews.forEach((v, i) => {
     const pad = (4 - (at % 4)) % 4;
     if (pad) { parts.push(Buffer.alloc(pad)); at += pad; }
-    v.byteOffset = at; v.byteLength = views[i].length;
-    parts.push(views[i]); at += views[i].length;
+    const m = packed.get(i), data = m?.data ?? views[i];
+    if (m) {
+      const byteLength = m.count * m.stride;
+      v.extensions = { EXT_meshopt_compression: { buffer: 0, byteOffset: at, byteLength: data.length, byteStride: m.stride, count: m.count, mode: m.mode } };
+      v.buffer = 1; v.byteOffset = loose; v.byteLength = byteLength;
+      if (m.mode === 'ATTRIBUTES') v.byteStride = m.stride; else delete v.byteStride;
+      loose += Math.ceil(byteLength / 4) * 4;
+    } else { v.byteOffset = at; v.byteLength = data.length; }
+    parts.push(data); at += data.length;
   });
   if (at % 4) { parts.push(Buffer.alloc(4 - (at % 4))); at += 4 - (at % 4); }
   doc.buffers[0].byteLength = at;
+  if (packed.size) doc.buffers.push({ byteLength: loose, extensions: { EXT_meshopt_compression: { fallback: true } } });
   let json = Buffer.from(JSON.stringify(doc), 'utf8');
   if (json.length % 4) json = Buffer.concat([json, Buffer.alloc(4 - (json.length % 4), 0x20)]);
   const head = Buffer.alloc(12), jh = Buffer.alloc(8), bh = Buffer.alloc(8);
@@ -93,6 +138,7 @@ function slot(html, name, text) {
 
 export async function pack() {
   const started = Date.now();
+  await MeshoptEncoder.ready;
   // 0. The start picture and the product pictures are drawn from the app itself. Draw them again if the app changed.
   if (!fresh()) {
     say('The app changed since its pictures were drawn. Drawing them again…');
@@ -146,8 +192,9 @@ export async function pack() {
     desc(id) { const e = index.get(id); return e?.desc ? json['packed/' + e.desc] : null; },
     hcConfiguration(id) { return hc.configurations.find((c) => c.id === id) ?? null; },
   };
-  const first = layoutRack(json['configs/sample-rack.json'], lib);
-  const firstModels = [...new Set([first.rack.model, ...first.items.flatMap((i) => i.parts.map((p) => p.model))])].filter((id) => models[id]);
+  const sample = json['configs/sample-rack.json'], first = layoutRack(sample, lib);
+  const plugs = sample.connections?.length ? ['io-cable-plug'] : [];      // the plug on the IO cables (PLUG in src/main.js)
+  const firstModels = [...new Set([first.rack.model, ...first.items.flatMap((i) => i.parts.map((p) => p.model)), ...plugs])].filter((id) => models[id]);
 
   // 5. Code. src/pack.js is swapped for the filled-in pack. Shared and rarely used parts become their own files.
   const packSource = `export const PACK = JSON.parse(${JSON.stringify(JSON.stringify({ json, urls, models, first: firstModels }))});`;
@@ -172,8 +219,7 @@ export async function pack() {
   const main = entryOf('app/src/main.js'), admin = entryOf('app/src/adminpage.js');
 
   const screens = json['packed/scenery/screens/screens.json'];
-  const firstPictures = [['packed/scenery/screens/' + screens.left_monitor, true], ['packed/scenery/screens/' + screens.right_monitor, true],
-    ['packed/scenery/' + json['packed/scenery/tesla-silhouette.json'].image, false]].filter(([p]) => urls[p]);
+  const firstPictures = [['packed/scenery/screens/' + screens.left_monitor, true], ['packed/scenery/screens/' + screens.right_monitor, true]].filter(([p]) => urls[p]);
 
   // 6. The pages.
   const preloadFonts = ['helvetica-neue-400.woff2', 'helvetica-neue-500.woff2', 'helvetica-neue-700.woff2'].filter((f) => fontUrl[f]);
@@ -199,6 +245,7 @@ export async function pack() {
   let adminPage = fs.readFileSync(path.join(APP, 'admin', 'index.html'), 'utf8').replace(/\r\n/g, '\n');
   adminPage = slot(adminPage, 'fonts', `<style>${fontCss}</style>\n`);
   adminPage = slot(adminPage, 'css', `<link rel="stylesheet" href="${keep('admin', 'css', fs.readFileSync(path.join(APP, 'admin', 'admin.css')))}">\n`);
+  adminPage = slot(adminPage, 'importmap', '');
   adminPage = slot(adminPage, 'entry', `${[web(admin), ...needs(admin).map(web)].map((u) => `<link rel="modulepreload" href="${u}">`).join('\n')}\n<script type="module" src="${web(admin)}"></script>\n`);
   fs.writeFileSync(path.join(DIST, 'admin', 'index.html'), adminPage);
   fs.copyFileSync(path.join(APP, 'admin', '.htaccess'), path.join(DIST, 'admin', '.htaccess'));
@@ -206,7 +253,7 @@ export async function pack() {
   // replaces the "ask every time" rule of server/.htaccess for these files only.
   fs.writeFileSync(path.join(DIST, A, '.htaccess'), '# Made by scripts/pack.mjs. Files here carry a fingerprint of their content in their name, so they never change.\n<IfModule mod_headers.c>\n  Header set Cache-Control "public, max-age=31536000, immutable"\n</IfModule>\n');
 
-  // 7. One data file stays readable by the server part: api/admin/products.php checks a new product against the catalogue.
+  // 7. The catalogue also stays readable as a plain file (the upload checks that it is there).
   fs.mkdirSync(path.join(DIST, 'packed'));
   fs.copyFileSync(path.join(APP, 'packed', 'catalog.json'), path.join(DIST, 'packed', 'catalog.json'));
 

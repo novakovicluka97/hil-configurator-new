@@ -71,18 +71,30 @@ input[type=search],input[type=text],input:not([type]),select{font:inherit;color:
 .adm-check{display:flex;gap:6px;align-items:center;cursor:pointer;font-size:var(--t-small)}
 .adm-check input{accent-color:var(--strong);width:17px;height:17px;margin:0}
 .adm-list{display:flex;flex-direction:column;border-top:1px solid var(--line)}
-.adm-row{display:grid;grid-template-columns:200px minmax(0,1fr) 300px 130px;gap:12px;align-items:start;border-bottom:1px solid var(--line);padding:14px 0}
+.adm-row{display:grid;grid-template-columns:240px minmax(0,1fr) 150px;gap:20px;align-items:start;border-bottom:1px solid var(--line);padding:14px 0}
 .adm-row.is-hidden{opacity:.55}
 .adm-row .tf{color:var(--muted)}
-.adm-row .tf input,.adm-row .tf textarea{font-size:var(--t-small);padding:7px 10px;min-height:34px}
-.adm-id{display:flex;flex-direction:column;gap:3px;min-width:0}
+.adm-row .tf input,.adm-row .tf textarea,.adm-row .tf select{font-size:var(--t-small);padding:7px 10px;min-height:34px}
+.adm-id{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;min-width:0}
 .adm-id strong{font-size:var(--t-body);line-height:1.25}
 .adm-id code{font-family:inherit;font-size:var(--t-cap);color:var(--muted);overflow-wrap:anywhere}
 .adm-kind{font-size:var(--t-cap);color:var(--muted)}
+.adm-look{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.adm-pic,.adm-view{width:100%;aspect-ratio:3/2;display:grid;place-items:center;background:var(--bg);overflow:hidden}
+.adm-pic:not(.is-3d):has(>.hint){background:var(--chip)}
+.adm-pic img{width:100%;height:100%;object-fit:contain}
+.adm-pic.is-3d,.adm-view{outline:1px solid var(--line)}
+.adm-pic canvas,.adm-view canvas{display:block;width:100%;height:100%;min-width:0;cursor:grab;touch-action:none}
+.adm-boxpic{width:86%;border:1px solid var(--line)}
+.adm-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+.adm-box{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.adm-new{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:24px;align-items:start}
+.adm-row textarea{field-sizing:content;max-height:320px}
 .adm-fields{display:flex;flex-direction:column;gap:6px;min-width:0}
 .adm-act{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 .adm-msg{font-size:var(--t-cap)}
-@media (max-width:980px){.adm-row{grid-template-columns:1fr}}
+@media (max-width:980px){.adm-row,.adm-new{grid-template-columns:minmax(0,1fr)}.adm-look{max-width:300px}}
+@media (max-width:560px){.adm-pair{grid-template-columns:minmax(0,1fr)}}
 .adm-quotes{display:flex;flex-direction:column;border-top:1px solid var(--line)}
 .adm-quote{border-bottom:1px solid var(--line);padding:10px 2px 12px}
 .adm-quote summary{display:flex;gap:12px;flex-wrap:wrap;align-items:baseline;cursor:pointer}
@@ -124,7 +136,7 @@ input[type=search],input[type=text],input:not([type]),select{font:inherit;color:
 .adm-team{max-width:1100px}
 .adm-roles .is-later{opacity:.7}
 .adm-sec .adm-check{align-items:flex-start}
-@media (max-width:700px){.adm-grid,.adm-drops,.adm-roles{grid-template-columns:1fr}.adm-head{gap:8px}.adm-tabs{flex-wrap:wrap}.adm-acts{justify-content:flex-start}}
+@media (max-width:700px){.adm-grid,.adm-drops,.adm-roles{grid-template-columns:minmax(0,1fr)}.adm-head{gap:8px}.adm-tabs{flex-wrap:wrap}.adm-acts{justify-content:flex-start}}
 /* Phone: each person of the team is a small card, not a table row */
 @media (max-width:700px){
   .adm-team thead{display:none}
@@ -135,3 +147,14 @@ input[type=search],input[type=text],input:not([type]),select{font:inherit;color:
   .adm-acts{padding-top:4px}
   .adm-acts input,.adm-tools input[type=text],.adm-tools input[type=email]{min-width:0;flex:1 1 100%;max-width:none}
 }
+/* What a product works with (adminrules.js): tick boxes, and the size of a rack */
+.adm-rules{display:flex;flex-direction:column;gap:12px;padding:4px 0}
+.adm-rules[hidden]{display:none}
+.adm-rules .hint{margin:0}
+.adm-ticks{border:0;margin:0;padding:0;min-width:0;display:flex;flex-direction:column;gap:8px}
+.adm-ticks legend{padding:0;margin:0 0 6px;font-size:var(--t-small);font-weight:500;color:var(--muted)}
+.adm-ticks>div{display:flex;flex-wrap:wrap;gap:8px 20px}
+.adm-ticks small{font-size:var(--t-cap);color:var(--muted)}
+.adm-size{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.adm-short{max-width:340px}
+.adm-rules select,.adm-size input{min-width:0;width:100%;box-sizing:border-box}

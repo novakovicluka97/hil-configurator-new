@@ -1,0 +1,168 @@
+{
+ "name": "MyDrive HIL IC7 System Module HIL Connect",
+ "manufacturer": "Typhoon HIL (for Danfoss iC7 System Module control units)",
+ "model_file": "mydrive-hil-ic7-system-module-hil-connect.glb",
+ "rack_units": 2,
+ "rack_unit_mm": 44.45,
+ "node_groups": {
+  "hide_in_rack": [],
+  "optional_for_lightweight": [],
+  "all": [
+   "Body",
+   "BackPorts",
+   "FrontConnectors"
+  ]
+ },
+ "product_id": "mydrive-hil-ic7-system-module-hil-connect",
+ "dimensions_mm": {
+  "width_overall": 481.2,
+  "width_body": 448,
+  "height_body": 88,
+  "depth_body": 301.5,
+  "depth_overall": 357.7,
+  "front_projection": 42.7,
+  "handle_projection_front": 42.7
+ },
+ "front_ports": [
+  {
+   "name": "Conn_Analog_IO",
+   "label": "Analog I/O (DIN 41612, 96 pin), one row of HIL IO",
+   "face": "front",
+   "center_mm": {
+    "x": -64.5,
+    "y": 4.3,
+    "z": 36.2
+   },
+   "size_mm": {
+    "x": 112,
+    "y": 22,
+    "z": 15
+   }
+  },
+  {
+   "name": "Conn_Digital_IO",
+   "label": "Digital I/O (DIN 41612, 96 pin), one row of HIL IO",
+   "face": "front",
+   "center_mm": {
+    "x": 65.5,
+    "y": 4.3,
+    "z": 36.2
+   },
+   "size_mm": {
+    "x": 112,
+    "y": 22,
+    "z": 15
+   }
+  }
+ ],
+ "back_ports": [
+  {
+   "name": "Port_Power",
+   "label": "Power input (pluggable terminal block)",
+   "face": "rear",
+   "center_mm": {
+    "x": 192.1,
+    "y": 315,
+    "z": 21.8
+   },
+   "size_mm": {
+    "x": 15.2,
+    "y": 2,
+    "z": 18.1
+   }
+  },
+  {
+   "name": "Port_DSub9",
+   "label": "D-sub 9 port",
+   "face": "rear",
+   "center_mm": {
+    "x": 154.2,
+    "y": 302.8,
+    "z": 27.9
+   },
+   "size_mm": {
+    "x": 37.2,
+    "y": 2,
+    "z": 13.3
+   }
+  },
+  {
+   "name": "Port_Control_Unit_1",
+   "label": "iC7 control unit 1 (high-density D-sub)",
+   "face": "rear",
+   "center_mm": {
+    "x": 91,
+    "y": 302.4,
+    "z": 27.9
+   },
+   "size_mm": {
+    "x": 63.9,
+    "y": 2,
+    "z": 13.3
+   }
+  },
+  {
+   "name": "Port_Control_Unit_2",
+   "label": "iC7 control unit 2 (high-density D-sub)",
+   "face": "rear",
+   "center_mm": {
+    "x": 14.7,
+    "y": 302.4,
+    "z": 27.9
+   },
+   "size_mm": {
+    "x": 63.9,
+    "y": 2,
+    "z": 13.3
+   }
+  },
+  {
+   "name": "Port_Control_Unit_3",
+   "label": "iC7 control unit 3 (high-density D-sub)",
+   "face": "rear",
+   "center_mm": {
+    "x": -61.5,
+    "y": 302.4,
+    "z": 27.9
+   },
+   "size_mm": {
+    "x": 63.9,
+    "y": 2,
+    "z": 13.3
+   }
+  },
+  {
+   "name": "Port_Ethernet",
+   "label": "Ethernet (RJ45)",
+   "face": "rear",
+   "center_mm": {
+    "x": -137.7,
+    "y": 302.1,
+    "z": 53.3
+   },
+   "size_mm": {
+    "x": 19.1,
+    "y": 2,
+    "z": 19.2
+   }
+  },
+  {
+   "name": "Port_Rear_96",
+   "label": "Rear connector (96 pin)",
+   "face": "rear",
+   "center_mm": {
+    "x": -152.9,
+    "y": 303.3,
+    "z": 27.6
+   },
+   "size_mm": {
+    "x": 94,
+    "y": 2,
+    "z": 12.5
+   }
+  }
+ ],
+ "rack_mounting": {
+  "ear_thickness_mm": 3
+ }
+}

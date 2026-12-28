@@ -1,0 +1,232 @@
+{
+ "name": "Main Power Control Unit (MPCU)",
+ "manufacturer": "Typhoon HIL",
+ "model_file": "mpcu.glb",
+ "rack_units": 2,
+ "rack_unit_mm": 44.45,
+ "node_groups": {
+  "hide_in_rack": [],
+  "optional_for_lightweight": [],
+  "all": [
+   "RackEars",
+   "Body",
+   "BackPorts",
+   "FrontControls"
+  ]
+ },
+ "product_id": "main-power-control-unit-mpcu",
+ "dimensions_mm": {
+  "width_overall": 482.6,
+  "width_body": 440,
+  "height_body": 88,
+  "depth_body": 260,
+  "depth_overall": 290,
+  "front_projection": 30
+ },
+ "front_ports": [
+  {
+   "name": "Emergency_Stop",
+   "label": "Emergency stop push button",
+   "face": "front",
+   "center_mm": {
+    "x": -161,
+    "y": -26,
+    "z": 45.2
+   },
+   "size_mm": {
+    "x": 58,
+    "y": 26,
+    "z": 58
+   }
+  },
+  {
+   "name": "SOR_Switch",
+   "label": "Safety override (SOR) key switch",
+   "face": "front",
+   "center_mm": {
+    "x": -106,
+    "y": -12,
+    "z": 44.3
+   },
+   "size_mm": {
+    "x": 22,
+    "y": 12,
+    "z": 22
+   }
+  },
+  {
+   "name": "Stop_Button",
+   "label": "STOP push button",
+   "face": "front",
+   "center_mm": {
+    "x": -66,
+    "y": -9,
+    "z": 44.3
+   },
+   "size_mm": {
+    "x": 29,
+    "y": 9,
+    "z": 29
+   }
+  },
+  {
+   "name": "Start_Button",
+   "label": "START push button",
+   "face": "front",
+   "center_mm": {
+    "x": -16.2,
+    "y": -9,
+    "z": 44.3
+   },
+   "size_mm": {
+    "x": 29,
+    "y": 9,
+    "z": 29
+   }
+  },
+  {
+   "name": "Protection_RCCB",
+   "label": "Protection: RCCB 30 mA with 20 A overcurrent",
+   "face": "front",
+   "center_mm": {
+    "x": 59.8,
+    "y": -12,
+    "z": 44.6
+   },
+   "size_mm": {
+    "x": 46,
+    "y": 12,
+    "z": 35
+   }
+  },
+  {
+   "name": "Main_Switch",
+   "label": "Main switch (mains ON/OFF)",
+   "face": "front",
+   "center_mm": {
+    "x": 160.7,
+    "y": -30,
+    "z": 44.3
+   },
+   "size_mm": {
+    "x": 63,
+    "y": 30,
+    "z": 64
+   }
+  }
+ ],
+ "back_ports": [
+  {
+   "name": "Port_Mains",
+   "label": "Mains input ~90-240 V 20 A 50-60 Hz (IEC 60320-C20)",
+   "face": "rear",
+   "center_mm": {
+    "x": 184.5,
+    "y": 261,
+    "z": 27.4
+   },
+   "size_mm": {
+    "x": 34,
+    "y": 1,
+    "z": 24
+   }
+  },
+  {
+   "name": "Out_C19_1",
+   "label": "Controlled mains output 1 (IEC 60320-C19)",
+   "face": "rear",
+   "center_mm": {
+    "x": -9.5,
+    "y": 261,
+    "z": 63.1
+   },
+   "size_mm": {
+    "x": 39,
+    "y": 1,
+    "z": 30
+   }
+  },
+  {
+   "name": "Out_C19_2",
+   "label": "Controlled mains output 2 (IEC 60320-C19)",
+   "face": "rear",
+   "center_mm": {
+    "x": -9.5,
+    "y": 261,
+    "z": 30.8
+   },
+   "size_mm": {
+    "x": 39,
+    "y": 1,
+    "z": 30
+   }
+  },
+  {
+   "name": "Sensor_1",
+   "label": "Safety sensor 1 (ABB OSSD)",
+   "face": "rear",
+   "center_mm": {
+    "x": -199,
+    "y": 261,
+    "z": 58.4
+   },
+   "size_mm": {
+    "x": 16,
+    "y": 1,
+    "z": 16
+   }
+  },
+  {
+   "name": "Sensor_2",
+   "label": "Safety sensor 2 (ABB OSSD)",
+   "face": "rear",
+   "center_mm": {
+    "x": -199,
+    "y": 261,
+    "z": 31.5
+   },
+   "size_mm": {
+    "x": 16,
+    "y": 1,
+    "z": 16
+   }
+  },
+  {
+   "name": "Earth_Banana",
+   "label": "Power earth (4 mm banana socket)",
+   "face": "rear",
+   "center_mm": {
+    "x": 197.4,
+    "y": 261,
+    "z": 69.7
+   },
+   "size_mm": {
+    "x": 12,
+    "y": 1,
+    "z": 12
+   }
+  },
+  {
+   "name": "Earth_M8",
+   "label": "Power earth (M8 terminal post)",
+   "face": "rear",
+   "center_mm": {
+    "x": 172.6,
+    "y": 261,
+    "z": 69.7
+   },
+   "size_mm": {
+    "x": 12,
+    "y": 1,
+    "z": 12
+   }
+  }
+ ],
+ "rack_mounting": {
+  "ear_open_slot_z_mm": [
+   6,
+   81.6
+  ],
+  "ear_thickness_mm": 2.5
+ }
+}

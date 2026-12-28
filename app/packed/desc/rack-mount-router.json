@@ -1,0 +1,23 @@
+{
+ "name": "MikroTik RB3011UiAS-RM Router (1U)",
+ "manufacturer": "MikroTik",
+ "model_file": "rack-mount-router.glb",
+ "rack_units": 1,
+ "rack_unit_mm": 44.45,
+ "node_groups": {
+  "hide_in_rack": [],
+  "optional_for_lightweight": [],
+  "all": [
+   "Body"
+  ]
+ },
+ "product_id": "rack-mount-router",
+ "dimensions_mm": {
+  "width_overall": 482.6,
+  "height_body": 43.7,
+  "depth_overall": 94,
+  "front_projection": 1
+ },
+ "front_ports": [],
+ "back_ports": []
+}

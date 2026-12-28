@@ -1,0 +1,183 @@
+{
+ "name": "MyDrive HIL IC7 Frequency Converter",
+ "manufacturer": "Typhoon HIL (control unit and panel: Danfoss iC7)",
+ "model_file": "mydrive-hil-ic7-frequency-converter.glb",
+ "rack_units": 6,
+ "rack_unit_mm": 44.45,
+ "node_groups": {
+  "hide_in_rack": [],
+  "optional_for_lightweight": [],
+  "all": [
+   "Body",
+   "FrontConnectors",
+   "BackPorts",
+   "FrontControls"
+  ]
+ },
+ "product_id": "mydrive-hil-ic7-frequency-converter",
+ "dimensions_mm": {
+  "width_overall": 482.4,
+  "width_body": 448,
+  "height_body": 265.8,
+  "depth_body": 304.6,
+  "depth_overall": 347.4,
+  "handle_projection_front": 40.7
+ },
+ "front_ports": [
+  {
+   "name": "Conn_Analog_IO",
+   "label": "Analog I/O (DIN 41612, 96 pin), one row of HIL IO",
+   "face": "front",
+   "center_mm": {
+    "x": -64.5,
+    "y": 3.6,
+    "z": 199.9
+   },
+   "size_mm": {
+    "x": 112,
+    "y": 22,
+    "z": 15
+   }
+  },
+  {
+   "name": "Conn_Digital_IO",
+   "label": "Digital I/O (DIN 41612, 96 pin), one row of HIL IO",
+   "face": "front",
+   "center_mm": {
+    "x": 65.5,
+    "y": 3.6,
+    "z": 199.9
+   },
+   "size_mm": {
+    "x": 112,
+    "y": 22,
+    "z": 15
+   }
+  },
+  {
+   "name": "Control_Panel",
+   "label": "Danfoss iC7 control panel (display and keypad)",
+   "face": "front",
+   "center_mm": {
+    "x": 0.1,
+    "y": -1.2,
+    "z": 100.8
+   },
+   "size_mm": {
+    "x": 77.1,
+    "y": 1.2,
+    "z": 122.9
+   }
+  },
+  {
+   "name": "Status_Light",
+   "label": "Status light",
+   "face": "front",
+   "center_mm": {
+    "x": 128.4,
+    "y": 2.6,
+    "z": 247.6
+   },
+   "size_mm": {
+    "x": 9.5,
+    "y": 1,
+    "z": 9.5
+   }
+  },
+  {
+   "name": "Power_Switch",
+   "label": "Power switch (rocker)",
+   "face": "front",
+   "center_mm": {
+    "x": 160.3,
+    "y": -2.1,
+    "z": 247.7
+   },
+   "size_mm": {
+    "x": 32.2,
+    "y": 2.1,
+    "z": 15
+   }
+  }
+ ],
+ "back_ports": [
+  {
+   "name": "Port_Mains",
+   "label": "Mains input (IEC inlet)",
+   "face": "rear",
+   "center_mm": {
+    "x": 181.6,
+    "y": 304.2,
+    "z": 51
+   },
+   "size_mm": {
+    "x": 30,
+    "y": 3,
+    "z": 34
+   }
+  },
+  {
+   "name": "Port_Ethernet_1",
+   "label": "Ethernet (RJ45, panel mount)",
+   "face": "rear",
+   "center_mm": {
+    "x": 181.5,
+    "y": 301.5,
+    "z": 222
+   },
+   "size_mm": {
+    "x": 26,
+    "y": 2,
+    "z": 31
+   }
+  },
+  {
+   "name": "Port_Ethernet_2",
+   "label": "Ethernet (RJ45, panel mount)",
+   "face": "rear",
+   "center_mm": {
+    "x": 141.5,
+    "y": 301.5,
+    "z": 222
+   },
+   "size_mm": {
+    "x": 26,
+    "y": 2,
+    "z": 31
+   }
+  },
+  {
+   "name": "Port_Ethernet_3",
+   "label": "Ethernet (RJ45, panel mount)",
+   "face": "rear",
+   "center_mm": {
+    "x": -181.7,
+    "y": 301.5,
+    "z": 222
+   },
+   "size_mm": {
+    "x": 26,
+    "y": 2,
+    "z": 31
+   }
+  },
+  {
+   "name": "Port_Rear_2",
+   "label": "Rear connector",
+   "face": "rear",
+   "center_mm": {
+    "x": 181.5,
+    "y": 304.4,
+    "z": 94.4
+   },
+   "size_mm": {
+    "x": 35,
+    "y": 2,
+    "z": 28
+   }
+  }
+ ],
+ "rack_mounting": {
+  "ear_thickness_mm": 3
+ }
+}

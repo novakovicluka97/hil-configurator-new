@@ -114,8 +114,11 @@ export async function viewTests(browser) {
     }
     await page.evaluate(() => window.hilViewer.setMode('rack'));
     await wait(2500);
+    await page.locator('#view-btn').click();
     const n = await during(1200, () => page.locator('#door button[data-door="open"]').click());
-    check('a change in the menu (open the door) is drawn', n >= 1, `${n} pictures`);
+    check('a change in the View menu (open the door) is drawn', n >= 1, `${n} pictures`);
+    await page.keyboard.press('Escape');
+    check('Esc closes the View menu', !(await page.locator('#view-menu').isVisible()));
 
     // ---- product pictures, one-click add, the buttons on the unit, dragging ----
     const units = () => page.evaluate(() => window.hilViewer.state.config.items.length);
@@ -133,19 +136,24 @@ export async function viewTests(browser) {
     });
     check('every product row has a picture', list.names.length > 5 && !list.noPicture.length, list.noPicture.join(', '));
     check('every product row has a height and a + button', !list.noAdd.length, list.noAdd.join(', '));
-    const cannot = ['SEL751 Feeder Protection Relay', 'F28379D LaunchPad', 'MyDrive HIL IC7 Frequency Converter'];
+    const cannot = ['SEL751 Feeder Protection Relay', 'F28379D LaunchPad', 'DIN41612 Gender Changer Set'];
     check('products that cannot go in a rack are not offered', cannot.every((n) => list.catalogue.includes(n) && !list.names.includes(n)), cannot.filter((n) => list.names.includes(n)).join(', '));
-    check('the six plain boxes are offered', ['16-Port Rack Mount Switch', 'Rack Mount Router', 'Rack Mount Industrial Computer (with Setup)', 'Rack Mounted PC (Windows)', 'Smart Power Distribution Unit', 'Programmable Power Supply 3 channel'].every((n) => list.names.includes(n)));
+    const now3d = ['16-Port Rack Mount Switch', 'Rack Mount Router', 'Rack Mounted PC (Windows)', 'Smart Power Distribution Unit', 'Programmable Power Supply 3 channel', 'Main Power Control Unit (MPCU)', 'HV Source',
+      'Breakout Box F', 'Remote IO', 'MyDrive HIL IC7 Frequency Converter', 'MyDrive HIL IC7 System Module HIL Connect', 'MyDrive HIL IC7 System Module Controller Enclosure', 'Power Electronics Gen3 HIL Compatible Device',
+      'EPC M HIL Compatible - System', 'EPC M HIL Compatible - 500kVA Module', 'SEL735 Power Quality Meter', 'SEL851 Feeder Protection Relay', 'ComAp InteliGen 1000 Genset Controller', 'DeepSea 8610 MKII Genset Controller', 'AIT HIL Controller'];
+    check('the 20 products that got a 3D model are offered', now3d.every((n) => list.names.includes(n)), now3d.filter((n) => !list.names.includes(n)).join(', '));
+    const boxes = await page.evaluate(() => [...document.querySelectorAll('#ed-products li')].filter((li) => li.querySelector('.hint')?.textContent === 'generic box' && !window.hilViewer.lib.products.get(window.hilViewer.editor.entries().find((e) => e.name === li.querySelector('.nm').textContent)?.cand.product)?.added).map((li) => li.querySelector('.nm').textContent));
+    check('only the industrial computer is still a plain box', boxes.join() === 'Rack Mount Industrial Computer (with Setup)', boxes.join(', '));
     check('HIL101 and HIL404 are listed once each', ['HIL101', 'HIL404'].every((d) => list.names.filter((n) => n.includes(d)).length === 1));
     // the filter: groups switch on and off one by one, and add up; none on shows everything
     const cat = (k) => page.locator(`#ed-cats button[data-cat="${k}"]`), shown = () => page.locator('#ed-products .prod').count();
     const all = await shown();
     await cat('device').click();
     const one = await shown();
-    await cat('third').click();
+    await cat('more').click();
     const two = await shown();
     check('two filters together show both groups', one > 0 && two > one && two < all && await page.locator('#ed-cats button[aria-pressed="true"]').count() === 2, `${one}, ${two} of ${all}`);
-    await cat('device').click(); await cat('third').click();
+    await cat('device').click(); await cat('more').click();
     check('with every filter off the whole list is back', (await shown()) === all);
     const row1 = await page.evaluate(() => { const r = [...document.querySelectorAll('#ed-cats button')].map((b) => b.getBoundingClientRect()), box = document.querySelector('#ed-cats'); return r.every((x) => x.top === r[0].top) && box.scrollWidth <= box.clientWidth; });
     check('the filters fit in one row', row1);
@@ -210,15 +218,217 @@ export async function viewTests(browser) {
   await ctx.close();
 }
 
+/** Rack sizes, doors and side panels, dimensions, the new products, and how the cables run. */
+export async function rackTests(browser) {
+  section('Racks: sizes, doors, dimensions, cables');
+  const ctx = await quietContext(browser, SCREENS['desktop 1440×820']);
+  const page = await ctx.newPage(), errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const click = async (s) => {
+    await page.locator(s).click();
+    await wait(800);
+    await page.waitForFunction(() => window.hilViewer.state.rack === window.hilViewer.state.config.rack, null, { timeout: 20000 });     // the chosen rack stands in the 3D view
+  };
+  const rack = () => page.evaluate(() => {
+    const { state } = window.hilViewer, r = state.rackObj, turn = (h) => ({ deg: Math.round(Math.abs(h.pivot.rotation.y) * 180 / Math.PI), shown: h.pivot.visible });
+    return { id: state.rack, front: Math.round(Math.abs(r.door.rotation.y) * 180 / Math.PI), back: r.backDoor.map(turn), sides: r.sides.map(turn), desk: Math.round(state.deskShift * 1000),
+      dims: state.dims.group.visible ? state.dims.texts() : [], sidesRow: !document.querySelector('#sides-row').hidden, parts: document.querySelector('#parts').innerText,
+      bases: [...document.querySelectorAll('#rack-base button')].map((b) => b.textContent) };
+  });
+  try {
+    await page.goto(SITE);
+    await appReady(page);
+    await declineCookies(page);
+    let r = await rack();
+    check('the page opens with the 42U rack, everything closed, dimensions in millimeters', r.id === 'rack-42u' && r.front === 0 && r.dims.join() === 'Width 634 mm,Depth 634 mm,Height 2,164 mm' && [...r.back, ...r.sides].every((h) => h.deg === 0 && h.shown), JSON.stringify(r).slice(0, 200));
+
+    // ---- the menu: the rack comes first, and nothing asks for a choice that changes nothing ----
+    const menu = await page.evaluate(() => {
+      const top = (s) => document.querySelector(s).getBoundingClientRect().top, pdf = document.querySelector('#parts-pdf'), box = document.querySelector('#parts');
+      return { order: ['#rack-size', '#ed-open', '#ed-search', '#ed-map', '#tour-cables', '#parts'].map(top), text: document.querySelector('.panel').innerText,
+        icons: ['#ed-undo', '#ed-redo'].every((s) => { const b = document.querySelector(s); return b.querySelector('svg') && !b.innerText.trim() && b.getAttribute('aria-label'); }),
+        pdf: { under: pdf.getBoundingClientRect().top >= box.getBoundingClientRect().bottom, wide: Math.abs(pdf.offsetWidth - box.offsetWidth) < 2, color: getComputedStyle(pdf).backgroundColor } };
+    });
+    check('the menu starts with the rack, and the parts list comes after the cables', menu.order.every((y, i, a) => !i || y > a[i - 1]), menu.order.map(Math.round).join(', '));
+    check('undo and redo are icons that a screen reader can name', menu.icons);
+    check('"Download PDF" is under the parts list, full width and red', menu.pdf.under && menu.pdf.wide && menu.pdf.color === 'rgb(233, 12, 23)', JSON.stringify(menu.pdf));
+    const gone = /[^\n]*\b(tidy|shortest|housing|commercial|HILCore (Pro|Max)|cable products|external monitor)\b[^\n]*/i;
+    check('no choice of cable route, cable housing or HILCore level', !gone.test(menu.text), gone.exec(menu.text)?.[0]);
+
+    check('one row of five icons: undo, redo, empty, save, link', await page.evaluate(() => { const b = [...document.querySelectorAll('#tour-rack .icons button')], y = b.map((x) => x.getBoundingClientRect().top); return b.length === 5 && y.every((t) => t === y[0]) && b.every((x) => x.title && x.getAttribute('aria-label') && !x.innerText.trim()); }));
+
+    // ---- the View button holds what changes the picture and not the rack ----
+    const inView = ['#door', '#sides', '#show-dims', '#show-desk', '#show-io', '#show-par', '#show-pc', '#units'];
+    const hiddenAll = async () => (await Promise.all(inView.map((s) => page.locator(s).isVisible()))).every((v) => !v);
+    check('doors, sizes and the Show switches are out of the way until "View" is pressed', await hiddenAll() && await page.evaluate((l) => l.every((s) => !document.querySelector('.panel ' + s)), inView));
+    await page.locator('#view-btn').click();
+    check('"View" opens them all', (await Promise.all(inView.map((s) => page.locator(s).isVisible()))).every(Boolean));
+    await page.mouse.click(700, 60);
+    check('a click beside the View menu closes it', await hiddenAll());
+    await page.locator('#view-btn').click();
+
+    // ---- doors ----
+    await click('#door button[data-door="open"]');
+    r = await rack();
+    check('the back door opens together with the front door', r.front > 80 && r.back.length > 0 && r.back.every((h) => h.deg > 80), JSON.stringify([r.front, r.back]));
+    check('the side doors stay closed by themselves', r.sides.length === 2 && r.sides.every((h) => h.deg === 0));
+    await click('#sides button[data-sides="open"]');
+    r = await rack();
+    check('the side doors open, and the desk makes room', r.sides.every((h) => h.deg > 80) && r.desk > 200, JSON.stringify([r.sides, r.desk]));
+    await click('#sides button[data-sides="hidden"]');
+    check('the side doors can be hidden', (await rack()).sides.every((h) => !h.shown));
+
+    // ---- dimensions ----
+    check('there is no scale figure to show', await page.locator('#show-figure').count() === 0);
+    check('dimensions show width, depth, height and the floor space with doors open', ['Width 634 mm', 'Depth 634 mm', 'Height 2,164 mm'].every((t) => r.dims.includes(t)) && r.dims.some((t) => /^Floor space with doors open: [\d,]+ × [\d,]+ mm$/.test(t)), r.dims.join(' | '));
+    await click('#sides button[data-sides="closed"]');
+    await click('#door button[data-door="closed"]');
+    r = await rack();
+    check('with everything closed the floor space line is gone and the desk is back', r.dims.length === 3 && r.desk === 0, r.dims.join(' | '));
+    await click('#units button[data-unit="in"]');
+    r = await rack();
+    check('the units switch to inches', r.dims.join() === 'Width 25.0 in,Depth 25.0 in,Height 85.2 in', r.dims.join(' | '));
+    await click('#units button[data-unit="mm"]');
+    check('and back to millimeters', (await rack()).dims.includes('Height 2,164 mm'));
+    await page.locator('#show-dims').uncheck();
+    check('dimensions can be switched off', !(await rack()).dims.length);
+
+    await page.keyboard.press('Escape');
+
+    // ---- sizes ----
+    const heights = await page.locator('#rack-size button').allInnerTexts();
+    check('six rack heights are offered', heights.join() === '12U,24U,27U,33U,37U,42U', heights.join());
+    const seen = [];
+    for (const h of heights) {
+      await click(`#rack-size button:text-is("${h}")`);
+      const n = (await rack()).bases.length;
+      for (let i = 0; i < n; i++) {
+        await click(`#rack-base button >> nth=${i}`);
+        r = await rack();
+        const name = r.id.replace('rack-', '').replace('u-80', 'U-80TH').replace(/u$/, 'U-60TH'), detailed = !['rack-12u', 'rack-24u'].includes(r.id);
+        seen.push({ id: r.id, ok: r.sidesRow === detailed && (r.sides.length === 2) === detailed && (r.back.length > 0) === detailed && (!detailed || r.parts.includes(name)),
+          saw: `${r.id}: side switch ${r.sidesRow}, sides ${r.sides.length}, back doors ${r.back.length}, ${/Server Rack[^\t\n]*/.exec(r.parts)?.[0] ?? 'no rack in the parts list'}` });
+      }
+    }
+    check('nine racks open, each with its own name in the parts list', seen.length === 9 && new Set(seen.map((s) => s.id)).size === 9 && seen.every((s) => s.ok), seen.filter((s) => !s.ok).map((s) => s.saw).join(' · ') || seen.map((s) => s.id).join(', '));
+
+    // ---- quick clicks on a slow connection: the parts list and the 3D view always talk about the same rack ----
+    const quick = await quietContext(browser, SCREENS['desktop 1440×820']);
+    try {
+      const p = await quick.newPage();
+      await p.goto(SITE);
+      await appReady(p);
+      await declineCookies(p);
+      await p.route('**/*', async (route) => { await wait(900); await route.continue().catch(() => {}); });
+      await p.evaluate(() => {
+        const { state, lib } = window.hilViewer, wrong = window.wrongRacks = new Set();
+        setInterval(() => { const own = [...lib.products.values()].find((x) => x.rack_id === state.rack)?.name; if (!document.querySelector('#parts').innerText.includes(own)) wrong.add(state.rack); }, 40);
+      });
+      for (const h of ['12U', '27U', '33U', '37U']) { await p.locator(`#rack-size button:text-is("${h}")`).click(); await wait(500); }
+      await p.waitForFunction(() => window.hilViewer.state.rack.startsWith('rack-37u'), null, { timeout: 30000 });
+      const wrong = await p.evaluate(() => [...window.wrongRacks]);
+      check('quick clicks on a slow connection never mix two racks', wrong.length === 0, wrong.join(', '));
+    } finally { await quick.close(); }
+
+    // ---- cables ----
+    const cables = await page.evaluate(() => {
+      const { cables: { cables }, cableDraw } = window.hilViewer.state, io = cables.filter((c) => c.type === 'io'), par = cables.filter((c) => c.type === 'par');
+      return { io: io.length, plugs: io.every((c) => c.plugs.length === 2), drawn: Math.max(0, ...cableDraw.group.children.filter((m) => m.name === 'IO cable plugs').map((m) => m.count)),
+        par: par.length, side: par.every((c) => c.route.some((w) => Math.abs(w.p[0]) > 230)), broken: cables.filter((c) => c.route.some((w) => w.p.some((v) => !Number.isFinite(v)))).length };
+    });
+    check('every IO cable has a plug at both ends', cables.io > 0 && cables.plugs && cables.drawn === cables.io * 2, JSON.stringify(cables));
+    check('paralleling cables run down the side of the rack', cables.par > 0 && cables.side && !cables.broken, JSON.stringify(cables));
+
+    // ---- the desk: boards and controllers apart, in the menu and on the desk ----
+    await page.evaluate(() => window.hilViewer.setMode('desk'));
+    await wait(1500);
+    const desk = await page.evaluate(() => ({ boards: document.querySelectorAll('#desk-boards li').length, controllers: document.querySelectorAll('#desk-controllers li').length,
+      both: [...document.querySelectorAll('#desk-boards li')].some((b) => [...document.querySelectorAll('#desk-controllers li')].some((c) => c.innerText === b.innerText)),
+      clash: window.hilViewer.desk.check(), text: document.querySelector('.panel').innerText }));
+    check('interface boards and controllers have a list each', desk.boards > 3 && desk.controllers > 3 && !desk.both, JSON.stringify([desk.boards, desk.controllers]));
+    check('nothing on the desk overlaps or hangs over the edge', desk.clash.length === 0, JSON.stringify(desk.clash));
+    check('the desk menu has no monitor switch and no HILCore choice', !gone.test(desk.text), gone.exec(desk.text)?.[0]);
+    await page.evaluate(() => window.hilViewer.setMode('rack'));
+    await wait(1500);
+
+    // ---- cables come by themselves, and the cable button changes them ----
+    const add = async (what) => {
+      await page.locator('#ed-search').fill(what);
+      await page.locator('#ed-products li', { hasText: what }).first().locator('.prod-add').click();
+      await wait(1300);
+    };
+    const links = () => page.evaluate(() => { const c = window.hilViewer.state.config, of = (id) => { const i = c.items.find((x) => x.id === id); return `${i.configuration ?? i.product}@${i.unit}`; };
+      return { io: c.connections.map((k) => `${of(k.from)} > ${of(k.to)}`).sort().join(', '), par: c.parallel.map((ch) => ch.map(of).join(' > ')).join(', '),
+        list: document.querySelector('#ed-links').innerText, note: document.querySelector('#ed-products .prod-note')?.innerText ?? '' }; });
+    // where to click in the 3D view for the unit at this rack unit: near its right edge, beside the ribbons
+    const clickUnit = async (unit) => {
+      const p = await page.evaluate((u) => { const h = window.hilViewer, v = h.viewer, id = h.state.config.items.find((i) => i.unit === u).id, b = h.state.items.boxes.get(h.state.layout.items.find((i) => i.id === id).index);
+        const q = b.getCenter(v.camera.position.clone()); q.x += 0.13; q.z = 0; q.project(v.camera); const r = v.renderer.domElement.getBoundingClientRect(); return { x: r.left + (q.x * 0.5 + 0.5) * r.width, y: r.top + (-q.y * 0.5 + 0.5) * r.height }; }, unit);
+      await page.mouse.click(p.x, p.y);
+      await wait(1000);
+    };
+    await click('#ed-new');
+    await click('#ed-confirm-yes');
+    await add('HIL Connect, Universal');
+    let l = await links();
+    check('a HIL Connect alone in the rack waits for a HIL device, and the Cables list says so', !l.io && /No cable yet/.test(l.list), JSON.stringify(l));
+    await add('HIL606');
+    l = await links();
+    check('a new HIL device takes the unit that waits', l.io === 'universal@1 > hil606@7', JSON.stringify(l));
+    await add('HIL Connect, BMS');
+    await add('HIL606');
+    l = await links();
+    check('a new HIL Connect goes to the nearest HIL device with a free row', l.io === 'bms@9 > hil606@7, universal@1 > hil606@7', JSON.stringify(l));
+    await page.locator('#ed-undo').click(); await page.locator('#ed-undo').click(); await wait(900);
+    check('one undo takes back the unit together with its cable', (await links()).io === 'universal@1 > hil606@7');
+    await page.locator('#ed-redo').click(); await page.locator('#ed-redo').click(); await wait(900);
+
+    await page.locator('#ed-map .unit', { hasText: 'HIL Connect, Universal' }).click(); await wait(900);
+    await page.locator('#sel-tools button[data-do="cable"]').click(); await wait(1200);
+    const green = await page.evaluate(() => [...document.querySelectorAll('#ed-map .unit.ok')].map((b) => b.innerText.replace(/\s+/g, ' ')));
+    check('the cable button shows what fits: the HIL device with a free row', green.join() === 'HIL606 U15–16' && await page.locator('#link-bar').isVisible(), green.join());
+    await clickUnit(7);
+    check('a unit that does not fit is refused, and the choice stays open', await page.locator('#link-bar').isVisible() && (await links()).io.includes('universal@1 > hil606@7'), await page.locator('#link-bar').innerText().catch(() => ''));
+    await clickUnit(15);
+    l = await links();
+    check('a click on the green unit in the 3D view moves the cable there', l.io === 'bms@9 > hil606@7, universal@1 > hil606@15' && !(await page.locator('#link-bar').isVisible()), JSON.stringify(l));
+    await page.locator('#ed-map .unit', { hasText: 'U15' }).click(); await wait(900);
+    await page.locator('#sel-tools button[data-do="cable"]').click(); await wait(900);
+    await page.keyboard.press('Escape');
+    check('Esc stops connecting', !(await page.locator('#link-bar').isVisible()) && await page.locator('#ed-map .unit.ok').count() === 0);
+    await page.locator('#sel-tools button[data-do="cable"]').click(); await wait(900);
+    await page.locator('#ed-map .unit', { hasText: 'U7' }).click(); await wait(1000);
+    l = await links();
+    check('two HIL devices are joined with a paralleling cable, picked in the rack strip', l.par === 'hil606@15 > hil606@7', JSON.stringify(l));
+    await page.locator('#ed-links li', { hasText: 'HIL Connect, BMS' }).locator('button.row-btn').click(); await wait(600);
+    check('a click on a cable in the list lights it up, both ribbons', await page.evaluate(() => { const s = window.hilViewer.state; return s.cableGroup.length === 2 && s.cableGroup.every((i) => s.cables.cables[i].type === 'io') && s.selectedCable != null; }));
+    await page.locator('#ed-links li', { hasText: 'HIL Connect, BMS' }).locator('button.rm').click(); await wait(900);
+    await add('HIL606');
+    l = await links();
+    check('a cable the visitor took off does not come back by itself', l.io === 'universal@1 > hil606@15' && /No cable yet/.test(l.list), JSON.stringify(l));
+
+    // ---- a small controller without rack ears ----
+    await click('#ed-new');
+    await click('#ed-confirm-yes');
+    await page.locator('#ed-search').fill('SEL735 Power');
+    await page.locator('#ed-products li', { hasText: 'SEL735 Power Quality Meter' }).locator('.prod-add').click();
+    await wait(1600);
+    const sel = await page.evaluate(() => ({ items: window.hilViewer.state.config.items.map((i) => [i.product, i.carries]), parts: document.querySelector('#parts').innerText }));
+    check('a small controller comes on a rack shelf, and is not listed as a HIL device', JSON.stringify(sel.items) === '[["rack-shelf-1u","sel735-power-quality-meter"]]' && /Rack shelf, 1U/.test(sel.parts) && !/HILCore/.test(sel.parts), JSON.stringify(sel).slice(0, 200));
+    check('no error on the page', !errors.length, errors.join('; '));
+  } catch (e) { check('the rack test ran to the end', false, e.message.split('\n')[0]); }
+  await ctx.close();
+}
+
 /** Naming, saving, reopening and sharing a rack. */
 export async function savingTests(browser) {
   section('Saving a rack and sharing its link');
   const ctx = await quietContext(browser, { ...SCREENS['desktop 1440×820'], permissions: ['clipboard-read', 'clipboard-write'] });
   const page = await ctx.newPage(), A = 'TEST rack A', B = 'TEST rack B';
   const state = (p = page) => p.evaluate(() => { const c = window.hilViewer.state.config; return { door: c.testbedName, items: c.items.map((i) => [i.product, i.unit]) }; });
-  const name = page.locator('#ed-name'), saved = () => page.locator('#ed-open option:not([value=""])').allInnerTexts();
+  const name = page.locator('#ed-name'), saved = () => page.locator('#ed-open optgroup[data-kind="saved"] option').allInnerTexts();
   const said = (re) => page.waitForFunction((s) => new RegExp(s).test(document.querySelector('#ed-save-msg').textContent), re, { timeout: 10000 });
-  const save = async (n) => { await name.fill(n); await page.locator('#ed-save button[type=submit]').click(); };
+  const save = async (n) => { await name.fill(n); await page.locator('#ed-keep').click(); };
   try {
     await page.goto(SITE);
     await appReady(page);
@@ -243,7 +453,7 @@ export async function savingTests(browser) {
     await page.waitForFunction((n) => window.hilViewer.state.config.testbedName === n, A, { timeout: 10000 });
     const back = await state();
     check('Cancel kept the saved rack, and opening it brings back every unit', first.items.length > 0 && JSON.stringify(back.items) === JSON.stringify(first.items));
-    await page.locator('#ed-save button[type=submit]').click();
+    await page.locator('#ed-keep').click();
     await said('Saved');
     check('saving the opened rack again asks nothing', !(await page.locator('#ed-replace').isVisible()));
 
@@ -265,7 +475,7 @@ export async function savingTests(browser) {
     await appReady(there);
     await there.waitForFunction(() => window.hilViewer.state.config.testbedName === 'TEST rack C', null, { timeout: 15000 }).catch(() => {});
     check('the link opens the same rack in another browser', JSON.stringify(await state(there)) === JSON.stringify(await state()));
-    check('the other browser does not see the saved racks', await there.locator('#ed-open option:not([value=""])').count() === 0);
+    check('the other browser does not see the saved racks', await there.locator('#ed-open optgroup[data-kind="saved"] option').count() === 0);
     await other.close();
 
     await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('blocked')); });
@@ -273,12 +483,24 @@ export async function savingTests(browser) {
     await page.locator('#ed-save-msg .copybox').waitFor({ timeout: 10000 });
     check('where copying is blocked, the link shows in a box', (await page.locator('#ed-save-msg .copybox').inputValue()) === link);
 
-    // the units whose rear connectors are guesses: the visitor is not told
-    const notes = await page.evaluate(async () => {
-      const h = window.hilViewer, out = [];
-      for (const b of document.querySelectorAll('#ed-examples button')) { b.click(); await new Promise((r) => setTimeout(r, 2500)); out.push(...(h.state.cables?.notes ?? []), document.querySelector('.panel').innerText); }
-      return out.join(' ');
-    });
+    // ---- the ready-made racks sit in the same dropdown; each one opens with cables that take the short way ----
+    const ready = page.locator('#ed-open optgroup[data-kind="ready"] option');
+    check('four ready-made racks are in the dropdown', (await ready.allInnerTexts()).join() === 'Sample rack,Microgrid,e-Drive,BMS', (await ready.allInnerTexts()).join());
+    const texts = [], opened = [], long = [], spares = [];
+    for (const value of await ready.evaluateAll((o) => o.map((x) => x.value))) {
+      await page.locator('#ed-open').selectOption(value);
+      await wait(2500);
+      const now = await page.evaluate(() => { const { cables, config } = window.hilViewer.state;
+        // how much longer a cable is than a straight line between its two plugs
+        const spare = cables.cables.filter((c) => c.type === 'io').map((c) => { const a = c.route[0].p, b = c.route.at(-1).p; return c.lengthM - Math.hypot(...a.map((v, i) => v - b[i])) / 1000; });
+        return { door: config.testbedName, units: config.items.map((i) => i.product + (i.system ?? '') + '@U' + i.unit).join(), notes: cables.notes, spare: Math.max(...spare), text: document.querySelector('.panel').innerText }; });
+      spares.push(now.spare);
+      opened.push(`${now.door}: ${now.units}`); texts.push(...now.notes, now.text);
+      if (now.notes.length) long.push(`${value}: ${now.notes.join(' ')}`);
+    }
+    check('each ready-made rack opens its own setup, and none of its cables is too long', new Set(opened).size === 4 && !long.length, `${new Set(opened).size} different setups. ${long.join(' ')}`);
+    check('the IO cables take the short way: no loops down the side of the rack', spares.every((m) => m < 0.45), spares.map((m) => m.toFixed(2) + ' m extra').join(', '));
+    const notes = texts.join(' ');
     check('no note about assumed cable end points', !/assumed until/i.test(notes));
   } catch (e) { check('the saving test ran to the end', false, e.message.split('\n')[0]); }
   await ctx.close();
@@ -320,7 +542,7 @@ export async function visitorTests(browser) {
     const look = await page.evaluate(() => ({ weights: [400, 500, 700].filter((w) => [...document.fonts].some((f) => f.status === 'loaded' && f.weight === String(w))), first: getComputedStyle(document.body).fontFamily.split(',')[0] }));
     check("the page uses Typhoon's own font", look.first.includes('Helvetica Neue LT Pro') && look.weights.length === 3, JSON.stringify(look));
     const names = await page.evaluate(() => [...document.querySelectorAll('#ed-products, #ed-cats, #parts')].map((e) => e.innerText).join(' '));
-    check('product names follow the brand: HIL506 without a plus, HIL Compatible with capitals', /HIL506(?!\+)/.test(names) && !/HIL506\+/.test(names) && /HIL Compatible/.test(names) && !/HIL compatible/.test(names));
+    check('product names: HIL506+ with its plus, HIL Compatible with capitals', /HIL506\+/.test(names) && !/HIL506(?!\+)/.test(names) && /HIL Compatible/.test(names) && !/HIL compatible/.test(names));
     await page.emulateMedia({ colorScheme: 'dark' });
     check('the page stays light on a computer set to dark', await page.evaluate(() => getComputedStyle(document.querySelector('.panel')).backgroundColor) === 'rgb(255, 255, 255)');
     await page.emulateMedia({ colorScheme: null });
@@ -404,12 +626,43 @@ export async function adminTests(browser) {
     await add.locator('.adm-grid input').nth(0).fill(name);
     await add.locator('.adm-grid input').nth(1).fill('T-555');
     await add.locator('textarea').fill('A test product made by the tests.');
-    await add.locator('select').nth(0).selectOption('3');
-    await add.locator('select').nth(1).selectOption('white');
+    await add.locator('select').nth(1).selectOption('box');
+    await add.locator('.adm-box select').nth(0).selectOption('3');
+    await add.locator('.adm-box select').nth(1).selectOption('white');
     await add.locator('button', { hasText: 'Save product' }).click();
-    const row = page.locator('.adm-row', { hasText: name });
+    const row = page.locator('.adm-row').filter({ has: page.locator('strong', { hasText: name }) });
     await row.waitFor({ timeout: 30000 });
-    check('a new product is saved and shown in the list', /added · plain box, 3U/.test(await row.innerText()));
+    check('a new product is saved and shown in the list', /added by an admin/.test(await row.innerText()) && (await row.locator('.adm-box select').first().inputValue()) === '3');
+
+    // ---- a rack with its own size, and a device with its own rules ----
+    const card = (id) => page.locator(`.adm-row[data-product="${id}"]`);
+    const ticked = (id) => card(id).locator('.adm-ticks input:checked').evaluateAll((l) => l.map((x) => x.dataset.id));
+    await tab('Products').click();                 // after adding, the list shows only the new product
+    await card('hil404').waitFor({ timeout: 30000 });
+    // the notes are for admins, and the short name under the title follows the title
+    const plus = card('hil506-plus'), short = plus.locator('code'), title = plus.locator('.adm-pair input').first();
+    check('the text field says it is internal', /Notes \(not visible externally\)/.test(await plus.innerText()) && !/Description/.test(await plus.innerText()));
+    check('an admin can read the catalogue\'s notes', (await plus.locator('textarea').inputValue()).length > 50);
+    const was = await title.inputValue();
+    await title.fill('Blue Box 3+');
+    check('the short name is made from the title', (await short.innerText()) === 'blue-box-3-plus', await short.innerText());
+    await title.fill(was);
+    check('the products show the app\'s own rules as ticks', (await ticked('hil404')).join() === 'hil404' && (await ticked('hil506-plus')).sort().join() === 'hil506-plus,hil606' && (await ticked('remote-io')).join() === 'hil606,HIL604',
+      JSON.stringify([await ticked('hil404'), await ticked('hil506-plus'), await ticked('remote-io')]));
+    await tab('Add a product').click();
+    await add.locator('.adm-grid input').nth(0).fill(`${TEST_PRODUCT} tall rack`);
+    await add.locator('select').nth(0).selectOption('rack');
+    await add.locator('.adm-size input').nth(0).fill('47');
+    await add.locator('.adm-size input').nth(2).fill('90');
+    await add.locator('button', { hasText: 'Save product' }).click();
+    await page.locator('.adm-row strong', { hasText: 'tall rack' }).waitFor({ timeout: 30000 });
+    await tab('Add a product').click();
+    await add.locator('.adm-grid input').nth(0).fill(`${TEST_PRODUCT} compatible`);
+    await add.locator('select').nth(0).selectOption('hil-compatible');
+    await add.locator('select').nth(1).selectOption('epc-power-pd-cab-hil-compatible-device');
+    await add.locator('.adm-ticks input[data-id="hil606"]').uncheck();
+    await add.locator('button', { hasText: 'Save product' }).click();
+    await page.locator('.adm-row strong', { hasText: 'compatible' }).first().waitFor({ timeout: 30000 });
 
     const shop = await ctx.newPage();
     await shop.addLocatorHandler(shop.locator('.cky-consent-container'), async () => { await shop.locator('.cky-btn-reject').first().click(); });
@@ -426,15 +679,38 @@ export async function adminTests(browser) {
     await shop.waitForFunction(() => /T-555/.test(document.getElementById('parts').innerText), null, { timeout: 30000 }).catch(() => {});
     const placed = await shop.evaluate(() => ({ msg: document.querySelector('#ed-products .prod-note')?.innerText ?? '', parts: document.getElementById('parts').innerText }));
     check('it can be put into the rack and shows in the parts list', /Added at U1/.test(placed.msg) && /T-555/.test(placed.parts), placed.msg);
+    const seen = await shop.evaluate(async (P) => {
+      const { lib } = window.hilViewer, of = (n) => [...lib.products.values()].find((p) => p.name === `${P} ${n}`), rack = of('tall rack');
+      const d = lib.desc(rack.id);
+      return { units: d.rack_units, outer: d.outer_mm, buttons: [...document.querySelectorAll('#rack-size button')].map((b) => b.textContent), hils: of('compatible').specs?.hils };
+    }, TEST_PRODUCT);
+    check('the new rack is offered at its own size', seen.units === 47 && seen.outer.depth === 934 && seen.outer.width === 634 && seen.buttons.includes('47U'), JSON.stringify(seen));
+    await shop.locator('#rack-size button', { hasText: '47U' }).click();
+    await shop.waitForFunction(() => window.hilViewer.state.layout.rack.units === 47, null, { timeout: 30000 });
+    check('and it stands in the 3D view', await shop.evaluate(() => { const r = window.hilViewer.state.rackObj.root; r.updateMatrixWorld(true); let top = 0; r.traverse((o) => { if (o.isMesh) { o.geometry.computeBoundingBox(); top = Math.max(top, o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).max.y); } }); return top > 2.3 && top < 2.5; }));
+    await shop.locator('#ed-search').fill(`${TEST_PRODUCT} compatible`);
+    await shop.locator('#ed-products li .prod-add').first().click();
+    await shop.locator('#ed-search').fill('HIL606');
+    await shop.locator('#ed-products li', { hasText: 'HIL606' }).first().locator('.prod-add').click();
+    await shop.waitForFunction(() => window.hilViewer.state.config.items.length === 3, null, { timeout: 30000 });
+    const said = await shop.evaluate(async (P) => {
+      const h = window.hilViewer, c = h.state.config, id = [...h.lib.products.values()].find((p) => p.name === `${P} compatible`).id;
+      h.select(c.items.find((i) => i.product === id).id);
+      document.querySelector('#sel-tools [data-do="cable"]').click();
+      return { msg: document.querySelector('#link-bar').textContent, n: h.state.config.connections.length };
+    }, TEST_PRODUCT);
+    check('a HIL device that was unticked cannot be connected', said.n === 0 && /works only with HIL506\+/.test(said.msg), JSON.stringify(said));
     await shop.close();
 
+    await tab('Products').click();
+    await row.waitFor({ timeout: 30000 });
     const del = row.locator('button', { hasText: 'Delete' });
     await del.click();
     check('Delete asks once more', (await row.locator('button.adm-danger').innerText()) === 'Really delete?');
     await row.locator('button.adm-danger').click();
     await row.waitFor({ state: 'detached', timeout: 30000 });
     const cat = (await call('catalog')).data;
-    check('the product is gone for visitors too', Array.isArray(cat) && !cat.some((x) => (x.look?.name ?? '').startsWith(TEST_PRODUCT)));
+    check('the product is gone for visitors too', !!cat.products && !cat.products.some((x) => x.look?.name === name));
 
     // ---- team ----
     await tab('Team and roles').click();
@@ -479,14 +755,15 @@ export async function adminTests(browser) {
   check('no test admin is left', team.every((p) => p.source === 'setup'));
 }
 
-export async function browserTests() {
+/** All groups, or only the named one. */
+export async function browserTests(only = null) {
   const browser = await openChrome();
+  const phones = Object.keys(SCREENS).filter((s) => s.startsWith('phone')), wide = Object.keys(SCREENS).filter((s) => !s.startsWith('phone'));
+  const halves = { 'guide-phone': (b) => guideTests(b, phones), 'guide-wide': (b) => guideTests(b, wide) };
+  if (halves[only]) { try { await halves[only](browser); } finally { await browser.close(); } return; }
+  const groups = { visitor: visitorTests, view: viewTests, rack: rackTests, saving: savingTests, admin: adminTests, guide: guideTests };
   try {
-    await visitorTests(browser);
-    await viewTests(browser);
-    await savingTests(browser);
-    await adminTests(browser);
-    await guideTests(browser);
+    for (const [name, run] of Object.entries(groups)) if (!only || only === name) await run(browser);
   } finally { await browser.close(); }
   note('Not covered: a real finger on a real phone, and how the 3D picture looks.');
 }

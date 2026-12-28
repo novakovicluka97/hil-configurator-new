@@ -1,0 +1,254 @@
+{
+ "name": "Rack 37U, 80 × 80 cm",
+ "manufacturer": "Typhoon HIL",
+ "price_list_item": "RSV8/37U-80TH",
+ "model_file": "rack-37u-80.glb",
+ "rack_units": 37,
+ "rack_unit_mm": 44.45,
+ "outer_mm": {
+  "width": 834,
+  "depth": 834,
+  "height": 1944
+ },
+ "footprint_mm": {
+  "x": [
+   -417,
+   417
+  ],
+  "y": [
+   -89,
+   745
+  ]
+ },
+ "units": {
+  "count": 37,
+  "pitch_mm": 44.45,
+  "unit1_lower_z_mm": 225.67,
+  "usable_height_mm": 1644.65,
+  "lower_edge_z_mm": [
+   225.67,
+   270.12,
+   314.57,
+   359.02,
+   403.47,
+   447.92,
+   492.37,
+   536.82,
+   581.27,
+   625.72,
+   670.17,
+   714.62,
+   759.07,
+   803.52,
+   847.97,
+   892.42,
+   936.87,
+   981.32,
+   1025.77,
+   1070.22,
+   1114.67,
+   1159.12,
+   1203.57,
+   1248.02,
+   1292.47,
+   1336.92,
+   1381.37,
+   1425.82,
+   1470.27,
+   1514.72,
+   1559.17,
+   1603.62,
+   1648.07,
+   1692.52,
+   1736.97,
+   1781.42,
+   1825.87
+  ]
+ },
+ "front_rails": {
+  "mounting_plane_y_mm": 3,
+  "faces": "-y",
+  "hole_centres_x_mm": [
+   -233,
+   233
+  ],
+  "flange_x_mm": [
+   [
+    -273.6,
+    -225.5
+   ],
+   [
+    225.5,
+    273.6
+   ]
+  ],
+  "y_mm": [
+   3,
+   99.5
+  ],
+  "z_mm": [
+   187,
+   1909
+  ]
+ },
+ "rear_rails": {
+  "mounting_plane_y_mm": 527,
+  "faces": "+y",
+  "hole_centres_x_mm": [
+   -233,
+   233
+  ],
+  "y_mm": [
+   430.5,
+   527
+  ],
+  "z_mm": [
+   187,
+   1909
+  ]
+ },
+ "usable_depth_mm": 524,
+ "clear_width_mm": 451,
+ "door_glass_inner_face_y_mm": -68,
+ "door_frame_back_face_y_mm": -59.5,
+ "door": {
+  "node": "Door",
+  "hinge_axis_mm": {
+   "x": 358.9,
+   "y": -82.8,
+   "direction": "+z"
+  }
+ },
+ "markings": [
+  {
+   "name": "side_left",
+   "node": "SidePanel_Left",
+   "plane": {
+    "x": -402.35
+   },
+   "rect_mm": {
+    "y": [
+     -19,
+     675
+    ],
+    "z": [
+     211.5,
+     1884.5
+    ]
+   },
+   "image_right_points_to": "-Y (front)",
+   "image_up": "+Z"
+  },
+  {
+   "name": "side_right",
+   "node": "SidePanel_Right",
+   "plane": {
+    "x": 402.35
+   },
+   "rect_mm": {
+    "y": [
+     -19,
+     675
+    ],
+    "z": [
+     211.5,
+     1884.5
+    ]
+   },
+   "image_right_points_to": "+Y (back)",
+   "image_up": "+Z"
+  },
+  {
+   "name": "door_elephant",
+   "node": "Door",
+   "plane": {
+    "y": -73.3
+   },
+   "rect_mm": {
+    "x": [
+     -94.5,
+     125.5
+    ],
+    "z": [
+     318,
+     441.3
+    ]
+   }
+  },
+  {
+   "name": "door_text",
+   "node": "Door/DoorFrame",
+   "plane": {
+    "y": -74.5
+   },
+   "rect_mm": {
+    "x": [
+     -340.2,
+     -285.8
+    ],
+    "z": [
+     1345.6,
+     1844
+    ]
+   },
+   "text": "Typhoon HIL Testbed",
+   "bold_part": "Typhoon HIL",
+   "text_cap_height_mm": 34,
+   "image_right_points_to": "+X",
+   "image_up": "+Z"
+  }
+ ],
+ "node_groups": [
+  "Frame",
+  "SidePanel_Left",
+  "SidePanel_Right",
+  "Plinth",
+  "Rails",
+  "Interior",
+  "RearDoor",
+  "Door"
+ ],
+ "colours": {
+  "red": "#CE1518",
+  "plinth": "#18181A",
+  "rail": "#232325",
+  "glass": "#C8D6DC",
+  "black": "#18181A",
+  "stainless": "#C3C6C9"
+ },
+ "cable_channel_x_mm": 318,
+ "cable_loom_x_mm": -303,
+ "cable_loom_step_mm": 3,
+ "cable_back_y_mm": 560,
+ "cable_forward_x_mm": 320,
+ "wiring_ducts_mm": [
+  {
+   "x": [
+    -350.1,
+    -255.9
+   ],
+   "y": [
+    527,
+    611
+   ],
+   "z": [
+    229,
+    1867
+   ]
+  },
+  {
+   "x": [
+    255.9,
+    350.1
+   ],
+   "y": [
+    527,
+    611
+   ],
+   "z": [
+    229,
+    1867
+   ]
+  }
+ ]
+}

@@ -1,25 +1,46 @@
 // Admin panel: the whole admin page (/admin) after sign-in. The server checks the admin's pass on every call.
-//   Products: rename a product, change its description, hide it.
-//   Add a product: a new product, drawn as a plain rack box or with the 3D model of a HIL compatible.
+//   Products: change a product's name, part number, type, 3D model and internal notes, what it works with (adminrules.js), or hide it.
+//   Add a product: a new product, with any 3D model the app has, or drawn as a plain rack box.
 //   Team and roles: who may sign in here. Add a person, give a new password, remove a person.
 //   Quote requests: what customers sent with "Request a Quote", and whether their email went out.
 // Saved edits apply to every visitor on their next page load.
 import { api, session, signOut, keepToken } from './session.js';
+import { thumbUrl } from './thumbs.js';
+import { readModel, boxText } from './adapters/web.js';
+import { SHELF, fitsARack, onShelf } from './rackmodel.js';
+import { RuleFields } from './adminrules.js';
+import { CHASSIS, pairKey, parallelOk } from './fits.js';
 
 const BOX_COLOURS = ['graphite', 'steel', 'white'], BOX_MAX_UNITS = 12, PASSWORD_MIN = 12;   // the server checks the same limits
 // what happened to the email that goes to the visitor after a quote request (quote.php, column email_state)
 const MAILED = { sent: 'email sent', failed: 'email failed', limit: 'no email: daily limit', skipped: 'no email: test address', off: 'no email: not set up' };
-const KINDS = { 'hil-device': 'HIL devices', 'hil-connect': 'HIL Connect cards', 'hil-compatible': 'HIL Compatible® devices', 'third-party': 'Third-party', accessory: 'Accessories', other: 'Other' };
+// The types a product can have (the server knows the same list). models: which 3D models it can take, by the model's own kind; none given: all.
+const KINDS = {
+  'hil-device': { name: 'HIL devices', one: 'HIL device' },
+  'hil-connect': { name: 'HIL Connect and cards', one: 'HIL Connect or card' },
+  'hil-compatible': { name: 'HIL Compatible® devices', one: 'HIL Compatible® device' },
+  'hil-interface-board': { name: 'Interface boards', one: 'Interface board (desk)', models: ['hil-interface-board'] },
+  controller: { name: 'Controllers', one: 'Controller (desk)', models: ['controller'] },
+  rack: { name: 'Racks', one: 'Rack', models: ['rack'] },
+  accessory: { name: 'Accessories', one: 'Accessory' },
+  'third-party': { name: 'Extras', one: 'Extra' },
+};
+const MODEL_GROUPS = { rack: 'Racks', 'hil-device': 'HIL devices', 'hil-connect': 'HIL Connect', card: 'HIL Connect cards', 'hil-compatible': 'HIL Compatible® devices',
+  'hil-interface-board': 'Interface boards', controller: 'Controllers', accessory: 'Accessories', 'third-party': 'Extras' };
+const CHASSIS_PRODUCT = 'hil-connect-chassis';
 const h = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) if (v != null) (k in e) ? (e[k] = v) : e.setAttribute(k, v);
   e.append(...kids.filter(k => k != null));
   return e;
 };
+/** The short name under a product's title: always made from the title. The id that saved setups and rules use stays hidden and never changes. */
+const slug = (name) => name.toLowerCase().replaceAll('+', ' plus ').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const NOTES = 'Notes (not visible externally)';
 const when = (iso) => iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
 
 export class AdminPanel {
-  /** lib: { products: Map of catalogue rows }. root: the element the page is drawn into. */
+  /** lib: the catalogue and its rules, as rackmodel.js reads them, without any 3D (made in adminpage.js). root: the element the page is drawn into. */
   constructor({ lib, adapter, root }) {
     this.lib = lib; this.adapter = adapter;
     this.tab = 'products';
@@ -41,6 +62,8 @@ export class AdminPanel {
 
   show(tab) {
     this.tab = tab;
+    this.open3d = null;
+    this.ruleFields = new Map();       // the rule fields of the cards on this page: product id -> RuleFields
     for (const [id, b] of Object.entries(this.tabs)) b.setAttribute('aria-pressed', String(id === tab));
     // Every visit to a tab draws into a fresh box. A tab that is still loading when the admin moves on
     // keeps drawing into its old box, which is no longer on the page, so it cannot overwrite the new tab.
@@ -57,73 +80,125 @@ export class AdminPanel {
     body.replaceChildren(h('p', { className: 'hint' }, 'Loading products…'));
     const data = await api('admin/products');
     const over = new Map(data.products.map(r => [r.id, r]));
-    const O = this.adapter.originals;
-    const rows = [...this.lib.products.entries()].map(([id, p]) => ({ id, kind: KINDS[p.kind] ? p.kind : 'other', name: O.names.get(id) ?? p.name }));
-    rows.sort((a, b) => Object.keys(KINDS).indexOf(a.kind) - Object.keys(KINDS).indexOf(b.kind) || a.name.localeCompare(b.name));
+    this.notes = data.notes ?? {};     // the catalogue's own notes. Only the admin route gives them out.
+    const order = Object.keys(KINDS);
+    const rows = [...this.lib.products.values()].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || a.name.localeCompare(b.name));
 
-    const search = h('input', { type: 'search', placeholder: 'Search by name or id', 'aria-label': 'Search products', value: this.find ?? '' });
+    const search = h('input', { type: 'search', placeholder: 'Search by name', 'aria-label': 'Search products', value: this.find ?? '' });
     this.find = null;   // set by "Add a product", so the new product is the one on screen
-    const kind = h('select', { 'aria-label': 'Product group' }, h('option', { value: '' }, 'All groups'),
-      ...Object.entries(KINDS).map(([k, v]) => h('option', { value: k }, v)));
+    const kind = h('select', { 'aria-label': 'Product type' }, h('option', { value: '' }, 'All types'),
+      ...Object.entries(KINDS).map(([k, v]) => h('option', { value: k }, v.name)));
     const onlyEdited = h('input', { type: 'checkbox' });
     const list = h('div', { className: 'adm-list' });
     const count = h('span', { className: 'hint' });
+    // Each product's card is made once, when it is first shown, and kept: a search does not throw away what was typed.
+    const cards = new Map();
+    const card = (p) => { if (!cards.has(p.id)) cards.set(p.id, this.row(p, over)); return cards.get(p.id); };
     const render = () => {
       const q = search.value.trim().toLowerCase();
-      const shown = rows.filter(r => (!kind.value || r.kind === kind.value) && (!q || r.name.toLowerCase().includes(q) || r.id.includes(q))
-        && (!onlyEdited.checked || over.has(r.id)));
+      const shown = rows.filter(p => this.lib.products.has(p.id) && (!kind.value || p.kind === kind.value) && (!q || p.name.toLowerCase().includes(q) || slug(p.name).includes(q))
+        && (!onlyEdited.checked || over.has(p.id)));
       count.textContent = `${shown.length} of ${rows.length} products`;
-      list.replaceChildren(...shown.map(r => this.row(r, over.get(r.id))));
+      list.replaceChildren(...shown.map(card));
     };
     search.addEventListener('input', render);
     kind.addEventListener('change', render);
     onlyEdited.addEventListener('change', render);
     body.replaceChildren(
       h('div', { className: 'adm-tools' }, search, kind, h('label', { className: 'adm-check' }, onlyEdited, h('span', {}, 'Only edited')), count),
-      h('p', { className: 'hint' }, 'Empty name or description keeps the catalogue text. Saved changes go live for everyone on their next page load.'),
+      h('p', { className: 'hint' }, 'Click into any text and change it. Saved changes go live for everyone on their next page load.'),
       list);
     render();
   }
 
-  row(r, o) {
-    const O = this.adapter.originals;
-    const name = h('input', { value: o?.name ?? '', placeholder: r.name, maxLength: 200, 'aria-label': `Name of ${r.name}` });
-    const desc = h('textarea', { value: o?.description ?? '', placeholder: O.descriptions.get(r.id) || 'No description in the catalogue', rows: 2, maxLength: 4000, 'aria-label': `Description of ${r.name}` });
-    const vis = h('input', { type: 'checkbox', checked: o ? o.visible !== false : true });
-    const added = !!o?.look;   // a product an admin added: it has a part number field and can be deleted
-    const sku = added ? h('input', { value: o.sku ?? '', maxLength: 60, 'aria-label': `Part number of ${r.name}` }) : null;
-    const del = added ? h('button', { type: 'button', className: 'btn small adm-danger' }, 'Delete') : null;
+  /** One product with everything an admin can change. `over`: the saved edits by product id. */
+  row(p, over) {
+    const O = this.adapter.originals, first = O.products.get(p.id), text = O.details.get(p.id) ?? { sku: '' };
+    const added = !first, o = over.get(p.id);
+    // What the catalogue itself says. A product an admin added has no such text to go back to.
+    const own = added ? null : { name: first.name, sku: text.sku, kind: first.kind, model: p.system ? CHASSIS : first.model ?? this.ownBox(p.id), description: this.notes[p.id] ?? '' };
+    const now = { name: p.name, sku: o?.sku ?? own?.sku ?? '', kind: p.kind, model: this.modelValue(p), description: o?.description ?? own?.description ?? '' };
+
+    const name = h('input', { value: now.name, maxLength: 200 });
+    const sku = h('input', { value: now.sku, maxLength: 60, placeholder: 'none' });
+    const desc = h('textarea', { value: now.description, rows: 3, maxLength: 4000, placeholder: 'No notes yet' });
+    const look = this.lookFields(p, now.kind, now.model);
+    const rules = new RuleFields(this.lib, h, (k, m) => this.rowAs(p, k, m), p.specs);
+    this.ruleFields.set(p.id, rules);
+    rules.show(now.kind, now.model);
+    const vis = h('input', { type: 'checkbox', checked: !p.hidden });
+    const title = h('strong', {}, p.name), short = h('code', {}, slug(p.name)), where = h('span', { className: 'adm-tag' }), pic = h('div', { className: 'adm-pic' });
+    const see = h('button', { type: 'button', className: 'btn small' }, 'View in 3D');
     const save = h('button', { type: 'button', className: 'btn small primary', disabled: true }, 'Save');
-    const msg = h('span', { className: 'hint adm-msg' }, o ? `Last edit: ${o.updated_by}, ${when(o.updated_at)}` : '');
-    const card = h('div', { className: 'adm-row' + (o?.visible === false ? ' is-hidden' : '') },
-      h('div', { className: 'adm-id' }, h('strong', {}, r.name), h('code', {}, r.id), h('span', { className: 'adm-kind' }, KINDS[r.kind]),
-        added ? h('span', { className: 'adm-tag' }, o.look.box ? `added · plain box, ${o.look.box.units}U` : 'added · copy of a HIL Compatible device') : null),
+    const back = own ? h('button', { type: 'button', className: 'btn small' }, 'Back to original') : null;
+    const del = added ? h('button', { type: 'button', className: 'btn small adm-danger' }, 'Delete') : null;
+    const msg = h('span', { className: 'hint adm-msg', role: 'status' }, o ? `Last edit: ${o.updated_by}, ${when(o.updated_at)}` : '');
+    const field = (label, input) => h('label', { className: 'tf' }, h('span', {}, label), input);
+
+    const card = h('div', { className: 'adm-row' + (p.hidden ? ' is-hidden' : ''), 'data-product': p.id },
+      h('div', { className: 'adm-look' }, pic, see),
       h('div', { className: 'adm-fields' },
-        h('label', { className: 'tf' }, h('span', {}, 'Name shown'), name),
-        added ? h('label', { className: 'tf' }, h('span', {}, 'Part number'), sku) : null,
-        h('label', { className: 'tf' }, h('span', {}, 'Description'), desc)),
-      h('div', { className: 'adm-act' }, h('label', { className: 'adm-check' }, vis, h('span', {}, 'Visible')), save, del, msg));
-    const dirty = () => { save.disabled = false; msg.textContent = 'Not saved'; };
-    if (added) {
-      sku.addEventListener('input', dirty);
-      del.addEventListener('click', async () => {
-        if (del.textContent === 'Delete') { del.textContent = 'Really delete?'; return; }
-        del.disabled = true; msg.textContent = 'Deleting…';
-        try {
-          await api('admin/products', { method: 'POST', body: { action: 'delete', id: r.id } });
-          this.lib.products.delete(r.id);
-          this.adapter.reloadOverrides();
-          this.status.textContent = `${r.name} was deleted.`;
-          card.remove();
-        } catch (e) { msg.textContent = e.message; del.disabled = false; del.textContent = 'Delete'; }
-      });
-    }
-    for (const e of [name, desc]) e.addEventListener('input', dirty);
-    vis.addEventListener('change', () => { dirty(); card.classList.toggle('is-hidden', !vis.checked); });
-    save.addEventListener('click', async () => {
-      save.disabled = true; msg.textContent = 'Saving…';
+        h('div', { className: 'adm-id' }, title, where, added ? h('span', { className: 'adm-tag' }, 'added by an admin') : null, short),
+        h('div', { className: 'adm-pair' }, field('Name', name), field('Part number', sku), field('Type', look.kind), field('3D model', look.model), look.box),
+        look.note,
+        rules.el,
+        field(NOTES, desc)),
+      h('div', { className: 'adm-act' }, h('label', { className: 'adm-check' }, vis, h('span', {}, 'Visible')), save, back, del, msg));
+
+    const draw = () => {
+      const m = look.value();
+      this.picture(pic, m);
+      see.hidden = m === 'none';
+      where.textContent = this.placeOf(p.id, look.kind.value, m);
+      if (this.open3d?.card === card) this.show3D(card, pic, m, name.value, rules.size());
+    };
+    const differs = () => own && (name.value.trim() !== own.name || sku.value.trim() !== own.sku || look.kind.value !== own.kind || look.value() !== own.model
+      || desc.value.trim() !== own.description.trim() || rules.differs());
+    const touch = () => { save.disabled = false; msg.textContent = 'Not saved'; if (back) back.hidden = !differs(); };
+    if (back) back.hidden = !differs();
+    for (const e of [name, sku, desc]) e.addEventListener('input', touch);
+    name.addEventListener('input', () => { short.textContent = slug(name.value); });
+    vis.addEventListener('change', () => { touch(); card.classList.toggle('is-hidden', !vis.checked); });
+    look.onchange = () => { rules.show(look.kind.value, look.value()); touch(); draw(); };
+    rules.onchange = (what) => { touch(); if (what === 'size' && this.open3d?.card === card) draw(); };
+    see.addEventListener('click', () => (this.open3d?.card === card ? this.close3D() : this.show3D(card, pic, look.value(), name.value, rules.size(), see, draw)));
+    back?.addEventListener('click', () => {
+      name.value = own.name; sku.value = own.sku; desc.value = own.description; look.set(own.kind, own.model); rules.show(own.kind, own.model, true);
+      short.textContent = slug(own.name);
+      touch(); draw();
+      msg.textContent = 'The original is back. Press Save to keep it.';
+    });
+    draw();
+
+    del?.addEventListener('click', async () => {
+      if (del.textContent === 'Delete') { del.textContent = 'Really delete?'; return; }
+      del.disabled = true; msg.textContent = 'Deleting…';
       try {
-        const res = await api('admin/products', { method: 'POST', body: { id: r.id, name: name.value, description: desc.value, visible: vis.checked, ...(added ? { sku: sku.value } : {}) } });
+        await api('admin/products', { method: 'POST', body: { action: 'delete', id: p.id } });
+        this.lib.products.delete(p.id);
+        for (const k of [...this.lib.pairs.keys()]) if (k.split('|').includes(p.id)) this.lib.pairs.delete(k);
+        this.adapter.reloadOverrides();
+        this.status.textContent = `${p.name} was deleted.`;
+        card.remove();
+      } catch (e) { msg.textContent = e.message; del.disabled = false; del.textContent = 'Delete'; }
+    });
+    save.addEventListener('click', async () => {
+      if (!name.value.trim() && !own) { msg.textContent = 'Give the product a name.'; name.focus(); return; }
+      save.disabled = true; msg.textContent = 'Saving…';
+      // An emptied text goes back to the catalogue's. What equals the catalogue is sent empty, so a later catalogue change still comes through.
+      if (own) { name.value ||= own.name; sku.value ||= own.sku; desc.value ||= own.description; }
+      const m = look.value(), k = look.kind.value, keep = (v, same) => (own && v === same ? '' : v);
+      try {
+        const body = { id: p.id, name: keep(name.value.trim(), own?.name), sku: keep(sku.value.trim(), own?.sku), description: keep(desc.value.trim(), own?.description.trim()),
+          kind: keep(k, own?.kind), model: keep(m, own?.model), visible: vis.checked, specs: rules.value(), pairs: rules.pairs() };
+        const res = await api('admin/products', { method: 'POST', body });
+        over.set(p.id, { ...o, ...body, sku: body.sku || null, description: body.description || null, updated_at: res.updated_at, updated_by: res.updated_by });
+        const { like, device } = this.rowAs(p, k, m);
+        Object.assign(p, { name: name.value.trim(), kind: k, hidden: !vis.checked, model: undefined, box: undefined, noModel: m === 'none', like, device, specs: body.specs }, p.system ? {} : readModel(m));
+        rules.specs = body.specs;
+        this.keepPairs(p.id, body.pairs);
+        title.textContent = p.name; short.textContent = slug(p.name);
+        this.adapter.reloadOverrides();
         msg.textContent = `Saved by ${res.updated_by}, ${when(res.updated_at)}`;
         this.status.textContent = 'Changes saved. Visitors see them on their next page load.';
       } catch (e) { msg.textContent = e.message; save.disabled = false; }
@@ -131,43 +206,165 @@ export class AdminPanel {
     return card;
   }
 
+  /** The product as it would be with this type and 3D model: what the rules look at. p: its row, or null for a new product. */
+  rowAs(p, kind, m) {
+    const model = p?.system ? undefined : readModel(m).model;
+    let like;
+    for (const [id, o] of this.adapter.originals.products) if (model && o.model === model && id !== p?.id) { like = { id, kind: o.kind }; break; }
+    const own = p && !p.added && this.adapter.originals.products.get(p.id);
+    return { ...p, id: p?.id ?? 'self', name: p?.name ?? 'New product', added: !p || !!p.added, kind, model, like,
+      device: kind !== 'hil-device' ? null : own?.kind === 'hil-device' ? own.name : this.lib.deviceOf(model) };
+  }
+
+  /** Keep saved "Connects with" pairs, and tick them on the other device's card too. */
+  keepPairs(id, pairs) {
+    for (const [other, on] of Object.entries(pairs)) {
+      if (on === null) this.lib.pairs.delete(pairKey(id, other)); else this.lib.pairs.set(pairKey(id, other), on);
+    }
+    for (const other of Object.keys(pairs)) if (other !== id) this.ruleFields.get(other)?.follow(id, parallelOk(this.lib, id, other));
+  }
+
+  // ---------- type, 3D model and picture ----------
+
+  /** The plain box the catalogue itself gives a product without a 3D model, else 'none'. */
+  ownBox(id) {
+    const g = this.lib.ownBoxes[id];
+    return g ? boxText({ units: g.rack_units, colour: g.colour ?? this.lib.units.generic_box.default_colour }) : 'none';
+  }
+  /** The model of a product as one text: a model id, 'none' or 'box:2:graphite'. */
+  modelValue(p) { return p.system ? CHASSIS : p.model ?? (p.box ? boxText(p.box) : p.noModel ? 'none' : this.ownBox(p.id)); }
+
+  /** The fields for type and 3D model. The list of models follows the type. */
+  lookFields(p, kind0, model0) {
+    const locked = p?.id === CHASSIS_PRODUCT || !!p?.system;
+    const kind = h('select', { disabled: locked }, ...Object.entries(KINDS).map(([k, v]) => h('option', { value: k }, v.one)));
+    const model = h('select', { disabled: locked });
+    const units = h('select', {}, ...Array.from({ length: BOX_MAX_UNITS }, (_, i) => h('option', { value: String(i + 1) }, `${i + 1}U`)));
+    const colour = h('select', {}, ...BOX_COLOURS.map(c => h('option', { value: c }, c[0].toUpperCase() + c.slice(1))));
+    const box = h('div', { className: 'adm-box' }, h('label', { className: 'tf' }, h('span', {}, 'Height'), units), h('label', { className: 'tf' }, h('span', {}, 'Colour'), colour));
+    const note = h('p', { className: 'hint', hidden: true });
+    const fields = { kind, model, box, note, onchange: () => {},
+      value: () => (model.value === 'box' ? boxText({ units: units.value, colour: colour.value }) : model.value),
+      set: (k, m) => {
+        const b = readModel(m).box;
+        kind.value = k;
+        if (b) { units.value = String(b.units); colour.value = b.colour; }
+        fill(b ? 'box' : m);
+      } };
+    const isCard = () => this.lib.entries.get(model0)?.kind === 'card';
+    const fill = (want) => {
+      // a card, a board or a controller is held by its plugs and seats, so it can only take a model of its own sort
+      const only = KINDS[kind.value].models ?? (kind.value === 'hil-connect' && isCard() ? ['card'] : null);
+      const all = [...this.lib.models].filter(m => (only ? only.includes(m.kind) : m.kind !== 'rack'));
+      const groups = Object.entries(MODEL_GROUPS).map(([k, label]) => [label, all.filter(m => m.kind === k)]).filter(([, l]) => l.length);
+      const mine = MODEL_GROUPS[kind.value];
+      groups.sort(([a], [b]) => (b === mine) - (a === mine));       // the models of this type come first
+      const opts = [...(only ? [] : [['none', 'No 3D model'], ['box', 'Plain rack box']]), ...(only && want === 'none' ? [['none', 'No 3D model']] : [])];
+      model.replaceChildren(...opts.map(([v, l]) => h('option', { value: v }, l)),
+        ...groups.map(([label, l]) => h('optgroup', { label }, ...l.map(m => h('option', { value: m.id }, m.name)))));
+      model.value = want;
+      if (model.selectedIndex < 0) model.value = opts[0]?.[0] ?? (all.find(m => m.id === 'rack-42u') ?? all[0]).id;
+      box.hidden = model.value !== 'box';
+      note.textContent = p?.system ? 'This system is a HIL Connect with the maker\'s controller, so its type and 3D model are fixed.'
+        : kind.value === 'rack' ? ''
+        : locked ? 'The type and the 3D model of the HIL Connect are fixed: its slots and cards are built around them.'
+        : only ? 'The list shows only models of the same sort, because their plugs and seats are part of the model.' : '';
+      note.hidden = !note.textContent;
+    };
+    kind.addEventListener('change', () => { fill(model.value); fields.onchange('kind'); });
+    model.addEventListener('change', () => { box.hidden = model.value !== 'box'; fields.onchange('model'); });
+    for (const e of [units, colour]) e.addEventListener('change', () => fields.onchange('box'));
+    fields.set(kind0, model0);
+    return fields;
+  }
+
+  /** Where a visitor finds a product of this type with this model, in a few words. */
+  placeOf(id, kind, m) {
+    id ??= 'new-product';
+    const { model = null, box } = readModel(m), entry = this.lib.entries.get(model);
+    if (kind === 'hil-interface-board' || kind === 'controller') return entry?.kind === kind ? 'Desk only' : 'No 3D model: visitors cannot pick it';
+    if (kind === 'hil-connect' && entry?.kind === 'card') return 'In a HIL Connect';
+    if (m === 'none') return 'No 3D model: visitors cannot pick it';
+    if (kind === 'rack') return 'Choice of racks';
+    // the rack's own rules answer, asked about this product as it would be after saving
+    const P = this.lib.products.get(id) ?? { id, name: 'New product' }, third_party = { ...this.lib.units.third_party };
+    if (box) third_party[id] = { rack_units: box.units, colour: box.colour };
+    const lib = { ...this.lib, units: { ...this.lib.units, third_party },
+      product: (x) => (x === id ? { id, name: P.name, kind, model, device: kind === 'hil-device' ? P.device ?? this.lib.deviceOf(model) : null } : this.lib.product(x)) };
+    const rack = fitsARack(lib, onShelf(lib, id) ? { product: SHELF, carries: id } : { product: id });
+    if (kind === 'hil-device' && entry?.kind === 'hil-device') return 'Rack and desk';
+    return rack ? 'Rack' : 'This model does not fit a rack: visitors cannot pick it';
+  }
+
+  /** The small ready-made picture of a model. Browsers fetch it only when its row comes into view. */
+  picture(el, m) {
+    const { model, box } = readModel(m), url = model ? thumbUrl(model) : null;
+    el.replaceChildren(url ? h('img', { src: url, alt: '', loading: 'lazy', width: 240, height: 160 })
+      : box ? h('span', { className: 'adm-boxpic', style: `height:${Math.min(100, 12 + box.units * 8)}px;background:${this.lib.units.generic_box.colours[box.colour]}` })
+        : h('span', { className: 'hint' }, 'No picture'));
+  }
+
+  /** Put the one shared 3D view into `el`. */
+  async show3D(card, el, m, name, size = null, button = null, close = null) {
+    if (button) { this.close3D(); this.open3d = { card, button, close }; button.textContent = 'Close 3D'; }
+    const { model, box } = readModel(m), G = this.lib.units.generic_box;
+    if (!model && !box) { if (card) this.close3D(); return; }
+    try {
+      this.preview ??= import('./preview3d.js').then(({ Preview3D }) => new Preview3D(this.adapter));
+      const p = await this.preview;
+      if (card && this.open3d?.card !== card) return;
+      p.el.setAttribute('aria-label', '3D view. Drag to turn, scroll to zoom.');
+      el.classList.add('is-3d');
+      el.replaceChildren(p.el);
+      await p.show(model ? { entry: this.lib.entries.get(model), size, desc: this.lib.desc(model) } : { box: { units: box.units, hex: G.colours[box.colour], depth: G.depth_mm, name: name || 'New product' } });
+    } catch (e) { this.preview = null; el.replaceChildren(h('span', { className: 'hint' }, `No 3D view: ${e.message}`)); }
+  }
+
+  close3D() {
+    const o = this.open3d;
+    if (!o) return;
+    this.open3d = null;
+    o.button.textContent = 'View in 3D';
+    o.card.querySelector('.adm-pic').classList.remove('is-3d');
+    o.close();
+  }
+
   // ---------- add a product ----------
 
-  /**
-   * A new product for the configurator. It is drawn with what the app already has: a plain rack box of a
-   * given height, or the 3D model of a HIL compatible. A brand-new 3D model is still packed by the developer.
-   */
+  /** A new product, with any 3D model the app has or as a plain rack box. A brand-new 3D model is still packed by the developer. */
   add() {
     const field = (label, input) => h('label', { className: 'tf' }, h('span', {}, label), input);
     const sec = (title, ...kids) => h('section', { className: 'adm-sec' }, h('h3', {}, title), ...kids);
     const msg = h('p', { className: 'adm-msg', role: 'status' });
     const name = h('input', { placeholder: 'e.g. Rack Mount UPS 1500 VA', maxLength: 200, required: true });
     const sku = h('input', { placeholder: 'optional', maxLength: 60 });
-    const desc = h('textarea', { rows: 3, maxLength: 4000, placeholder: 'What it is and what it is for, as customers will read it.' });
-    const units = h('select', {}, ...Array.from({ length: BOX_MAX_UNITS }, (_, i) => h('option', { value: String(i + 1) }, `${i + 1}U`)));
-    const colour = h('select', {}, ...BOX_COLOURS.map(c => h('option', { value: c }, c[0].toUpperCase() + c.slice(1))));
-    const bases = [...this.lib.products.entries()].filter(([, p]) => p.kind === 'hil-compatible' && p.model && !p.added);
-    const base = h('select', {}, ...bases.map(([id, p]) => h('option', { value: id }, p.name)));
-    const asBox = h('input', { type: 'radio', name: 'look', checked: true });
-    const asCopy = h('input', { type: 'radio', name: 'look', disabled: !bases.length });
+    const desc = h('textarea', { rows: 3, maxLength: 4000, placeholder: 'Only admins see this.' });
+    const look = this.lookFields(null, 'third-party', 'box:1:graphite');
+    const rules = new RuleFields(this.lib, h, (k, m) => this.rowAs(null, k, m));
     const visible = h('input', { type: 'checkbox', checked: true });
-    const boxFields = h('div', { className: 'adm-grid' }, field('Height', units), field('Colour', colour));
-    const copyFields = h('div', { className: 'adm-grid', hidden: true }, field('Same 3D model and connections as', base));
-    const pick = () => { boxFields.hidden = !asBox.checked; copyFields.hidden = asBox.checked; };
-    asBox.addEventListener('change', pick); asCopy.addEventListener('change', pick);
+    const view = h('div', { className: 'adm-view' }), where = h('span', { className: 'adm-tag' });
+    const draw = () => {
+      const m = look.value();
+      where.textContent = this.placeOf(null, look.kind.value, m);
+      if (m === 'none') { view.classList.remove('is-3d'); this.picture(view, m); } else this.show3D(null, view, m, name.value.trim(), rules.size());
+    };
+    look.onchange = () => { rules.show(look.kind.value, look.value()); draw(); };
+    rules.onchange = (what) => { if (what === 'size') draw(); };
+    rules.show(look.kind.value, look.value());
+    name.addEventListener('change', () => { if (look.model.value === 'box') draw(); });   // the box carries the name on its front
     const save = h('button', { type: 'button', className: 'btn primary' }, 'Save product');
     save.addEventListener('click', async () => {
       if (!name.value.trim()) { msg.textContent = 'Give the product a name.'; name.focus(); return; }
       save.disabled = true; msg.textContent = 'Saving…';
       try {
-        const look = asBox.checked ? { box: { units: Number(units.value), colour: colour.value } } : { base: base.value };
-        const res = await api('admin/products', { method: 'POST', body: { action: 'add', name: name.value, sku: sku.value, description: desc.value, visible: visible.checked, look } });
-        const from = look.base ? this.lib.products.get(look.base) : null;
-        this.lib.products.set(res.id, { id: res.id, name: res.look.name, kind: from ? from.kind : 'third-party', ...(from ? { model: from.model } : {}), added: true });
-        this.adapter.originals.names.set(res.id, res.look.name);
+        const m = look.value(), kind = look.kind.value, title = name.value.trim();
+        const res = await api('admin/products', { method: 'POST', body: { action: 'add', name: title, sku: sku.value, description: desc.value, visible: visible.checked, kind, model: m, specs: rules.value(), pairs: rules.pairs() } });
+        const { like, device } = this.rowAs(null, kind, m), { self, ...pairs } = rules.pairs();
+        this.keepPairs(res.id, self === undefined ? pairs : { ...pairs, [res.id]: self });
+        this.lib.products.set(res.id, { like, device, specs: rules.value(), id: res.id, name: title, catalogName: title, kind, hidden: !visible.checked, added: true, noModel: m === 'none', ...readModel(m) });
         this.adapter.reloadOverrides();
-        this.status.textContent = `${res.look.name} was added. Visitors see it on their next page load.`;
-        this.find = res.look.name;
+        this.status.textContent = `${title} was added. Visitors see it on their next page load.`;
+        this.find = title;
         this.show('products');
       } catch (e) { msg.textContent = e.message; save.disabled = false; }
     });
@@ -175,15 +372,16 @@ export class AdminPanel {
       h('div', { className: 'adm-form' },
         sec('1. Product',
           h('div', { className: 'adm-grid' }, field('Name', name), field('Part number', sku)),
-          field('Description', desc)),
-        sec('2. How it looks in the rack',
-          h('label', { className: 'adm-check' }, asBox, h('span', {}, 'A plain rack box. It goes into the Third-party group.')),
-          boxFields,
-          h('label', { className: 'adm-check' }, asCopy, h('span', {}, 'A copy of a HIL Compatible® device. It uses that 3D model and connects to HIL devices the same way.')),
-          copyFields,
-          h('p', { className: 'hint' }, 'A product with its own new 3D model still needs the developer: the model file has to be packed into the app.')),
+          field(NOTES, desc)),
+        sec('2. Type and 3D model',
+          h('div', { className: 'adm-new' },
+            h('div', { className: 'adm-fields' }, field('Type', look.kind), field('3D model', look.model), look.box, look.note, rules.el,
+              h('p', { className: 'hint' }, 'Shown to visitors: ', where),
+              h('p', { className: 'hint' }, 'A 3D model that is not in the list still needs the developer: the model file has to be packed into the app.')),
+            view)),
         h('label', { className: 'adm-check' }, visible, h('span', {}, 'Visible to customers after saving')),
         h('div', { className: 'adm-form-act' }, save, msg)));
+    draw();
     name.focus();
   }
 

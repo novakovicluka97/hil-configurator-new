@@ -4,9 +4,7 @@
   "scene": "rack",
   "rack": "rack-42u",
   "cables": {
-    "ioVariant": "with_housing",
-    "rings": [],
-    "routing": "tidy"
+    "rings": []
   },
   "testbedName": "Typhoon HIL BMS Testbed",
   "items": [

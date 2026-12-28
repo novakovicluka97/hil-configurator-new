@@ -1,8 +1,10 @@
 // Description panel for a selected unit or a HIL Connect card: name, part
-// number, catalogue description and key data. Data only from the packed files
+// number and key data. The catalogue's descriptions are internal notes: only the admin page has them. Data only from the packed files
 // (details.json, description files, rules, cards).
 import { cardUse } from './channels.js';
-import { itemName, itemUnits, deviceName } from './rackmodel.js';
+import { itemName, itemUnits, deviceName, genericBox } from './rackmodel.js';
+import { worksWith, parallelNames, ioText } from './fits.js';
+import { sizeText } from './units.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
@@ -43,14 +45,12 @@ function describeItemFull(lib, cfg, layoutItem, it) {
     box.append(el('h3', '', name));
     const sku = D.products[id]?.sku;
     if (sku) box.append(el('p', 'sku', `Part number ${sku}`));
-    const text = D.products[id]?.description;
-    if (text) box.append(el('p', 'desc', text));
   };
   const sys = it.system ? D.systems[it.system] : null;
 
   if (sys) {
     box.append(el('h3', '', sys.name), el('p', 'desc', `Negotiated HIL Compatible® device, built from a HIL Connect in the Universal configuration and the ${sys.manufacturer} controller.`));
-    box.append(dl([['Manufacturer', sys.manufacturer], ['Applications', sys.applications], ['Works with', sys.hil_devices],
+    box.append(dl([['Manufacturer', sys.manufacturer], ['Applications', sys.applications], ['Works with', worksWith(lib, it.system)],
       ['Requirements', sys.additional_requirements], ['Made of', ['HIL Connect, Universal configuration', sys.controller ? lib.product(sys.controller)?.name : `${sys.manufacturer} controller`]],
       ['Web page', sys.web_page ? link(sys.web_page) : null]]));
     return box;
@@ -65,27 +65,27 @@ function describeItemFull(lib, cfg, layoutItem, it) {
       li.append(el('span', 's', s), el('span', '', id === 'blank-panel' ? 'Blank panel' : d?.name ?? id), el('span', 'use', id === 'blank-panel' ? '' : cardUse(id, lib.channels)));
       list.append(li);
     }
-    box.append(dl([['Height', '6U'], ['Slots', '8, one card each'], ['Connects to', 'one IO row of a HIL device']]), el('p', 'label', 'Cards (seen from behind)'), list);
+    box.append(dl([['Height', '6U'], ['Slots', '8, one card each'], ['Connects to', 'one IO row of a HIL device'], ['Works with', worksWith(lib, it.product)]]), el('p', 'label', 'Cards (seen from behind)'), list);
     return box;
   }
   const dev = deviceName(lib, it);
   if (dev) {
     const id = it.carries ?? it.product, r = lib.rules.hil_devices[dev], e = lib.entries.get(lib.product(id)?.model);
-    head(id, dev + (it.carries ? ' on a rack shelf' : ''));
+    head(id, lib.product(id).name + (it.carries ? ' on a rack shelf' : ''));
     const used = cfg.connections.filter(k => k.to === it.id).reduce((n, k) => n + (k.rows?.length ?? 1), 0);
     box.append(dl([['Mounting', r.mounting === 'desk' ? 'desk device (in a rack on a shelf)' : `${r.rack_units}U rack device`],
-      ['IO rows', `${r.io_rows} (${used} in use)`], ['Paralleling link', `${r.hssl}, up to ${r.max_in_chain} devices in a chain`],
-      ['Size', e?.size_mm ? `${Math.round(e.size_mm.width)} × ${Math.round(e.size_mm.height)} × ${Math.round(e.size_mm.depth)} mm` : null]]));
+      ['IO rows', `${r.io_rows} (${used} in use)`], ['Connects with', parallelNames(lib, id)], ['Paralleling link', `${r.hssl}, up to ${r.max_in_chain} devices in a chain`],
+      ['Size', e?.size_mm ? sizeText(e.size_mm.width, e.size_mm.height, e.size_mm.depth) : null]]));
     return box;
   }
-  head(it.product, p?.name ?? it.product);
-  const c = D.compatibles[it.product];
+  head(it.carries ?? it.product, itemName(lib, it));
+  const c = D.compatibles[it.product] ?? (p?.kind === 'hil-compatible' ? {} : null);
   const u = itemUnits(lib, it);
   box.append(dl([
     ['Height', u ? `${u}U` : null],
-    ...(c ? [['Manufacturer', c.manufacturer], ['Applications', c.applications], ['Works with', c.hil_devices], ['IO', c.io_requirements],
+    ...(c ? [['Manufacturer', c.manufacturer], ['Applications', c.applications], ['Works with', worksWith(lib, it.product)], ['IO', ioText(lib, it.product, c.io_requirements)],
       ['Requirements', c.additional_requirements], ['Web page', c.web_page ? link(c.web_page) : null]] : []),
-    ...(lib.units.third_party[it.product] ? [['Drawn as', 'a generic rack box (no 3D model yet)']] : []),
+    ...(genericBox(lib, it.product) ? [['Drawn as', 'a generic rack box (no 3D model yet)']] : []),
   ]));
   return box;
 }
@@ -99,8 +99,6 @@ function describeCardFull(lib, cardId) {
   box.append(el('h3', '', lib.product(product)?.name ?? d.name));
   const sku = lib.details.products[product]?.sku;
   if (sku) box.append(el('p', 'sku', `Part number ${sku}`));
-  const text = lib.details.products[product]?.description;
-  if (text) box.append(el('p', 'desc', text));
   box.append(dl([['IO type', d.io_type], ['Channels', d.channels], ['HIL channels', cardUse(cardId, lib.channels)],
     ['Connectors', [...new Set((d.connectors ?? []).map(c => c.type.replace(/\s*\(.*\)$/, '')))]], ['Part numbers', d.part_numbers]]));
   return box;

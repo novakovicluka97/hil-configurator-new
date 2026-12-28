@@ -9,10 +9,11 @@
 // chains of HIL devices in chain order (M3b draws the cables from these).
 //   connections: [{ from: itemId, to: itemId, rows: [1] }]
 //   parallel:    [[itemId, itemId, ...]]
-//   cables:      { ioVariant: 'with_housing' | 'without_housing', rings: [first itemId of a closed chain], routing: 'tidy' | 'shortest' }
+//   cables:      { rings: [first itemId of a closed chain] }
+
+import { CHASSIS, parallelOk, parallelNames, hilOk, worksWith, ioRows } from './fits.js';
 
 export const SHELF = 'rack-shelf-1u';
-const CHASSIS = 'HILConnect_chassis';
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const range = (a, b) => (a === b ? `U${a}` : `U${a}–U${b}`);
@@ -33,8 +34,8 @@ export function normalize(cfg) {
   const ids = new Set(c.items.map(i => i.id));
   c.connections = (c.connections ?? []).filter(k => ids.has(k.from) && ids.has(k.to));
   c.parallel = (c.parallel ?? []).map(ch => ch.filter(id => ids.has(id))).filter(ch => ch.length > 1);
-  c.cables = { ioVariant: c.cables?.ioVariant === 'without_housing' ? 'without_housing' : 'with_housing', rings: c.cables?.rings ?? [],
-    routing: c.cables?.routing === 'shortest' ? 'shortest' : 'tidy' };
+  c.cables = { rings: c.cables?.rings ?? [] };
+  for (const it of c.items) delete it.hilcore;       // older setups carry choices the app no longer has
   return pruneRings(c);
 }
 
@@ -45,26 +46,12 @@ function pruneRings(c) {
   return c;
 }
 
-/** IO cable sets with or without housing. */
-export function setIoVariant(cfg, variant) {
-  const c = clone(cfg);
-  c.cables = { ...(c.cables ?? { rings: [] }), ioVariant: variant };
-  return { cfg: c };
-}
-
-/** Ribbon routing: 'tidy' (through free rack units when clear) or 'shortest' (hanging in front). */
-export function setRouting(cfg, routing) {
-  const c = clone(cfg);
-  c.cables = { ...(c.cables ?? { ioVariant: 'with_housing', rings: [] }), routing };
-  return { cfg: c };
-}
-
 /** Close or open the ring of the chain that starts with `firstId` (3 or more devices). */
 export function setRing(cfg, firstId, closed) {
   const ch = cfg.parallel.find(x => x[0] === firstId);
   if (!ch || ch.length < 3) return { error: 'Only a chain of three or more devices can be closed into a ring.' };
   const c = clone(cfg);
-  c.cables = c.cables ?? { ioVariant: 'with_housing', rings: [] };
+  c.cables = c.cables ?? { rings: [] };
   c.cables.rings = c.cables.rings.filter(id => id !== firstId);
   if (closed) c.cables.rings.push(firstId);
   return { cfg: c };
@@ -79,20 +66,38 @@ function newId(cfg) {
 
 // ---------- facts about one item ----------
 
-/** HIL device model name of an item ("HIL606"), or null; a shelf counts as what it carries. */
-export function deviceName(lib, it) {
-  const id = it.carries ?? it.product, p = lib.product(id);
-  return p && lib.rules.hil_devices[p.name] ? p.name : null;
+/**
+ * The name the rules know a HIL device by ("HIL606"), or null when the product is not one.
+ * Never the name on screen: an admin can change that one, and the rules must not notice (`device`, set in adapters/web.js).
+ */
+export function hilKey(lib, productId) {
+  const p = lib.product(productId), key = p && (p.device === undefined ? p.name : p.device);
+  return key && lib.rules.hil_devices[key] ? key : null;
+}
+/** The same for an item in the rack; a shelf counts as what it carries. */
+export function deviceName(lib, it) { return hilKey(lib, it.carries ?? it.product); }
+
+/** The name on screen of a HIL device the rules know as `key`. */
+export function hilLabel(lib, key) {
+  for (const p of lib.products?.values() ?? []) if (p.device === key && !p.added) return p.name;
+  return key;
 }
 
-export function isDeskDevice(lib, name) { return lib.rules.hil_devices[name]?.mounting === 'desk'; }
-
-export function deskDevices(lib) {
-  return Object.keys(lib.rules.hil_devices).filter(n => isDeskDevice(lib, n));
+/** Does this product stand on a rack shelf? The desk devices, and small panel controllers that have no rack ears (stands_on_shelf in their description). */
+export function onShelf(lib, productId) {
+  const p = lib.product(productId), d = p?.model ? lib.desc(p.model) : null;
+  if (!d || (d.rack_units && !d.stands_on_shelf)) return false;      // no 3D model, or one with rack ears of its own
+  return !!d.stands_on_shelf || lib.rules.hil_devices[hilKey(lib, productId)]?.mounting === 'desk' || lib.entries.get(p.model)?.kind === 'hil-device';
 }
 
-/** Third-party unit drawn as a generic box, or null. */
-export function genericBox(lib, productId) { return lib.units.third_party[productId] ?? null; }
+/** A unit without a 3D model that is drawn as a plain rack box, or null. */
+export function genericBox(lib, productId) { return lib.product(productId)?.model ? null : lib.units.third_party[productId] ?? null; }
+
+/** Can this unit be cabled to a HIL device's IO rows? A HIL Connect, a HIL Compatible device, or the Remote IO. */
+export function takesIo(lib, it) {
+  const p = lib.product(it.product);
+  return p?.model === CHASSIS || p?.kind === 'hil-compatible' || (!it.carries && !!lib.units.compatibles[it.product]);
+}
 
 /** Display name, as the rack list and the messages use it. */
 export function itemName(lib, it) {
@@ -101,6 +106,7 @@ export function itemName(lib, it) {
   if (it.system && lib.details?.systems[it.system]) return lib.details.systems[it.system].name;
   if (p.model === CHASSIS) {
     const conf = it.configuration ? lib.hcConfiguration(it.configuration) : null;
+    if (it.product !== 'hil-connect-chassis') return p.name;       // a product an admin added, drawn with the empty chassis
     return it.label ? `HIL Connect, ${it.label}` : conf ? `HIL Connect, ${conf.name}` : 'HIL Connect';
   }
   if (it.carries) return `${lib.product(it.carries)?.name ?? it.carries} on a rack shelf`;
@@ -147,11 +153,10 @@ export function checkPlace(lib, cfg, cand, ignoreId = null) {
   if (np) return `${name} can't be placed yet: ${np}.`;
   if (cand.carries) {
     const c = lib.product(cand.carries), dn = c?.name ?? cand.carries;
-    if (!isDeskDevice(lib, dn)) return `Only desk devices (${list(deskDevices(lib))}) go on a rack shelf; ${dn} mounts directly in the rack.`;
+    if (!onShelf(lib, cand.carries)) return `${dn} does not go on a rack shelf; it mounts directly in the rack.`;
     if (notPlaceable(lib, cand.carries)) return `${dn} can't be placed yet: model not yet available.`;
   } else {
-    const dn = deviceName(lib, cand);
-    if (dn && isDeskDevice(lib, dn)) return `${dn} is a desk device. In a rack it needs a shelf: add ${dn} from the product list, it comes with one.`;
+    if (onShelf(lib, cand.product)) return `${name} can't be screwed into a rack. It needs a shelf: add ${name} from the product list, it comes with one.`;
   }
   const u = itemUnits(lib, cand);
   if (!u) return `The height of ${name} isn't known.`;
@@ -213,18 +218,18 @@ export function rowsUsed(cfg, toId, exceptFrom = null) {
 function ioNeed(lib, it) {
   const p = lib.product(it.product), name = itemName(lib, it);
   const sys = it.system ? lib.details?.systems[it.system] : null;
-  if (sys) return { rows: 1, compat: { system: sys.name, hil_devices: sys.hil_devices } };   // negotiated: a Universal HIL Connect
-  if (p?.model === CHASSIS) return { rows: 1, compat: null };
-  if (p?.kind === 'hil-compatible') {
-    const c = lib.units.compatibles[it.product];
-    if (!c) return { reason: `${name} isn't in the list of HIL Compatible® devices, so how it connects isn't known.` };
-    if (!c.takes_io) {
-      if (c.io_requirements && /row/i.test(c.io_requirements)) {
+  if (sys) return { rows: 1, rule: it.system };                    // negotiated: a Universal HIL Connect
+  if (p?.model === CHASSIS) return { rows: 1, rule: it.product };
+  if (takesIo(lib, it)) {
+    const row = lib.products.get(it.product), c = lib.units.compatibles[it.product] ?? { system: name, io_requirements: '-' }, rows = ioRows(lib, row);
+    if (rows == null) return { reason: `How many IO rows ${name} needs isn't known yet, so it can't be connected.` };
+    if (!rows) {
+      if (row.specs?.rows == null && c.io_requirements && /row/i.test(c.io_requirements)) {
         return { reason: `${name} takes no IO rows itself: it belongs to ${c.system}. Connect that system's IO unit instead.` };
       }
       return { reason: `${c.system} doesn't use HIL IO rows (${c.io_requirements === '-' ? 'no IO requirement listed' : c.io_requirements}).` };
     }
-    return { rows: c.rows, compat: c };
+    return { rows, rule: it.product };
   }
   return { reason: `Only a HIL Connect or a HIL Compatible® device can be connected to a HIL device; ${name} can't.` };
 }
@@ -238,20 +243,21 @@ export function checkConnect(lib, cfg, fromId, toId) {
   if (need.reason) return need.reason;
   const dn = deviceName(lib, b);
   if (!dn) return `${nb} is not a HIL device. Connect ${na} to a HIL simulator such as a HIL606.`;
+  const label = lib.product(b.carries ?? b.product).name;
   const cur = cfg.connections.find(k => k.from === fromId);
   if (cur) return cur.to === toId ? `${na} is already connected to ${nb}.` : `${na} is already connected to ${itemName(lib, find(cfg, cur.to))}. Remove that connection first.`;
-  // a HIL device that counts as another for compatibility lists (units.json compatibility_aliases)
-  const asName = lib.units.compatibility_aliases?.[dn] ?? dn;
-  if (need.compat && !need.compat.hil_devices.includes(dn) && !need.compat.hil_devices.includes(asName)) {
-    return `${need.compat.system} works only with ${list(need.compat.hil_devices)}, not with ${dn}.`;
+  const rule = lib.products.get(need.rule), hil = lib.products.get(b.carries ?? b.product);
+  if (rule && !hilOk(lib, rule, hil)) {
+    const with_ = worksWith(lib, need.rule);
+    return with_.length ? `${rule.name} works only with ${list(with_)}, not with ${label}.` : `${rule.name} can't be connected to a HIL device.`;
   }
   const total = lib.rules.hil_devices[dn].io_rows;
   const used = rowsUsed(cfg, toId);
   if (used.length + need.rows > total) {
     const users = list([...new Set(used.map(u => itemName(lib, find(cfg, u.from))))]);
-    if (need.rows === 2) return `${na} needs two IO rows. ${dn} has ${total}${used.length ? `, and ${users} already uses ${used.length === 1 ? 'one' : 'them'}` : ''}.`;
-    if (total === 1) return `${dn} has one IO row, and ${users} already uses it.`;
-    return `Both IO rows of this ${dn} are in use (${users}).`;
+    if (need.rows === 2) return `${na} needs two IO rows. ${label} has ${total}${used.length ? `, and ${users} already uses ${used.length === 1 ? 'one' : 'them'}` : ''}.`;
+    if (total === 1) return `${label} has one IO row, and ${users} already uses it.`;
+    return `Both IO rows of this ${label} are in use (${users}).`;
   }
   return null;
 }
@@ -267,15 +273,21 @@ export function checkParallel(lib, cfg, aId, bId) {
   if (aId === bId) return "A device can't be paralleled with itself.";
   const da = deviceName(lib, a), db = deviceName(lib, b);
   if (!da || !db) return `Only HIL devices can be paralleled; ${itemName(lib, da ? b : a)} is not one.`;
+  const la = lib.product(a.carries ?? a.product).name, lb = lib.product(b.carries ?? b.product).name;
   const ca = chainOf(cfg, aId), cb = chainOf(cfg, bId);
-  if (ca && ca === cb) return `These two ${da === db ? da : 'devices'} are already in the same chain.`;
+  if (ca && ca === cb) return `These two ${la === lb ? la : 'devices'} are already in the same chain.`;
   const H = lib.rules.hil_devices;
-  if (H[da].paralleling_group !== H[db].paralleling_group) {
-    return `${da} and ${db} can't be paralleled: only devices of the same model, or HIL506 and HIL606 mixed.`;
+  // everyone in the first chain must go with everyone in the second
+  const productOf = (id) => { const it = find(cfg, id); return it.carries ?? it.product; };
+  for (const x of ca ?? [aId]) for (const y of cb ?? [bId]) {
+    const px = productOf(x), py = productOf(y);
+    if (parallelOk(lib, px, py)) continue;
+    const nx = lib.product(px).name, can = parallelNames(lib, px);
+    return `${nx} and ${px === py ? `another ${nx}` : lib.product(py).name} can't be paralleled. ${can.length ? `${nx} connects with ${list(can)}.` : `${nx} doesn't connect with other HIL devices.`}`;
   }
   const members = [...(ca ?? [aId]), ...(cb ?? [bId])];
   const max = Math.min(...members.map(id => H[deviceName(lib, find(cfg, id))].max_in_chain));
-  if (members.length > max) return `A ${H[da].paralleling_group} chain holds at most ${max} devices; joining these would make ${members.length}.`;
+  if (members.length > max) return `This chain holds at most ${max} devices; joining these would make ${members.length}.`;
   return null;
 }
 
@@ -366,6 +378,67 @@ export function unparallel(cfg, id) {
   const c = clone(cfg);
   c.parallel = c.parallel.map(ch => ch.filter(x => x !== id)).filter(ch => ch.length > 1);
   return { cfg: pruneRings(c) };
+}
+
+// ---------- cables: by themselves, and with the cable button ----------
+
+/** Does this unit need an IO cable to a HIL device, and do we know how it connects? */
+export function needsIo(lib, it) { return !ioNeed(lib, it).reason; }
+
+/** Can anything be cabled to this unit at all? Such units get the cable button. */
+export function canCable(lib, it) { return !!deviceName(lib, it) || needsIo(lib, it); }
+
+/** Units that need an IO cable and have none. */
+export function waiting(lib, cfg) { return cfg.items.filter(it => needsIo(lib, it) && !cfg.connections.some(k => k.from === it.id)); }
+
+/**
+ * Join two units, picked in any order: two HIL devices are paralleled, any other unit gets an IO cable to the HIL device.
+ * A unit that already has its cable elsewhere takes it along. -> {cfg, from?} or {error}
+ */
+export function join(lib, cfg, aId, bId) {
+  const a = find(cfg, aId), b = find(cfg, bId);
+  if (!a || !b) return { error: 'Pick two units in the rack.' };
+  const da = deviceName(lib, a), db = deviceName(lib, b);
+  if (da && db) return parallel(lib, cfg, aId, bId);
+  const [from, to] = da ? [bId, aId] : [aId, bId];
+  const here = cfg.connections.some(k => k.from === from && k.to === to);
+  const r = connect(lib, here ? cfg : disconnect(cfg, from).cfg, from, to);
+  return r.error ? r : { ...r, from };
+}
+
+/** The units that `id` can be cabled to right now: [id]. */
+export function cableTargets(lib, cfg, id) { return cfg.items.filter(o => o.id !== id && !join(lib, cfg, id, o.id).error).map(o => o.id); }
+
+/** Free rack units between two units (0: they touch). */
+function gapBetween(lib, a, b) {
+  const [lo, hi] = a.unit < b.unit ? [a, b] : [b, a];
+  return Math.max(0, hi.unit - lo.unit - (itemUnits(lib, lo) ?? 1));
+}
+
+/**
+ * Add a unit together with its IO cables. A unit that needs one goes to the nearest HIL device with a free row; a new
+ * HIL device takes the units that still wait, the nearest first. `leave`: ids of units whose cable the visitor took off,
+ * so they stay without one. -> {cfg, id, cabled: [ids of the units at the other end]} or {error}
+ */
+export function addCabled(lib, cfg, cand, leave = new Set()) {
+  const r = addItem(lib, cfg, cand);
+  if (r.error) return r;
+  let c = r.cfg;
+  const it = find(c, r.id), cabled = [];
+  const nearest = (units) => [...units].sort((a, b) => gapBetween(lib, it, a) - gapBetween(lib, it, b) || a.unit - b.unit);
+  if (deviceName(lib, it)) {
+    for (const u of nearest(waiting(lib, c))) {
+      if (leave.has(u.id)) continue;
+      const k = connect(lib, c, u.id, it.id);
+      if (!k.error) { c = k.cfg; cabled.push(u.id); }
+    }
+  } else if (needsIo(lib, it)) {
+    for (const h of nearest(c.items.filter(o => deviceName(lib, o)))) {
+      const k = connect(lib, c, it.id, h.id);
+      if (!k.error) { c = k.cfg; cabled.push(h.id); break; }
+    }
+  }
+  return { cfg: c, id: r.id, cabled };
 }
 
 /** Problems of a loaded configuration (connections and chains re-checked). */

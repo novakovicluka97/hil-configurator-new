@@ -6,19 +6,31 @@
 //
 //   planCables(lib, cfg, layout, pcPort) -> { cables, items, notes }
 //   cables: [{ id, type: 'io'|'par'|'pc', from, to, ends: [itemId, itemId|null],
-//              label, route: [{p:[x,y,z], w?:[x,y,z]}], radius?, lengthM, product, productName, setKey? }]
+//              label, route: [{p:[x,y,z], w?:[x,y,z]}], radius?, lengthM, product, productName, setKey?,
+//              plugs? (ribbons: [{p, face}], where a plug sits on a connector), heads? (round cables: draw a connector at both ends) }]
 //   items:  [{ product, name, qty, lengthM }]   cable products for the parts list
 //   notes:  plain sentences (too long, ports guessed, ...)
 import { deviceName, itemName } from './rackmodel.js';
 
-const RIBBON_W = 61;              // mm
-// The curve overshoots its waypoints by up to about 5 mm, so runs keep that much from their limits.
-const Y_RIB = [-37, -46];         // front ribbon runs, lower and upper row (door frame at y = -58, glass -67)
-const Y_FRONT_SIDE = -50;         // sideways run in front of the handles (they reach y = -46)
-const X_CHANNEL = 288;            // side channel between rails (|x| <= 250) and side panel (317)
-const Y_BACK = 385;               // behind every device (deepest 357), in front of the rear rails (454)
-const Y_HSSL = 372;
-const Y_BACK_RIB = 418;           // ribbons behind the devices: clear of the HSSL cables (up to ~381) and the rear rails (454)
+const RIBBON_W = 81;              // mm: 64 wires, 1.27 mm apart
+
+/**
+ * Where round cables may run in a rack, in mm. The detailed racks say it in their description file (cable_...); the numbers
+ * here are for the older ones. Up and down go at the back, in the side channels. `forward`: the lane (|x|) from back to front,
+ * outside the rails. `past`: just behind the rear rails. A cable goes straight back to there before it turns sideways,
+ * so it never crosses a rail; 0 where the rear rails stand far behind the devices and the cable turns in front of them.
+ */
+function lanesOf(d) {
+  const rails = d?.rear_rails?.y_mm ?? [454, 494], own = d?.cable_back_y_mm != null, loom = d?.cable_loom_x_mm ?? -276;
+  return { channel: d?.cable_channel_x_mm ?? 288, loom, loomStep: d?.cable_loom_step_mm ?? 3, back: d?.cable_back_y_mm ?? 385,
+    forward: d?.cable_forward_x_mm ?? Math.abs(loom), past: own ? rails[1] + 12 : 0 };
+}
+let L = lanesOf(null);            // the lanes of the rack being planned (planCables sets them)
+
+// How far a ribbon's plug stands out from the connector's face. The ribbon leaves from the back of the plug.
+const OUT = 36.3;
+const exitF = (a) => [a[0], a[1] - OUT, a[2]];          // a front connector
+const exitR = (b) => [b[0], b[1] + OUT, b[2]];          // a rear one
 const STEP = 5;                   // mm, sampling
 
 const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
@@ -71,108 +83,121 @@ function hsslPorts(lib, item) {
 
 const wp = (p, w) => (w ? { p, w } : { p });
 
-/** Both connectors on the front: a ribbon hanging in front of the panels. */
-function frontLoop(a, b, yRun) {
-  const A = add(a, [0, -6, 0]), B = add(b, [0, -6, 0]);
-  const dz = B[2] - A[2], s = Math.sign(dz) || -1;
-  const r = [wp(A, X), wp([A[0], -24, A[2]], X)];
-  if (Math.abs(dz) > 140) {
-    // straight run at yRun; a waypoint every 120 mm keeps the smoothed curve from bulging toward the door
-    const z0 = A[2] + s * 55, z1 = B[2] - s * 55, n = Math.max(1, Math.round(Math.abs(z1 - z0) / 120));
-    for (let i = 0; i <= n; i++) {
-      const f = i / n;
-      r.push(wp([A[0] + (B[0] - A[0]) * (0.2 + 0.6 * f), yRun, z0 + (z1 - z0) * f], X));
-    }
-  } else {
-    r.push(wp([(A[0] + B[0]) / 2, yRun, (A[2] + B[2]) / 2 - 30], X));     // gentle sag
-  }
-  r.push(wp([B[0], -24, B[2]], X), wp(B, X));
-  return r;
+// ---------- ribbons (HIL IO cables) ----------
+//
+// Nobody chooses how a ribbon runs: it always takes the shortest clean way. A connection is two ribbons side by side, analog and
+// digital, and they go the same way.
+//   front plug to front plug   flat and straight along the front, over the panels in between (nothing on them sticks out as far as a plug)
+//   front plug to rear plug    along the front to the gap right above or below the HIL device, through it to the back, and along the back.
+//                              Of the two gaps it takes the one that gives the shorter cable and has nothing in the way.
+// A gap is a free rack unit, or the seam between two units that touch: a ribbon is thin enough for it.
+//
+// Ribbons that pass each other lie in layers. A run is the stretch of a ribbon along the front or the back: [z, z], and at both ends it
+// turns in, to a plug or a gap. Where a run passes the end of another it must be the outer one. When two runs each pass one end of
+// the other, they change places halfway: same column, same width, same red edge, so from the front nobody sees it.
+
+const LAYER = 6;                  // mm between two layers
+const OFF_PLUG = 4;               // how far the innermost layer runs from the backs of the plugs
+const inside = (run, z) => z > Math.min(...run) + 1 && z < Math.max(...run) - 1;
+
+/** At height z, does run p pass outside run q? */
+function outside(p, q, z) {
+  const mine = q.filter((e) => inside(p, e)), its = p.filter((e) => inside(q, e));
+  if (!mine.length) return false;
+  if (!its.length) return true;                                   // p reaches past q
+  return mine.length > 1 ? true : its.length > 1 ? false : Math.abs(z - mine[0]) < Math.abs(z - its[0]);
+}
+
+/** The depth of every run at every height: (i, z) => mm. `own[i]`: the depth run i needs by itself; `step`: from a run to the one outside it. */
+function depths(runs, own, step) {
+  const at = (i, z, seen) => runs.reduce((d, q, j) => (seen.includes(j) || !outside(runs[i], q, z) ? d : Math.max(d, at(j, z, [...seen, j]) + step)), own[i]);
+  return (i, z) => at(i, z, [i]);
+}
+
+/** Points straight from height z0 to z1, close enough together to keep the smoothed curve straight. `y(z)`: the depth there. */
+function straight(x0, x1, y, z0, z1) {
+  const n = Math.max(1, Math.round(Math.abs(z1 - z0) / 40));
+  return Array.from({ length: n + 1 }, (_, i) => { const z = z0 + (z1 - z0) * i / n; return wp([x0 + (x1 - x0) * i / n, y(z), z], X); });
+}
+
+/** Front plug to front plug: one turn, flat and straight, one turn. */
+function alongFront(a, b, y) {
+  const A = exitF(a), B = exitF(b), s = Math.sign(B[2] - A[2]) || -1;
+  return [wp(A, X), ...straight(A[0], B[0], y, A[2] + s * 9, B[2] - s * 9), wp(B, X)];
 }
 
 /**
- * From a front connector to a rear one: down (or up) the front like the other
- * ribbons to the unit's height, sideways in front of that unit only, back
- * through the side channel, and in to the rear connector from behind.
+ * Front plug to rear plug through a gap at height z. On the back of a unit analog and digital sit the other way round, so the two cross
+ * over inside the rack, one above the other: there they have the whole depth for it. `y`, `yb`: the depths in front and behind.
  */
-function frontToRear(a, b, side, yRun) {
-  const xc = side * X_CHANNEL, A = add(a, [0, -6, 0]), B = add(b, [0, 6, 0]);
-  const zt = B[2], s = Math.sign(zt - A[2]) || -1;
-  const r = [wp(A, X), wp([A[0], -24, A[2]], X)];
-  const z0 = A[2] + s * 55, z1 = zt - s * 80, n = Math.max(1, Math.round(Math.abs(z1 - z0) / 120));
-  if (Math.abs(zt - A[2]) > 200) for (let i = 0; i <= n; i++) r.push(wp([A[0], yRun, z0 + (z1 - z0) * i / n], X));
-  r.push(wp([A[0] + side * 40, Y_FRONT_SIDE, zt], Z), wp([side * 240, Y_FRONT_SIDE, zt], Z), wp([xc, -24, zt], Z), wp([xc, 60, zt], Z),
-    wp([xc, Y_BACK - 40, zt], Z), wp([side * 200, Y_BACK - 30, zt], Z), wp([B[0], B[1] + 34, zt], X), wp(B, X));
-  return r;
+function throughGap(a, b, z, seam, y, yb) {
+  const A = exitF(a), B = exitR(b), s = Math.sign(z - A[2]) || -1, z0 = A[2] + s * 9, z1 = z - s * (seam ? 8 : 20), t = Math.sign(B[2] - z) || -1;
+  const front = s * (z1 - z0) > 20 ? straight(A[0], A[0], y, z0, z1) : [wp([A[0], y(z1), z1], X)];
+  const across = [[20, 0], [70, 0.1], [120, 0.35], [170, 0.65], [220, 0.9], [270, 1], [310, 1]].map(([d, f]) => wp([A[0] + (B[0] - A[0]) * f, d, z], X));
+  const mid = (z + B[2]) / 2, behind = Math.abs(B[2] - z) < 110 ? [wp([B[0], yb(mid), mid], X)] : straight(B[0], B[0], yb, z + t * 28, B[2] - t * 40);
+  return [wp(A, X), ...front, wp([A[0], -14, z - (seam ? s * 3 : 0)], X), ...across, wp([B[0], yb(z) - 22, z], X), ...behind, wp([B[0], B[1] + 10, B[2]], X), wp(B, X)];
 }
 
-/**
- * Tidy route to a rear connector through a free rack unit next to the HIL
- * device: into the empty unit, straight through it to the back, then up or
- * down behind the devices and in to the rear connector. The ribbon lies flat
- * (width across the rack) all the way. Analog and digital cross over at the
- * back on two depths, so they never touch.
- */
-function throughFreeUnit(a, b, zGap, row, kind) {
-  const A = add(a, [0, -6, 0]), B = add(b, [0, 6, 0]);
-  const zg = zGap + (row === 2 ? 7 : -7);                       // two rows share a free unit on two levels
-  const s = Math.sign(zg - A[2]) || -1;                         // into the gap: down (-1) or up (+1)
-  const yb = backLane(row, kind);
-  const t = Math.sign(B[2] - zg) || -1;                         // behind the devices: down or up to the unit
-  const r = [wp(A, X), wp([A[0], -24, A[2]], X), wp([A[0], -30, zg - s * 22], X),
-    wp([A[0], -12, zg], X), wp([A[0], 60, zg], X), wp([A[0], 180, zg], X), wp([A[0], 300, zg], X),
-    wp([A[0], yb - 20, zg], X), wp([A[0], yb, zg + t * 30], X)];
-  // straight down (or up) at its own x, crossing to the rear connector's side only in the last 160 mm
-  const z0 = zg + t * 30, z1 = B[2] - t * 160, n = Math.max(1, Math.round(Math.abs(z1 - z0) / 120));
-  if (Math.sign(z1 - z0) === t) for (let i = 1; i <= n; i++) r.push(wp([A[0], yb, z0 + (z1 - z0) * i / n], X));
-  r.push(wp([B[0], yb, B[2] - t * 45], X), wp([B[0], B[1] + 40, B[2]], X), wp(B, X));
-  return r;
-}
-
-/** Depth of a ribbon's run behind the devices: rows and analog/digital each get their own lane. */
-const backLane = (row, kind) => Y_BACK_RIB + (row === 2 ? 16 : 0) + (kind === 'Digital' ? 8 : 0);
-
-/**
- * Front connector to front connector the tidy way: into a free rack unit next
- * to the HIL device, along the back of the rack, and forward through a free
- * rack unit next to the other unit into its connector. Flat all the way.
- */
-export function throughTwoFreeUnits(a, b, zGapA, zGapB, row, kind) {
-  const A = add(a, [0, -6, 0]), B = add(b, [0, -6, 0]);
-  const dz = row === 2 ? 7 : -7, za = zGapA + dz, zb = zGapB + dz;
-  const sa = Math.sign(za - A[2]) || -1, sb = Math.sign(zb - B[2]) || -1;
-  const yb = backLane(row, kind), t = Math.sign(zb - za) || -1;
-  const r = [wp(A, X), wp([A[0], -24, A[2]], X), wp([A[0], -30, za - sa * 22], X),
-    wp([A[0], -12, za], X), wp([A[0], 120, za], X), wp([A[0], 300, za], X), wp([A[0], yb - 20, za], X), wp([A[0], yb, za + t * 30], X)];
-  const z0 = za + t * 30, z1 = zb - t * 30, n = Math.max(1, Math.round(Math.abs(z1 - z0) / 120));
-  for (let i = 1; i < n; i++) r.push(wp([A[0] + (B[0] - A[0]) * i / n, yb, z0 + (z1 - z0) * i / n], X));
-  r.push(wp([B[0], yb, z1], X), wp([B[0], yb - 20, zb], X), wp([B[0], 300, zb], X), wp([B[0], 120, zb], X), wp([B[0], -12, zb], X),
-    wp([B[0], -30, zb - sb * 22], X), wp([B[0], -24, B[2]], X), wp(B, X));
-  return r;
-}
-
-/** Is any other unit placed between two items (so a ribbon in front would cross its panel)? */
-function unitsBetween(layout, p, q) {
-  const lo = Math.min(p.top, q.top) + 1, hi = Math.max(p.unit, q.unit) - 1;
-  return lo <= hi && layout.items.some(it => it !== p && it !== q && it.unit <= hi && it.top >= lo);
-}
-
-/** Free rack units directly below and above a device: [{unit, z (centre, mm), side: -1|1}] */
-export function freeUnitsNext(lib, cfg, layout, dev) {
-  const d = lib.desc(cfg.rack), nU = d.rack_units, pitch = d.units.pitch_mm, z1 = d.units.unit1_lower_z_mm;
-  const taken = new Set();
-  for (const it of layout.items) for (let u = it.unit; u <= it.top; u++) taken.add(u);
-  const out = [];
-  for (const [u, side] of [[dev.unit - 1, -1], [dev.top + 1, 1]]) {
-    if (u >= 1 && u <= nU && !taken.has(u)) out.push({ unit: u, z: z1 + (u - 1) * pitch + pitch / 2, side });
+/** The gaps right below and above a unit: [{ unit (the free rack unit) or null (a seam), z, side: -1|1 }] */
+export function gapsNext(lib, cfg, layout, item) {
+  const d = lib.desc(cfg.rack), { pitch_mm: pitch, unit1_lower_z_mm: z1 } = d.units, out = [];
+  for (const [u, side] of [[item.unit - 1, -1], [item.top + 1, 1]]) {
+    if (u < 1 || u > d.rack_units) continue;
+    const free = !layout.items.some((it) => it.unit <= u && it.top >= u);
+    out.push({ unit: free ? u : null, side, z: free ? z1 + (u - 0.5) * pitch : z1 + (side < 0 ? u : u - 1) * pitch - 0.4 });
   }
   return out;
 }
 
+/**
+ * Choose a way for every connection and draw it. `jobs`: [{ ends: [[port on the HIL device, port on the unit], ...] for analog and digital,
+ * gaps: next to the HIL device, far: the side (-1|1) on which this row has the device's other row in front of it }].
+ * `behind(z0, z1)`: how far back the things reach that a ribbon would pass there. `clear(routes)`: nothing in the way? -> per job { routes, via }
+ */
+function planRibbons(jobs, behind, doorY, clear) {
+  const plugs = jobs.flatMap((j) => j.ends.flat()).filter((e) => e.face === 'front').map((e) => exitF(e.p)[1]);
+  const front = OFF_PLUG - Math.min(0, ...plugs);                 // depths count outwards: in front of the rack that is -y
+  /** The ways of one connection: { front: run, back: run|null, own: depth behind, via, draw(y, yb) } */
+  const waysOf = ({ ends, gaps, far }) => {
+    const [a, b] = ends[0], za = a.p[2], zb = b.p[2];
+    if (b.face === 'front') return [{ front: [za, zb], back: null, via: null, draw: (y) => ends.map(([p, q]) => alongFront(p.p, q.p, y)) }];
+    return gaps.map((g) => {
+      // inside a free unit there are four levels: two rows, and analog over digital. The row that comes from further away takes the far level.
+      const z = g.z + (g.unit ? (far === g.side ? 9 : -9) * g.side : 0), off = g.unit ? 4 : 0.2;
+      return { front: [za, z], back: [z, zb], own: Math.max(exitR(b.p)[1] + 28, behind(Math.min(z, zb), Math.max(z, zb)) + 22), via: g.unit ? [g.unit] : null,
+        draw: (y, yb) => ends.map(([p, q], i) => throughGap(p.p, q.p, z + (i ? off : -off), !g.unit, y, yb)) };
+    });
+  };
+  const ways = jobs.map((job) => waysOf(job).map((w) => { const routes = w.draw(() => -front, () => w.own); return { ...w, ok: clear(routes), length: Math.max(...routes.map(routeLength)) }; })
+    .sort((p, q) => q.ok - p.ok || p.length - q.length)[0]);
+  const fronts = ways.map((w) => w.front), backs = ways.map((w) => w.back ?? [0, 0]);
+  // in front there is only so much room before the door: many layers lie closer together
+  const deepest = Math.max(0, ...fronts.map((r, i) => Math.max(...r.map((z) => depths(fronts, fronts.map(() => 0), 1)(i, z)))));
+  const inFront = depths(fronts, fronts.map(() => front), Math.min(LAYER, (-doorY - 5 - front) / Math.max(1, deepest)));
+  const atBack = depths(backs, ways.map((w) => w.own ?? 0), LAYER);
+  return ways.map((w, i) => ({ routes: w.draw((z) => -inFront(i, z), (z) => atBack(i, z)), via: w.via }));
+}
+
+// ---------- round cables ----------
+
+/**
+ * From a rear port into an upright channel at x = xc, depth yb: straight back past the rear rails, sideways to the channel and a
+ * short bend up or down (s) into it. `inward`: the side the unit is on, seen from the channel. A unit deeper than the channel is
+ * left behind its own back, and the cable comes forward into the channel from there, never through the unit.
+ */
+function leadIn(a, xc, yb, inward, s) {
+  const y1 = Math.max(a[1] + 40, L.past);
+  if (yb >= y1 - 5) return [wp(add(a, [0, 4, 0])), wp([a[0], y1, a[2]]), wp([a[0], yb, a[2]]), wp([xc + inward * 60, yb, a[2]]),
+    wp([xc + inward * 12, yb, a[2] + s * 10]), wp([xc, yb, a[2] + s * 45])];
+  return [wp(add(a, [0, 4, 0])), wp([a[0], y1, a[2]]), wp([xc + inward * 60, y1, a[2]]), wp([xc, y1, a[2] + s * 10]), wp([xc, (y1 + yb) / 2, a[2] + s * 30]),
+    wp([xc, yb, a[2] + s * 50]), wp([xc, yb, a[2] + s * 75])];
+}
+
 // Network cables run as one loom in the left side channel: each cable gets a small, bounded offset
-// (a few millimetres), so 16 or more devices still keep every cable between the rails and the side panel.
-const loomX = (k) => -276 + ((k % 5) - 2) * 3;                   // x in -282 .. -270 (rails end at -250, side panel at -317)
-const loomY = (k) => Y_BACK + (k % 4) * 6;                         // behind the devices, in front of the rear rails
+// (a few millimetres), so 16 or more devices still keep every cable inside the channel.
+const loomX = (k) => L.loom + ((k % 5) - 2) * L.loomStep;
+const loomY = (k) => L.back + (k % 4) * 6;
+const frontLane = (k) => -L.forward - (k % 3) * 3;                 // from the back to the front, outside the rails
 
 /** PC ports: spread over the PC's rear face (200 mm wide), rows of 8. */
 function pcPortAt(pc, k) { return [pc.x - 110 + (k % 8) * 14, pc.y, pc.z - Math.floor(k / 8) * 22]; }
@@ -198,38 +223,41 @@ function underRackToPc(xc, yb, pc, k) {
 /** Rear port of a device, back into the left channel, down and out under the rack to the PC. */
 function rearToPc(a, pc, k) {
   const xc = loomX(k), yb = loomY(k);
-  return [wp(add(a, [0, 4, 0])), wp([a[0], a[1] + 40, a[2]]), wp([xc + 60, yb, a[2]]), wp([xc + 12, yb, a[2] - 10]), wp([xc, yb, a[2] - 45]), ...underRackToPc(xc, yb, pc, k)];
+  return [...leadIn(a, xc, yb, 1, -1), ...underRackToPc(xc, yb, pc, k)];
 }
 
 /** Rear port of a device to a front port of the switch, through the left channel. */
 function rearToFront(a, b, k) {
-  const xc = loomX(k), yb = loomY(k), zb = b[2] + ((k % 3) - 1) * 4;
-  return [
-    wp(add(a, [0, 4, 0])), wp([a[0], a[1] + 40, a[2]]), wp([xc + 60, yb, a[2]]), wp([xc + 12, yb, a[2] + Math.sign(zb - a[2]) * 10]),
-    wp([xc, yb, a[2] + Math.sign(zb - a[2]) * 45]), wp([xc, yb - 30, zb]), wp([xc, 60, zb]), wp([xc + 8, 0, zb]), wp([xc + 40, -22 - (k % 4) * 2, zb]),
-    wp([b[0], -22 - (k % 4) * 2, b[2]]), wp(add(b, [0, -4, 0])),
-  ];
+  const xc = loomX(k), yb = loomY(k), zb = b[2] + ((k % 3) - 1) * 4, xf = frontLane(k), yf = b[1] - 8 - (k % 4) * 2;
+  return [...leadIn(a, xc, yb, 1, Math.sign(zb - a[2]) || -1), wp([xc, yb, zb]), wp([xf, yb - 40, zb]), wp([xf, 60, zb]), wp([xf + 8, 0, zb]),
+    wp([xf + 40, yf, zb]), wp([b[0], yf, b[2]]), wp(add(b, [0, -4, 0]))];
 }
 
 /** Front port of one switch to a front port of another, through the left channel. */
 function frontToFront(a, b, k) {
-  const xc = loomX(k), y0 = -24 - (k % 3) * 3;
-  return [wp(add(a, [0, -4, 0])), wp([a[0], y0, a[2]]), wp([xc + 40, y0, a[2]]), wp([xc + 8, 0, a[2]]), wp([xc, 40, a[2]]),
-    wp([xc, 40, b[2]]), wp([xc + 8, 0, b[2]]), wp([xc + 40, y0, b[2]]), wp([b[0], y0, b[2]]), wp(add(b, [0, -4, 0]))];
+  const xf = frontLane(k), y0 = Math.min(a[1], b[1]) - 8 - (k % 3) * 3;
+  return [wp(add(a, [0, -4, 0])), wp([a[0], y0, a[2]]), wp([xf + 40, y0, a[2]]), wp([xf + 8, 0, a[2]]), wp([xf, 40, a[2]]),
+    wp([xf, 40, b[2]]), wp([xf + 8, 0, b[2]]), wp([xf + 40, y0, b[2]]), wp([b[0], y0, b[2]]), wp(add(b, [0, -4, 0]))];
 }
 
 /** Front port of the switch to the PC: into the left channel, down, out under the rack. */
 function frontToPc(a, pc, k) {
-  const xc = loomX(k), yb = loomY(k) + 20;
-  return [wp(add(a, [0, -4, 0])), wp([a[0], -24, a[2]]), wp([xc + 40, -24, a[2]]), wp([xc + 8, 0, a[2]]), wp([xc, 40, a[2]]), wp([xc, yb, a[2]]),
-    ...underRackToPc(xc, yb, pc, k)];
+  const xc = loomX(k), yb = loomY(k) + 12, xf = frontLane(k), y0 = a[1] - 8, z0 = a[2] - 20;
+  return [wp(add(a, [0, -4, 0])), wp([a[0], y0, a[2]]), wp([xf + 40, y0, a[2]]), wp([xf + 8, 0, a[2]]), wp([xf, 40, a[2]]), wp([xf, yb - 40, a[2]]),
+    wp([xc, yb, z0]), ...[0.25, 0.5, 0.75].map((f) => wp([xc, yb, z0 - (z0 - 170) * f])), ...underRackToPc(xc, yb, pc, k)];
 }
 
-/** HSSL1 of one device to HSSL2 of the next, behind the devices. */
-function hsslRoute(a, b, off) {
-  const ya = a[1] + 30, yb = b[1] + 30;
-  return [wp(add(a, [0, 4, 0])), wp([a[0], ya, a[2]]), wp([(a[0] + b[0]) / 2 + off, Y_HSSL + off / 2, (a[2] + b[2]) / 2]),
-    wp([b[0], yb, b[2]]), wp(add(b, [0, 4, 0]))];
+/**
+ * HSSL1 of one device to HSSL2 of the next: back from the port, sideways into the side channel nearer the ports, up or down in it,
+ * and in from the side to the other port. Never across the backs of the units between them.
+ */
+function hsslRoute(a, b, off, k) {
+  const side = Math.sign(a[0] + b[0]) || 1, xc = side < 0 ? L.loom + 8 + (k % 3) * 3 : L.channel - 6 - (k % 3) * 3;
+  const yb = L.back + 12 + (k % 4) * 5 + off / 3, s = Math.sign(b[2] - a[2]) || -1;
+  const r = leadIn(a, xc, yb, -side, s), z0 = a[2] + s * 45, z1 = b[2] - s * 45, n = Math.max(1, Math.round(Math.abs(z1 - z0) / 120));
+  if (Math.sign(z1 - z0) === s) for (let i = 1; i < n; i++) r.push(wp([xc, yb, z0 + (z1 - z0) * i / n]));
+  r.push(wp([xc, yb, z1]), ...leadIn(b, xc, yb, -side, -s).reverse().slice(1));
+  return r;
 }
 
 // ---------- sampling: centripetal Catmull-Rom, as three.js draws it ----------
@@ -277,77 +305,11 @@ export function planCables(lib, cfg, layout, pcPort) {
   const R = lib.rules, cables = [], notes = [];
   const byId = new Map(cfg.items.map(i => [i.id, i]));
   const placed = new Map(layout.items.map(li => [li.id, li]));
-  const variant = cfg.cables?.ioVariant ?? R.io_connection.default_variant ?? 'with_housing';
-  const sets = R.io_connection.cable_variants[variant];
+  const sets = R.io_connection.cable_variants[R.io_connection.default_variant];
   const lengths = Object.keys(sets).map(Number).sort((a, b) => a - b);
-  const routing = cfg.cables?.routing === 'shortest' ? 'shortest' : 'tidy';
+  L = lanesOf(lib.desc(cfg.rack));
 
-  // 1. HIL IO cables: two per connected row (analog, digital)
-  const ioSets = [];
-  for (const k of cfg.connections) {
-    const dev = placed.get(k.to), unit = placed.get(k.from);
-    if (!dev || !unit) continue;
-    for (const row of k.rows ?? [1]) {
-      const dp = deviceIoPorts(lib, dev, row);
-      const pair = [];
-      for (const [kind, dName, uName] of [['Analog', dp.analog, 'Conn_Analog_IO'], ['Digital', dp.digital, 'Conn_Digital_IO']]) {
-        const a = portPos(lib, dev, dName), b = portPos(lib, unit, uName);
-        if (!a || !b) { notes.push(`${name(lib, byId.get(k.from))}: no ${kind} I/O port position in its description file, so its cable isn't drawn.`); continue; }
-        const yRun = Y_RIB[row === 2 ? 1 : 0];
-        let route, via = null, frontM = null;
-        const clear = (r) => !checkClearance(lib, layout, lib.desc(cfg.rack), [{ id: 't', route: r, width: RIBBON_W, lengthM: routeLength(r) / 1000 }]).length;
-        if (b.face === 'front') {
-          // other units in between: tidy route through free units at both ends, when there are such units and it is clear
-          // ('tidy' routing; 'shortest' always hangs the ribbon in front, which keeps the standard sets)
-          const loop = frontLoop(a.p, b.p, yRun);
-          if (routing === 'tidy' && unitsBetween(layout, dev, unit)) {
-            const towardB = Math.sign(b.p[2] - a.p[2]) || -1;
-            const pref = (side) => (g, h) => (h.side === side) - (g.side === side);
-            const ga = freeUnitsNext(lib, cfg, layout, dev).sort(pref(towardB)), gb = freeUnitsNext(lib, cfg, layout, unit).sort(pref(-towardB));
-            outer: for (const g of ga) for (const h of gb) {
-              if (g.unit === h.unit) continue;
-              const r = throughTwoFreeUnits(a.p, b.p, g.z, h.z, row, kind);
-              if (clear(r)) { route = r; via = [g.unit, h.unit]; frontM = routeLength(loop) / 1000; break outer; }
-            }
-          }
-          route ??= loop;
-        } else {
-          // a rear connector: through a free rack unit next to the HIL device when that route is clear;
-          // else round the side (leaving on the front connector's side, so the long sideways run is at the back)
-          const toward = Math.sign(b.p[2] - a.p[2]) || -1;
-          const gaps = freeUnitsNext(lib, cfg, layout, dev).sort((g, h) => (h.side === toward) - (g.side === toward));
-          for (const g of gaps) {
-            const r = throughFreeUnit(a.p, b.p, g.z, row, kind);
-            if (clear(r)) { route = r; via = [g.unit]; break; }
-          }
-          route ??= frontToRear(a.p, b.p, Math.sign(a.p[0]) || 1, yRun);
-        }
-        const c = { id: `io:${k.from}:${row}:${kind}`, type: 'io', from: k.to, to: k.from, ends: [k.to, k.from], kind, row,
-          label: `HIL IO cable, ${kind} I/O: ${name(lib, byId.get(k.to))} ${dp.rowName} → ${name(lib, byId.get(k.from))}`,
-          route, width: RIBBON_W, lengthM: routeLength(route) / 1000, rearEnd: b.face === 'rear', via, frontM };
-        cables.push(c); pair.push(c);
-      }
-      if (!pair.length) continue;
-      const need = Math.max(...pair.map(c => c.lengthM));
-      const fit = lengths.find(l => l >= need);
-      const product = fit ? sets[String(fit)] ?? sets[fit.toFixed(1)] : 'hil-io-cable-set';
-      const set = { product, lengthM: fit ?? need, need, too: !fit, cables: pair };
-      for (const c of pair) { c.product = product; c.productName = lib.product(product)?.name ?? product; c.set = set; }
-      ioSets.push(set);
-      if (!fit) {
-        const how = !pair[0].rearEnd ? '' : pair[0].via ? ` (its IO connectors are on the rear panel; the cable goes through the free U${pair[0].via.join(' and U')} to the back)`
-          : ' (its IO connectors are on the rear panel, so the cable runs round the side; a free rack unit right next to the HIL device gives a shorter route through the rack)';
-        const front = pair[0].frontM != null && Math.max(...pair.map(c => c.frontM)) <= lengths[lengths.length - 1];
-        notes.push(front
-          ? `${name(lib, byId.get(k.from))}: the tidy route through the free U${pair[0].via.join(' and U')} needs ${need.toFixed(2)} m, more than the 1 m IO cable sets; hanging in front, a ${lengths.find(l => l >= Math.max(...pair.map(c => c.frontM)))} m set would reach (Routing: Shortest).`
-          : `${name(lib, byId.get(k.from))} is ${need.toFixed(2)} m of cable away from ${name(lib, byId.get(k.to))}; the IO cable sets go up to 1 m. Move the two units closer together${how}.`);
-      }
-      // The rear connector positions of the EPC Power and ABB DriveLab units are guesses until Typhoon sends rear photos
-      // (guessed_ports in rules.json). The visitor is not told: it is nothing they can act on.
-    }
-  }
-
-  // 2. Paralleling: HSSL1 of device n to HSSL2 of device n+1 (chain order = device ID); optional ring
+  // 1. Paralleling: HSSL1 of device n to HSSL2 of device n+1 (chain order = device ID); optional ring
   const rings = new Set(cfg.cables?.rings ?? []);
   cfg.parallel.forEach((chain, ci) => {
     const devs = chain.map(id => placed.get(id)).filter(Boolean);
@@ -357,33 +319,35 @@ export function planCables(lib, cfg, layout, pcPort) {
     pairs.forEach(([a, b, off], i) => {
       const ha = hsslPorts(lib, a), hb = hsslPorts(lib, b);
       if (!ha || !hb) { notes.push(`${name(lib, byId.get(a.id))}: no HSSL port position, so its paralleling cable isn't drawn.`); return; }
-      const route = hsslRoute(ha.hssl1, hb.hssl2, off);
-      const L = routeLength(route) / 1000;
-      const hssl = R.hil_devices[deviceName(lib, byId.get(a.id))]?.hssl;
-      const opts = R.paralleling.cable_products[hssl] ?? {};
-      const fit = [1, 2].find(m => m >= L && opts[String(m)]);
+      const route = hsslRoute(ha.hssl1, hb.hssl2, off, ci * 7 + i);
+      const m = routeLength(route) / 1000;
+      const [hssl, other] = [a, b].map((d) => R.hil_devices[deviceName(lib, byId.get(d.id))]?.hssl), same = hssl === other;   // an admin may allow a pair with two sorts of plug
+      const opts = (same && R.paralleling.cable_products[hssl]) || {};
+      const fit = [1, 2].find(x => x >= m && opts[String(x)]);
       const product = fit ? opts[String(fit)] : null;
       const ring = off !== 0;
       cables.push({ id: `par:${ci}:${i}`, type: 'par', from: a.id, to: b.id, ends: [a.id, b.id], radius: 3.5,
         label: `Paralleling cable${ring ? ' (closes the ring)' : ''}: ${name(lib, byId.get(a.id))} HSSL1 → ${name(lib, byId.get(b.id))} HSSL2`,
-        route, lengthM: L, product, productName: product ? lib.product(product)?.name ?? product : `no ${hssl} cable is that long`, cableLengthM: fit ?? null });
-      if (!fit) notes.push(`The paralleling cable from ${name(lib, byId.get(a.id))} to ${name(lib, byId.get(b.id))} needs ${L.toFixed(2)} m; the cables come in 1 m and 2 m. Move the devices closer together.`);
+        route, heads: true, lengthM: m, product, productName: product ? lib.product(product)?.name ?? product : same ? `no ${hssl} cable is that long` : `no catalogue cable joins ${hssl} and ${other}`, cableLengthM: fit ?? null });
+      if (!same) notes.push(`${name(lib, byId.get(a.id))} has ${hssl} plugs and ${name(lib, byId.get(b.id))} has ${other}. The catalogue has no cable for that pair, so it is not in the parts list.`);
+      else if (!fit) notes.push(`The paralleling cable from ${name(lib, byId.get(a.id))} to ${name(lib, byId.get(b.id))} needs ${m.toFixed(2)} m; the cables come in 1 m and 2 m. Move the devices closer together.`);
     });
   });
 
-  // 3. PC connection: every HIL device to the PC, or through the rack's network switches.
+  // 2. PC connection: every HIL device to the PC, or through the rack's network switches.
   // Switch port rule (rack-units.json network_ports): switch 0 has one uplink to the PC, switches are
   // chained (one port at each end of a link), the HIL devices take the remaining ports in order; any
-  // device left over is cabled straight to the PC and reported.
+  // device left over is cabled straight to the PC and reported. A PC in the rack takes the uplink instead of the PC on the desk.
   const devices = layout.items.filter(li => deviceName(lib, byId.get(li.id)));
-  const switches = layout.items.filter(li => li.generic && lib.units.third_party[li.product]?.network_ports).sort((a, b) => b.unit - a.unit);
+  const switches = layout.items.filter(li => lib.units.third_party[li.product]?.network_ports).sort((a, b) => b.unit - a.unit);
   const portsOf = (s) => lib.units.third_party[s.product].network_ports;
-  const zMid = (s) => s.generic.z0 + 0.4 + (s.generic.units * s.generic.pitch - 0.8) / 2;
-  const port = (s, i) => [170 - 20 * i, -1, zMid(s)];                    // ports spread along the front, left to right
+  // port i, counted from the last one: the model's own sockets, or places spread along a plain box
+  const port = (s, i) => portPos(lib, s, `Port_${portsOf(s) - i}`)?.p ?? [170 - 20 * i, -1, s.generic ? s.generic.z0 + (s.generic.units * s.generic.pitch) / 2 : (s.parts[0]?.pos[2] ?? 0) + 22];
+  const rackPc = layout.items.find(li => !deviceName(lib, byId.get(li.id)) && portPos(lib, li, 'Port_ETH1'));
   const n = switches.length;
   const free = switches.map((s, j) => portsOf(s) - 1 - (j < n - 1 ? 1 : 0));   // one "up" port each, one "down" port if chained on
   const used = switches.map(() => 0), overflow = [];
-  const netCable = (id, from, to, label, route) => cables.push({ id, type: 'pc', from, to, ends: [from, to], radius: 2.5, label, route,
+  const netCable = (id, from, to, label, route) => cables.push({ id, type: 'pc', from, to, ends: [from, to], radius: 2.5, heads: true, label, route,
     lengthM: routeLength(route) / 1000, product: null, productName: 'not a catalogue item' });
   devices.forEach((d, k) => {
     const eth = portPos(lib, d, 'Port_Ethernet');
@@ -399,7 +363,9 @@ export function planCables(lib, cfg, layout, pcPort) {
   });
   switches.forEach((s, j) => {
     const up = port(s, portsOf(s) - 1);
-    if (j === 0) netCable(`pc:${s.id}`, s.id, null, `Network cable: ${name(lib, byId.get(s.id))} → PC on the desk`, frontToPc(up, pcPort, devices.length));
+    if (j === 0 && rackPc) netCable(`pc:${s.id}:${rackPc.id}`, s.id, rackPc.id, `Network cable: ${name(lib, byId.get(s.id))} → ${name(lib, byId.get(rackPc.id))} Ethernet`,
+      rearToFront(portPos(lib, rackPc, 'Port_ETH1').p, up, devices.length).reverse());
+    else if (j === 0) netCable(`pc:${s.id}`, s.id, null, `Network cable: ${name(lib, byId.get(s.id))} → PC on the desk`, frontToPc(up, pcPort, devices.length));
     else {
       const prev = switches[j - 1];
       netCable(`pc:${prev.id}:${s.id}`, prev.id, s.id, `Network cable: ${name(lib, byId.get(prev.id))} → ${name(lib, byId.get(s.id))} (switch link)`,
@@ -416,6 +382,49 @@ export function planCables(lib, cfg, layout, pcPort) {
     notes.unshift(network.message);
   }
 
+  // 3. HIL IO cables: two per connected row (analog, digital). Planned last, because they keep clear of the round cables behind the devices.
+  const jobs = [], io = [], ioSets = [];
+  for (const k of cfg.connections) {
+    const dev = placed.get(k.to), unit = placed.get(k.from);
+    if (!dev || !unit) continue;
+    for (const row of k.rows ?? [1]) {
+      const dp = deviceIoPorts(lib, dev, row);
+      // a unit with two IO rows of its own: lower row to lower row, upper to upper
+      const up = hasPort(lib, unit, 'Conn_Analog_Lower') ? deviceIoPorts(lib, unit, row) : { analog: 'Conn_Analog_IO', digital: 'Conn_Digital_IO' };
+      const kinds = [], ends = [];
+      for (const [kind, dName, uName] of [['Analog', dp.analog, up.analog], ['Digital', dp.digital, up.digital]]) {
+        const a = portPos(lib, dev, dName), b = portPos(lib, unit, uName);
+        if (!a || !b) { notes.push(`${name(lib, byId.get(k.from))}: no ${kind} I/O port position in its description file, so its cable isn't drawn.`); continue; }
+        kinds.push(kind); ends.push([a, b]);
+      }
+      if (ends.length) jobs.push({ k, row, dp, kinds, ends, gaps: gapsNext(lib, cfg, layout, dev),
+        far: dp.rowName === 'IO row' ? 0 : row === 1 ? 1 : -1 });
+    }
+  }
+  const rackDesc = lib.desc(cfg.rack), solid = bodies(lib, layout);
+  // the round cables behind the devices, where a ribbon could meet them
+  const round = cables.flatMap((c) => sampleRoute(c.route)).filter((p) => p[1] > 200 && Math.abs(p[0]) < 64.5 + RIBBON_W / 2 + 10);
+  const behind = (z0, z1) => Math.max(0, ...solid.filter((b) => b.lo[2] < z1 - 1 && b.hi[2] > z0 + 1).map((b) => b.hi[1]), ...round.filter((p) => p[2] > z0 - 8 && p[2] < z1 + 8).map((p) => p[1]));
+  const clear = (routes) => !checkClearance(lib, layout, rackDesc, routes.map((route) => ({ id: 't', route, width: RIBBON_W, lengthM: routeLength(route) / 1000 }))).length;
+  const planned = planRibbons(jobs, behind, rackDesc.door_frame_back_face_y_mm ?? -58, clear);
+  jobs.forEach(({ k, row, dp, kinds, ends }, j) => {
+    const pair = kinds.map((kind, i) => ({ id: `io:${k.from}:${row}:${kind}`, type: 'io', from: k.to, to: k.from, ends: [k.to, k.from], kind, row,
+      label: `HIL IO cable, ${kind} I/O: ${name(lib, byId.get(k.to))} ${dp.rowName} → ${name(lib, byId.get(k.from))}`,
+      route: planned[j].routes[i], width: RIBBON_W, lengthM: routeLength(planned[j].routes[i]) / 1000, rearEnd: ends[i][1].face === 'rear', via: planned[j].via,
+      plugs: ends[i].map((e) => ({ p: e.p, face: e.face })) }));
+    io.push(...pair);
+    const need = Math.max(...pair.map(c => c.lengthM));
+    const fit = lengths.find(l => l >= need);
+    const product = fit ? sets[String(fit)] ?? sets[fit.toFixed(1)] : 'hil-io-cable-set';
+    const set = { product, lengthM: fit ?? need, need, too: !fit, cables: pair };
+    for (const c of pair) { c.product = product; c.productName = lib.product(product)?.name ?? product; c.set = set; }
+    ioSets.push(set);
+    if (!fit) notes.push(`${name(lib, byId.get(k.from))} is ${need.toFixed(2)} m of cable away from ${name(lib, byId.get(k.to))}; the IO cable sets go up to 1 m. Move the two units closer together.`);
+    // The rear connector positions of the EPC Power and ABB DriveLab units are guesses until Typhoon sends rear photos
+    // (guessed_ports in rules.json). The visitor is not told: it is nothing they can act on.
+  });
+  cables.unshift(...io);
+
   // cable products for the parts list (aggregated)
   const items = new Map();
   const count = (product, lengthM) => {
@@ -427,17 +436,13 @@ export function planCables(lib, cfg, layout, pcPort) {
   };
   for (const s of ioSets) count(s.product, s.too ? Math.ceil(s.need * 10) / 10 : s.lengthM);
   for (const c of cables) if (c.type === 'par') count(c.product, c.cableLengthM);
-  return { cables, items: [...items.values()], notes, variant, routing, network };
+  return { cables, items: [...items.values()], notes, network };
 }
 
 // ---------- clearance ----------
 
-/**
- * Points of each cable that pass through a device body, a rail or the closed
- * door. The first and last 35 mm of a cable (the plugs at the connectors) are skipped.
- * -> [{cable, what, at:[x,y,z]}]
- */
-export function checkClearance(lib, layout, rackDesc, cables, door = 'closed') {
+/** The bodies of the units in the rack as boxes, in mm: [{ what, id, lo: [x, y, z], hi }] */
+function bodies(lib, layout) {
   const boxes = [];
   for (const it of layout.items) {
     if (it.generic) {
@@ -453,9 +458,20 @@ export function checkClearance(lib, layout, rackDesc, cables, door = 'closed') {
       boxes.push({ what: it.name, id: it.id, lo: [part.pos[0] - w / 2, part.pos[1], part.pos[2]], hi: [part.pos[0] + w / 2, part.pos[1] + dep, part.pos[2] + h] });
     }
   }
-  const zTop = rackDesc.units.top_of_unit_42_z_mm ?? (rackDesc.units.unit1_lower_z_mm + rackDesc.rack_units * rackDesc.units.pitch_mm);
+  return boxes;
+}
+
+/**
+ * Points of each cable that pass through a device body, a rail or the closed
+ * door. The first and last 35 mm of a cable (the plugs at the connectors) are skipped.
+ * -> [{cable, what, at:[x,y,z]}]
+ */
+export function checkClearance(lib, layout, rackDesc, cables, door = 'closed') {
+  const boxes = bodies(lib, layout);
+  const zLow = rackDesc.units.unit1_lower_z_mm, zTop = zLow + rackDesc.rack_units * rackDesc.units.pitch_mm;
+  const flanges = rackDesc.front_rails.flange_x_mm ?? [[-250, -225], [225, 250]];
   for (const rails of [rackDesc.front_rails, rackDesc.rear_rails]) {
-    for (const s of [-1, 1]) boxes.push({ what: 'a rack rail', lo: [s < 0 ? -250 : 225, rails.y_mm[0], 200], hi: [s < 0 ? -225 : 250, rails.y_mm[1], zTop] });
+    for (const [x0, x1] of flanges) boxes.push({ what: 'a rack rail', lo: [x0, rails.y_mm[0], zLow], hi: [x1, rails.y_mm[1], zTop] });
   }
   const doorY = rackDesc.door_frame_back_face_y_mm ?? -58, half = (rackDesc.outer_mm?.width ?? 634) / 2;
   const hits = [];
@@ -463,13 +479,13 @@ export function checkClearance(lib, layout, rackDesc, cables, door = 'closed') {
     const s = sampleRoute(c.route);
     let along = 0;
     const total = c.lengthM * 1000;
-    const r = (c.width ? 1 : c.radius ?? 2);
+    const r = (c.width ? 1 : c.radius ?? 2), rz = c.width ? -0.5 : r;     // a ribbon in the seam between two units lies on them
     for (let i = 0; i < s.length; i++) {
       if (i) along += len(sub(s[i], s[i - 1]));
       if (along < 35 || total - along < 35) continue;
       const p = s[i];
       if (door === 'closed' && Math.abs(p[0]) < half && p[1] < doorY + r && p[2] > 100) { hits.push({ cable: c.id, what: 'the closed door', at: p }); break; }
-      const b = boxes.find(b => p[0] > b.lo[0] + 1 - r && p[0] < b.hi[0] - 1 + r && p[1] > b.lo[1] + 1 - r && p[1] < b.hi[1] - 1 + r && p[2] > b.lo[2] + 1 - r && p[2] < b.hi[2] - 1 + r);
+      const b = boxes.find(b => p[0] > b.lo[0] + 1 - r && p[0] < b.hi[0] - 1 + r && p[1] > b.lo[1] + 1 - r && p[1] < b.hi[1] - 1 + r && p[2] > b.lo[2] + 1 - rz && p[2] < b.hi[2] - 1 + rz);
       if (b) { hits.push({ cable: c.id, what: b.what, at: p }); break; }
     }
   }

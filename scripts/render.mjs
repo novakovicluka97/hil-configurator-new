@@ -109,7 +109,7 @@ export async function render({ quiet = false } = {}) {
         } catch { /* not drawable */ }
         if (parts?.length) jobs.set(id, parts);
       }
-      for (const m of h.lib.entries.values()) if (m.kind !== 'rack') jobs.set(thumbId(m.id), [{ model: m.id, pos: [0, 0, 0], hide: [] }]);
+      for (const m of h.lib.entries.values()) jobs.set(thumbId(m.id), [{ model: m.id, pos: [0, 0, 0], hide: [] }]);
       const out = {}, W = 240, H = 160, c = document.createElement('canvas');
       c.width = W; c.height = H;
       for (const [id, parts] of jobs) {

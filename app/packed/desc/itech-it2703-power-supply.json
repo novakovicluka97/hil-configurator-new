@@ -1,0 +1,23 @@
+{
+ "name": "ITECH IT2703 Power Supply Mainframe (1U)",
+ "manufacturer": "ITECH",
+ "model_file": "itech-it2703-power-supply.glb",
+ "rack_units": 1,
+ "rack_unit_mm": 44.45,
+ "node_groups": {
+  "hide_in_rack": [],
+  "optional_for_lightweight": [],
+  "all": [
+   "Body"
+  ]
+ },
+ "product_id": "itech-it2703-power-supply",
+ "dimensions_mm": {
+  "width_overall": 482.8,
+  "height_body": 43.9,
+  "depth_overall": 600.7,
+  "front_projection": 11.6
+ },
+ "front_ports": [],
+ "back_ports": []
+}

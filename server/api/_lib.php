@@ -250,3 +250,9 @@ function from_json(?string $s): mixed { return $s === null ? null : json_decode(
 function to_json(mixed $v): ?string {
   return $v === null ? null : json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 }
+
+/** Pairs of HIL devices whose paralleling rule an admin changed: [{a, b, allowed}]. */
+function hil_pairs(): array {
+  return array_map(fn ($r) => ['a' => $r['first_id'], 'b' => $r['second_id'], 'allowed' => (bool) $r['allowed']],
+    db_run('SELECT first_id, second_id, allowed FROM hilcfg_hil_pairs')->fetchAll());
+}

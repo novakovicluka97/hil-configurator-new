@@ -14,7 +14,7 @@
    "HIL606"
   ]
  ],
- "mix_source": "catalog/rules.json paralleling.who_with_whom: devices of the same model; HIL506 and HIL606 may also be mixed (the earlier HIL506, id hil506, is withdrawn)",
+ "mix_source": "catalog/rules.json paralleling.who_with_whom: devices of the same model; HIL506+ and HIL606 may also be mixed (the earlier HIL506, id hil506, is withdrawn)",
  "extra_anchors": {
   "HIL506plus": [
    {

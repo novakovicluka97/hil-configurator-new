@@ -1,8 +1,9 @@
-// Layout -> three.js objects. The rack is one cloned model (its door moves);
+// Layout -> three.js objects. The rack is one cloned model (its doors and side panels move, see rackdoors.js);
 // every other model is loaded once and drawn as instances: a few InstancedMeshes
 // per model (its pieces joined by look, see join.js), each holding every placement of that model in the rack.
 import * as THREE from 'three';
 import { Library } from './library.js';
+import { hingeSides, hingeBackDoor } from './rackdoors.js';
 import { textPlane, drawDoorText, drawFrontText, drawLabel } from './textures.js';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
@@ -31,7 +32,7 @@ export async function buildRack(layout, lib, renderer, testbedName) {
     doorText.renderOrder = 2;
     door.add(doorText);
   }
-  return { root, door, doorText };
+  return { root, door, doorText, sides: hingeSides(root, d), backDoor: hingeBackDoor(root, t) };
 }
 
 /** A third-party unit without a model: one generic rack box with its name on the front. `g`: a layout item's `generic`. */
@@ -128,15 +129,15 @@ export async function buildItems(layout, lib, renderer) {
   }
   return {
     group, pickables, boxes,
-    /** Dim every unit but one (item index), or none (null). The selected unit stands out without changing its own colours. */
-    dim(index = null) {
-      const on = index != null && index >= 0;
+    /** Dim every unit but these (one item index, or a Set of them), or none (null). What stands out keeps its own colours. */
+    dim(lit = null) {
+      const keep = lit instanceof Set ? lit : new Set(lit != null && lit >= 0 ? [lit] : []), on = keep.size > 0;
       for (const im of instanced) {
         const items = im.userData.items;
-        for (let i = 0; i < items.length; i++) im.setColorAt(i, on && items[i] !== index ? DIMMED : AS_IS);
+        for (let i = 0; i < items.length; i++) im.setColorAt(i, on && !keep.has(items[i]) ? DIMMED : AS_IS);
         im.instanceColor.needsUpdate = true;
       }
-      for (const p of plain) p.mat.color.copy(p.colour).multiplyScalar(on && p.item !== index ? DIMMED.r : 1);
+      for (const p of plain) p.mat.color.copy(p.colour).multiplyScalar(on && !keep.has(p.item) ? DIMMED.r : 1);
     },
     /**
      * A unit that was just added slides in from the front. -> a step function for the view: f(now) is true while it moves.

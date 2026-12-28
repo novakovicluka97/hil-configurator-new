@@ -1,0 +1,456 @@
+{
+ "name": "MyDrive HIL iC7 System Module Controller Enclosure (6U)",
+ "manufacturer": "Typhoon HIL",
+ "model_file": "mydrive-hil-ic7-system-module-controller-enclosure.glb",
+ "rack_units": 6,
+ "rack_unit_mm": 44.45,
+ "node_groups": {
+  "hide_in_rack": [],
+  "optional_for_lightweight": [],
+  "all": [
+   "Body",
+   "Handles",
+   "FrontControls",
+   "BackPorts"
+  ]
+ },
+ "product_id": "mydrive-hil-ic7-system-module-controller-enclosure",
+ "dimensions_mm": {
+  "width_overall": 482.9,
+  "width_body": 448.2,
+  "height_body": 265.9,
+  "depth_body": 301.2,
+  "depth_overall": 353.3
+ },
+ "front_ports": [
+  {
+   "name": "Control_Unit_1",
+   "label": "iC7 control unit 1 (front)",
+   "face": "front",
+   "center_mm": {
+    "x": -128.5,
+    "y": -0.4,
+    "z": 149.8
+   },
+   "size_mm": {
+    "x": 85.2,
+    "y": 4,
+    "z": 131.1
+   }
+  },
+  {
+   "name": "Control_Unit_2",
+   "label": "iC7 control unit 2 (front)",
+   "face": "front",
+   "center_mm": {
+    "x": -3.6,
+    "y": -0.4,
+    "z": 149.8
+   },
+   "size_mm": {
+    "x": 85.2,
+    "y": 4,
+    "z": 131.1
+   }
+  },
+  {
+   "name": "Control_Unit_3",
+   "label": "iC7 control unit 3 (front)",
+   "face": "front",
+   "center_mm": {
+    "x": 121.4,
+    "y": -0.4,
+    "z": 149.6
+   },
+   "size_mm": {
+    "x": 85.2,
+    "y": 4,
+    "z": 131.5
+   }
+  }
+ ],
+ "back_ports": [
+  {
+   "name": "Terminal_1",
+   "label": "Pluggable terminal block",
+   "face": "rear",
+   "center_mm": {
+    "x": 133.7,
+    "y": 312.2,
+    "z": 181.8
+   },
+   "size_mm": {
+    "x": 15,
+    "y": 11,
+    "z": 44.4
+   }
+  },
+  {
+   "name": "Terminal_2",
+   "label": "Pluggable terminal block",
+   "face": "rear",
+   "center_mm": {
+    "x": 12.5,
+    "y": 312.2,
+    "z": 182.1
+   },
+   "size_mm": {
+    "x": 14.4,
+    "y": 11,
+    "z": 43.8
+   }
+  },
+  {
+   "name": "Terminal_3",
+   "label": "Pluggable terminal block",
+   "face": "rear",
+   "center_mm": {
+    "x": -108.3,
+    "y": 312.2,
+    "z": 182.4
+   },
+   "size_mm": {
+    "x": 14.4,
+    "y": 11,
+    "z": 43.1
+   }
+  },
+  {
+   "name": "Terminal_4",
+   "label": "Pluggable terminal block",
+   "face": "rear",
+   "center_mm": {
+    "x": 134.3,
+    "y": 312.2,
+    "z": 149.3
+   },
+   "size_mm": {
+    "x": 12.5,
+    "y": 11,
+    "z": 11.6
+   }
+  },
+  {
+   "name": "Terminal_5",
+   "label": "Pluggable terminal block",
+   "face": "rear",
+   "center_mm": {
+    "x": 13.5,
+    "y": 312.2,
+    "z": 149.3
+   },
+   "size_mm": {
+    "x": 12.5,
+    "y": 11,
+    "z": 11.6
+   }
+  },
+  {
+   "name": "Terminal_6",
+   "label": "Pluggable terminal block",
+   "face": "rear",
+   "center_mm": {
+    "x": -108.6,
+    "y": 312.2,
+    "z": 138.3
+   },
+   "size_mm": {
+    "x": 12.5,
+    "y": 11,
+    "z": 33.5
+   }
+  },
+  {
+   "name": "Terminal_7",
+   "label": "Pluggable terminal block",
+   "face": "rear",
+   "center_mm": {
+    "x": 134,
+    "y": 312.2,
+    "z": 130.3
+   },
+   "size_mm": {
+    "x": 11.9,
+    "y": 11,
+    "z": 17.4
+   }
+  },
+  {
+   "name": "Terminal_8",
+   "label": "Pluggable terminal block",
+   "face": "rear",
+   "center_mm": {
+    "x": 12.5,
+    "y": 312.2,
+    "z": 130.3
+   },
+   "size_mm": {
+    "x": 11.9,
+    "y": 11,
+    "z": 17.4
+   }
+  },
+  {
+   "name": "Terminal_9",
+   "label": "Pluggable terminal block",
+   "face": "rear",
+   "center_mm": {
+    "x": 134,
+    "y": 312.2,
+    "z": 108.4
+   },
+   "size_mm": {
+    "x": 11.9,
+    "y": 11,
+    "z": 17.4
+   }
+  },
+  {
+   "name": "Terminal_10",
+   "label": "Pluggable terminal block",
+   "face": "rear",
+   "center_mm": {
+    "x": 12.5,
+    "y": 312.2,
+    "z": 109
+   },
+   "size_mm": {
+    "x": 11.9,
+    "y": 11,
+    "z": 16.1
+   }
+  },
+  {
+   "name": "Terminal_11",
+   "label": "Pluggable terminal block",
+   "face": "rear",
+   "center_mm": {
+    "x": -108.3,
+    "y": 312.2,
+    "z": 109
+   },
+   "size_mm": {
+    "x": 11.9,
+    "y": 11,
+    "z": 16.1
+   }
+  },
+  {
+   "name": "Terminal_12",
+   "label": "Pluggable terminal block",
+   "face": "rear",
+   "center_mm": {
+    "x": 134,
+    "y": 312.2,
+    "z": 89.7
+   },
+   "size_mm": {
+    "x": 11.9,
+    "y": 11,
+    "z": 12.2
+   }
+  },
+  {
+   "name": "Terminal_13",
+   "label": "Pluggable terminal block",
+   "face": "rear",
+   "center_mm": {
+    "x": 12.8,
+    "y": 312.2,
+    "z": 89.4
+   },
+   "size_mm": {
+    "x": 11.3,
+    "y": 11,
+    "z": 12.9
+   }
+  },
+  {
+   "name": "Terminal_14",
+   "label": "Pluggable terminal block",
+   "face": "rear",
+   "center_mm": {
+    "x": -108,
+    "y": 312.2,
+    "z": 89.4
+   },
+   "size_mm": {
+    "x": 11.3,
+    "y": 11,
+    "z": 12.9
+   }
+  },
+  {
+   "name": "RJ45_1",
+   "label": "RJ45",
+   "face": "rear",
+   "center_mm": {
+    "x": 111.5,
+    "y": 304.2,
+    "z": 198.5
+   },
+   "size_mm": {
+    "x": 16,
+    "y": 3,
+    "z": 14
+   }
+  },
+  {
+   "name": "RJ45_2",
+   "label": "RJ45",
+   "face": "rear",
+   "center_mm": {
+    "x": -9.7,
+    "y": 304.2,
+    "z": 198.5
+   },
+   "size_mm": {
+    "x": 16,
+    "y": 3,
+    "z": 14
+   }
+  },
+  {
+   "name": "RJ45_3",
+   "label": "RJ45",
+   "face": "rear",
+   "center_mm": {
+    "x": -130.9,
+    "y": 304.2,
+    "z": 198.5
+   },
+   "size_mm": {
+    "x": 16,
+    "y": 3,
+    "z": 14
+   }
+  },
+  {
+   "name": "RJ45_4",
+   "label": "RJ45",
+   "face": "rear",
+   "center_mm": {
+    "x": 111.5,
+    "y": 304.2,
+    "z": 165.3
+   },
+   "size_mm": {
+    "x": 16,
+    "y": 3,
+    "z": 14
+   }
+  },
+  {
+   "name": "RJ45_5",
+   "label": "RJ45",
+   "face": "rear",
+   "center_mm": {
+    "x": -9.7,
+    "y": 304.2,
+    "z": 165.3
+   },
+   "size_mm": {
+    "x": 16,
+    "y": 3,
+    "z": 14
+   }
+  },
+  {
+   "name": "RJ45_6",
+   "label": "RJ45",
+   "face": "rear",
+   "center_mm": {
+    "x": -130.9,
+    "y": 304.2,
+    "z": 165.3
+   },
+   "size_mm": {
+    "x": 16,
+    "y": 3,
+    "z": 14
+   }
+  },
+  {
+   "name": "RJ45_7",
+   "label": "RJ45",
+   "face": "rear",
+   "center_mm": {
+    "x": 111.5,
+    "y": 304.2,
+    "z": 132.5
+   },
+   "size_mm": {
+    "x": 16,
+    "y": 3,
+    "z": 14
+   }
+  },
+  {
+   "name": "RJ45_8",
+   "label": "RJ45",
+   "face": "rear",
+   "center_mm": {
+    "x": -130.9,
+    "y": 304.2,
+    "z": 132.5
+   },
+   "size_mm": {
+    "x": 16,
+    "y": 3,
+    "z": 14
+   }
+  },
+  {
+   "name": "RJ45_9",
+   "label": "RJ45",
+   "face": "rear",
+   "center_mm": {
+    "x": -9.7,
+    "y": 304.2,
+    "z": 132.2
+   },
+   "size_mm": {
+    "x": 16,
+    "y": 3,
+    "z": 14
+   }
+  },
+  {
+   "name": "Fan_1",
+   "label": "Fan with finger guard",
+   "face": "rear",
+   "center_mm": {
+    "x": 121.9,
+    "y": 303.8,
+    "z": 43.3
+   },
+   "size_mm": {
+    "x": 48.5,
+    "y": 2.6,
+    "z": 48.5
+   }
+  },
+  {
+   "name": "Fan_2",
+   "label": "Fan with finger guard",
+   "face": "rear",
+   "center_mm": {
+    "x": -120.8,
+    "y": 303.8,
+    "z": 42.6
+   },
+   "size_mm": {
+    "x": 47.6,
+    "y": 2.6,
+    "z": 47.6
+   }
+  }
+ ],
+ "rack_mounting": {
+  "ear_open_slot_z_mm": [
+   38,
+   228
+  ],
+  "ear_thickness_mm": 3
+ }
+}

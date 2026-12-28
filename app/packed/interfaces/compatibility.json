@@ -66,7 +66,7 @@
     "HIL404",
     "HIL101",
     "HIL606",
-    "HIL506",
+    "HIL506+",
     "HIL506plus"
    ],
    "connection": "plug-in, front row anchor",
@@ -82,7 +82,7 @@
    "hil": [
     "HIL404",
     "HIL606",
-    "HIL506",
+    "HIL506+",
     "HIL506plus"
    ],
    "connection": "plug-in, front row anchor",
@@ -97,7 +97,7 @@
    "hil": [
     "HIL404",
     "HIL606",
-    "HIL506",
+    "HIL506+",
     "HIL506plus"
    ],
    "connection": "plug-in, front row anchor",
@@ -113,7 +113,7 @@
     "HIL404",
     "HIL101",
     "HIL606",
-    "HIL506",
+    "HIL506+",
     "HIL506plus"
    ],
    "connection": "plug-in, front row anchor",
@@ -129,7 +129,7 @@
     "HIL404",
     "HIL101",
     "HIL606",
-    "HIL506",
+    "HIL506+",
     "HIL506plus"
    ],
    "connection": "desk, two 96-pin flat cables",
@@ -145,7 +145,7 @@
     "HIL404",
     "HIL101",
     "HIL606",
-    "HIL506",
+    "HIL506+",
     "HIL506plus"
    ],
    "connection": "desk, two 96-pin flat cables",
@@ -161,7 +161,7 @@
     "HIL404",
     "HIL101",
     "HIL606",
-    "HIL506",
+    "HIL506+",
     "HIL506plus"
    ],
    "connection": "desk, two 96-pin flat cables",
@@ -177,7 +177,7 @@
     "HIL404",
     "HIL101",
     "HIL606",
-    "HIL506",
+    "HIL506+",
     "HIL506plus"
    ],
    "connection": "plug-in (front row anchor) or desk with flat cables",

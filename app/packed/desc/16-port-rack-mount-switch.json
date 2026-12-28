@@ -1,0 +1,317 @@
+{
+ "name": "16-Port Rack Mount Switch",
+ "manufacturer": "TP-Link",
+ "model_file": "16-port-rack-mount-switch.glb",
+ "rack_units": 1,
+ "rack_unit_mm": 44.45,
+ "node_groups": {
+  "hide_in_rack": [],
+  "optional_for_lightweight": [
+   "Labels"
+  ],
+  "all": [
+   "Body",
+   "FrontConnectors",
+   "Labels",
+   "FrontControls",
+   "BackPorts"
+  ]
+ },
+ "product_id": "16-port-rack-mount-switch",
+ "dimensions_mm": {
+  "width_overall": 482.6,
+  "width_body": 440,
+  "height_body": 43.7,
+  "depth_body": 180,
+  "depth_overall": 184.4
+ },
+ "front_ports": [
+  {
+   "name": "Port_1",
+   "label": "Port 1 (RJ45, 10/100/1000)",
+   "face": "front",
+   "center_mm": {
+    "x": -38,
+    "y": -0.6,
+    "z": 11.6
+   },
+   "size_mm": {
+    "x": 16.8,
+    "y": 0.6,
+    "z": 14.3
+   }
+  },
+  {
+   "name": "Port_2",
+   "label": "Port 2 (RJ45, 10/100/1000)",
+   "face": "front",
+   "center_mm": {
+    "x": -38,
+    "y": -0.6,
+    "z": 31.2
+   },
+   "size_mm": {
+    "x": 16.8,
+    "y": 0.6,
+    "z": 14.3
+   }
+  },
+  {
+   "name": "Port_3",
+   "label": "Port 3 (RJ45, 10/100/1000)",
+   "face": "front",
+   "center_mm": {
+    "x": -20.4,
+    "y": -0.6,
+    "z": 11.6
+   },
+   "size_mm": {
+    "x": 16.8,
+    "y": 0.6,
+    "z": 14.3
+   }
+  },
+  {
+   "name": "Port_4",
+   "label": "Port 4 (RJ45, 10/100/1000)",
+   "face": "front",
+   "center_mm": {
+    "x": -20.4,
+    "y": -0.6,
+    "z": 31.2
+   },
+   "size_mm": {
+    "x": 16.8,
+    "y": 0.6,
+    "z": 14.3
+   }
+  },
+  {
+   "name": "Port_5",
+   "label": "Port 5 (RJ45, 10/100/1000)",
+   "face": "front",
+   "center_mm": {
+    "x": 0.2,
+    "y": -0.6,
+    "z": 11.6
+   },
+   "size_mm": {
+    "x": 16.8,
+    "y": 0.6,
+    "z": 14.3
+   }
+  },
+  {
+   "name": "Port_6",
+   "label": "Port 6 (RJ45, 10/100/1000)",
+   "face": "front",
+   "center_mm": {
+    "x": 0.2,
+    "y": -0.6,
+    "z": 31.2
+   },
+   "size_mm": {
+    "x": 16.8,
+    "y": 0.6,
+    "z": 14.3
+   }
+  },
+  {
+   "name": "Port_7",
+   "label": "Port 7 (RJ45, 10/100/1000)",
+   "face": "front",
+   "center_mm": {
+    "x": 17.8,
+    "y": -0.6,
+    "z": 11.6
+   },
+   "size_mm": {
+    "x": 16.8,
+    "y": 0.6,
+    "z": 14.3
+   }
+  },
+  {
+   "name": "Port_8",
+   "label": "Port 8 (RJ45, 10/100/1000)",
+   "face": "front",
+   "center_mm": {
+    "x": 17.8,
+    "y": -0.6,
+    "z": 31.2
+   },
+   "size_mm": {
+    "x": 16.8,
+    "y": 0.6,
+    "z": 14.3
+   }
+  },
+  {
+   "name": "Port_9",
+   "label": "Port 9 (RJ45, 10/100/1000)",
+   "face": "front",
+   "center_mm": {
+    "x": 38.4,
+    "y": -0.6,
+    "z": 11.6
+   },
+   "size_mm": {
+    "x": 16.8,
+    "y": 0.6,
+    "z": 14.3
+   }
+  },
+  {
+   "name": "Port_10",
+   "label": "Port 10 (RJ45, 10/100/1000)",
+   "face": "front",
+   "center_mm": {
+    "x": 38.4,
+    "y": -0.6,
+    "z": 31.2
+   },
+   "size_mm": {
+    "x": 16.8,
+    "y": 0.6,
+    "z": 14.3
+   }
+  },
+  {
+   "name": "Port_11",
+   "label": "Port 11 (RJ45, 10/100/1000)",
+   "face": "front",
+   "center_mm": {
+    "x": 56,
+    "y": -0.6,
+    "z": 11.6
+   },
+   "size_mm": {
+    "x": 16.8,
+    "y": 0.6,
+    "z": 14.3
+   }
+  },
+  {
+   "name": "Port_12",
+   "label": "Port 12 (RJ45, 10/100/1000)",
+   "face": "front",
+   "center_mm": {
+    "x": 56,
+    "y": -0.6,
+    "z": 31.2
+   },
+   "size_mm": {
+    "x": 16.8,
+    "y": 0.6,
+    "z": 14.3
+   }
+  },
+  {
+   "name": "Port_13",
+   "label": "Port 13 (RJ45, 10/100/1000)",
+   "face": "front",
+   "center_mm": {
+    "x": 76.6,
+    "y": -0.6,
+    "z": 11.6
+   },
+   "size_mm": {
+    "x": 16.8,
+    "y": 0.6,
+    "z": 14.3
+   }
+  },
+  {
+   "name": "Port_14",
+   "label": "Port 14 (RJ45, 10/100/1000)",
+   "face": "front",
+   "center_mm": {
+    "x": 76.6,
+    "y": -0.6,
+    "z": 31.2
+   },
+   "size_mm": {
+    "x": 16.8,
+    "y": 0.6,
+    "z": 14.3
+   }
+  },
+  {
+   "name": "Port_15",
+   "label": "Port 15 (RJ45, 10/100/1000)",
+   "face": "front",
+   "center_mm": {
+    "x": 94.2,
+    "y": -0.6,
+    "z": 11.6
+   },
+   "size_mm": {
+    "x": 16.8,
+    "y": 0.6,
+    "z": 14.3
+   }
+  },
+  {
+   "name": "Port_16",
+   "label": "Port 16 (RJ45, 10/100/1000)",
+   "face": "front",
+   "center_mm": {
+    "x": 94.2,
+    "y": -0.6,
+    "z": 31.2
+   },
+   "size_mm": {
+    "x": 16.8,
+    "y": 0.6,
+    "z": 14.3
+   }
+  },
+  {
+   "name": "Port_SFP1",
+   "label": "SFP 17 (1 G)",
+   "face": "front",
+   "center_mm": {
+    "x": 168,
+    "y": -0.5,
+    "z": 21.6
+   },
+   "size_mm": {
+    "x": 15.2,
+    "y": 0.5,
+    "z": 10.6
+   }
+  },
+  {
+   "name": "Port_SFP2",
+   "label": "SFP 18 (1 G)",
+   "face": "front",
+   "center_mm": {
+    "x": 189,
+    "y": -0.5,
+    "z": 21.6
+   },
+   "size_mm": {
+    "x": 15.2,
+    "y": 0.5,
+    "z": 10.6
+   }
+  }
+ ],
+ "back_ports": [
+  {
+   "name": "Port_Mains",
+   "label": "Power input 100-240 VAC 50/60 Hz (IEC C14)",
+   "face": "rear",
+   "center_mm": {
+    "x": 150,
+    "y": 183.5,
+    "z": 21.6
+   },
+   "size_mm": {
+    "x": 30.5,
+    "y": 3.5,
+    "z": 24
+   }
+  }
+ ]
+}

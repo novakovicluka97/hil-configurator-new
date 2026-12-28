@@ -9,7 +9,8 @@
   {
    "id": "16-port-rack-mount-switch",
    "name": "16-Port Rack Mount Switch",
-   "kind": "third-party"
+   "kind": "third-party",
+   "model": "16-port-rack-mount-switch"
   },
   {
    "id": "24v-analog-output-card",
@@ -78,7 +79,8 @@
   {
    "id": "ait-hil-controller",
    "name": "AIT HIL Controller",
-   "kind": "third-party"
+   "kind": "third-party",
+   "model": "ait-hil-controller"
   },
   {
    "id": "ait-hil-controller-b2b-package",
@@ -123,7 +125,8 @@
   {
    "id": "breakout-box-f",
    "name": "Breakout Box F",
-   "kind": "accessory"
+   "kind": "accessory",
+   "model": "breakout-box-f"
   },
   {
    "id": "can-relay-output-card",
@@ -147,7 +150,8 @@
   {
    "id": "comap-inteligen-1000-genset-controller",
    "name": "ComAp InteliGen 1000 Genset Controller",
-   "kind": "third-party"
+   "kind": "third-party",
+   "model": "comap-inteligen-1000-genset-controller"
   },
   {
    "id": "current-output-card",
@@ -174,7 +178,8 @@
   {
    "id": "deepsea-8610-mkii-genset-controller",
    "name": "DeepSea 8610 MKII Genset Controller",
-   "kind": "third-party"
+   "kind": "third-party",
+   "model": "deepsea-8610-mkii-genset-controller"
   },
   {
    "id": "digital-input-card",
@@ -227,7 +232,7 @@
   {
    "id": "hil-breakout-board",
    "name": "HIL Breakout Board",
-   "kind": "accessory",
+   "kind": "hil-interface-board",
    "model": "hil-breakout-board"
   },
   {
@@ -249,25 +254,25 @@
   {
    "id": "hil-ds-interface-type-a",
    "name": "HIL dS Interface Type-A",
-   "kind": "accessory",
+   "kind": "hil-interface-board",
    "model": "hil-ds-interface-type-a"
   },
   {
    "id": "hil-ds-interface-type-b",
    "name": "HIL dS Interface Type-B",
-   "kind": "accessory",
+   "kind": "hil-interface-board",
    "model": "hil-ds-interface-type-b"
   },
   {
    "id": "hil-ds-interface-type-c",
    "name": "HIL dS Interface Type-C",
-   "kind": "accessory",
+   "kind": "hil-interface-board",
    "model": "hil-ds-interface-type-c"
   },
   {
    "id": "hil-infineon-triboard-interface",
    "name": "HIL Infineon TriBoard Interface",
-   "kind": "accessory",
+   "kind": "hil-interface-board",
    "model": "hil-infineon-triboard-interface"
   },
   {
@@ -308,25 +313,25 @@
   {
    "id": "hil-ti-dsp-180-interface",
    "name": "HIL TI DSP-180 Interface",
-   "kind": "accessory",
+   "kind": "hil-interface-board",
    "model": "hil-ti-dsp-180-interface"
   },
   {
    "id": "f28379d-launchpad",
    "name": "F28379D LaunchPad",
-   "kind": "third-party",
+   "kind": "controller",
    "model": "f28379d-launchpad"
   },
   {
    "id": "hil-ti-launchpad-interface",
    "name": "HIL TI Launchpad Interface",
-   "kind": "accessory",
+   "kind": "hil-interface-board",
    "model": "hil-ti-launchpad-interface"
   },
   {
    "id": "hil-ti-ugrid-launchpad-interface",
    "name": "HIL TI uGrid Launchpad Interface",
-   "kind": "accessory",
+   "kind": "hil-interface-board",
    "model": "hil-ti-ugrid-launchpad-interface"
   },
   {
@@ -380,17 +385,20 @@
   {
    "id": "mydrive-hil-ic7-frequency-converter",
    "name": "MyDrive HIL IC7 Frequency Converter",
-   "kind": "hil-compatible"
+   "kind": "hil-compatible",
+   "model": "mydrive-hil-ic7-frequency-converter"
   },
   {
    "id": "mydrive-hil-ic7-system-module-hil-connect",
    "name": "MyDrive HIL IC7 System Module HIL Connect",
-   "kind": "hil-compatible"
+   "kind": "hil-compatible",
+   "model": "mydrive-hil-ic7-system-module-hil-connect"
   },
   {
    "id": "mydrive-hil-ic7-system-module-controller-enclosure",
    "name": "MyDrive HIL IC7 System Module Controller Enclosure",
-   "kind": "hil-compatible"
+   "kind": "hil-compatible",
+   "model": "mydrive-hil-ic7-system-module-controller-enclosure"
   },
   {
    "id": "hv-can-isolation-resistance-card",
@@ -402,17 +410,20 @@
   {
    "id": "main-power-control-unit-mpcu",
    "name": "Main Power Control Unit (MPCU)",
-   "kind": "accessory"
+   "kind": "accessory",
+   "model": "mpcu"
   },
   {
    "id": "power-electronics-gen3-hil-compatible-device",
    "name": "Power Electronics Gen3 HIL Compatible Device",
-   "kind": "hil-compatible"
+   "kind": "hil-compatible",
+   "model": "power-electronics-gen3-hil-compatible-device"
   },
   {
    "id": "programmable-power-supply-3-channel",
    "name": "Programmable Power Supply 3 channel",
-   "kind": "third-party"
+   "kind": "third-party",
+   "model": "itech-it2703-power-supply"
   },
   {
    "id": "psu-card-0-5a",
@@ -437,17 +448,20 @@
   {
    "id": "rack-mount-router",
    "name": "Rack Mount Router",
-   "kind": "third-party"
+   "kind": "third-party",
+   "model": "rack-mount-router"
   },
   {
    "id": "rack-mounted-pc-windows",
    "name": "Rack Mounted PC (Windows)",
-   "kind": "third-party"
+   "kind": "third-party",
+   "model": "rack-mounted-pc-windows"
   },
   {
    "id": "remote-io",
    "name": "Remote IO",
-   "kind": "accessory"
+   "kind": "accessory",
+   "model": "remote-io"
   },
   {
    "id": "sel751-feeder-protection-relay",
@@ -457,52 +471,63 @@
   {
    "id": "sel735-power-quality-meter",
    "name": "SEL735 Power Quality Meter",
-   "kind": "third-party"
+   "kind": "third-party",
+   "model": "sel-735-power-quality-meter"
   },
   {
    "id": "sel851-feeder-protection-relay",
    "name": "SEL851 Feeder Protection Relay",
-   "kind": "third-party"
-  },
-  {
-   "id": "server-rack-custom",
-   "name": "Server Rack | Custom",
-   "kind": "third-party"
+   "kind": "third-party",
+   "model": "sel-851-feeder-protection-relay"
   },
   {
    "id": "server-rack-rsv6-27u-60th",
    "name": "Server Rack | RSV6/27U-60TH",
-   "kind": "third-party"
+   "kind": "rack",
+   "model": "rack-27u",
+   "rack_id": "rack-27u"
   },
   {
    "id": "server-rack-rsv6-27u-80th",
    "name": "Server Rack | RSV6/27U-80TH",
-   "kind": "third-party"
+   "kind": "rack",
+   "model": "rack-27u-80",
+   "rack_id": "rack-27u-80"
   },
   {
    "id": "server-rack-rsv6-37u-60th",
    "name": "Server Rack | RSV6/37U-60TH",
-   "kind": "third-party"
+   "kind": "rack",
+   "model": "rack-37u",
+   "rack_id": "rack-37u"
   },
   {
    "id": "server-rack-rsv6-42u-60th",
    "name": "Server Rack | RSV6/42U-60TH",
-   "kind": "third-party"
+   "kind": "rack",
+   "model": "rack-42u",
+   "rack_id": "rack-42u"
   },
   {
    "id": "server-rack-rsv6-42u-80th",
    "name": "Server Rack | RSV6/42U-80TH",
-   "kind": "third-party"
+   "kind": "rack",
+   "model": "rack-42u-80",
+   "rack_id": "rack-42u-80"
   },
   {
    "id": "server-rack-rsv8-33u-80th",
    "name": "Server Rack | RSV8/33U-80TH",
-   "kind": "third-party"
+   "kind": "rack",
+   "model": "rack-33u-80",
+   "rack_id": "rack-33u-80"
   },
   {
    "id": "server-rack-rsv8-37u-80th",
    "name": "Server Rack | RSV8/37U-80TH",
-   "kind": "third-party"
+   "kind": "rack",
+   "model": "rack-37u-80",
+   "rack_id": "rack-37u-80"
   },
   {
    "id": "shunt-emulator-card",
@@ -521,7 +546,8 @@
   {
    "id": "smart-power-distribution-unit",
    "name": "Smart Power Distribution Unit",
-   "kind": "third-party"
+   "kind": "third-party",
+   "model": "smart-power-distribution-unit"
   },
   {
    "id": "valquest-z-cap-controller",
@@ -536,12 +562,12 @@
   {
    "id": "hil-infineon-aurix-interface",
    "name": "HIL Infineon Aurix Interface",
-   "kind": "accessory"
+   "kind": "hil-interface-board"
   },
   {
    "id": "stm-nucleo-64",
    "name": "STM Nucleo - 64",
-   "kind": "accessory"
+   "kind": "controller"
   },
   {
    "id": "din41612-gender-changer-set",
@@ -551,12 +577,12 @@
   {
    "id": "hil-ti-launchpad-interface-academic-bundle",
    "name": "HIL TI Launchpad Interface (Academic Bundle)",
-   "kind": "accessory"
+   "kind": "hil-interface-board"
   },
   {
    "id": "stm-nucleo-64-interface-academic-bundle",
    "name": "STM Nucleo - 64 Interface (Academic Bundle)",
-   "kind": "accessory"
+   "kind": "hil-interface-board"
   },
   {
    "id": "additional-ucu-memory-card-for-ogc-application-support",
@@ -571,12 +597,14 @@
   {
    "id": "epc-m-hil-compatible-system",
    "name": "EPC M HIL Compatible - System",
-   "kind": "hil-compatible"
+   "kind": "hil-compatible",
+   "model": "epc-m-hil-compatible-system"
   },
   {
    "id": "epc-m-hil-compatible-500kva-module",
    "name": "EPC M HIL Compatible - 500kVA Module",
-   "kind": "hil-compatible"
+   "kind": "hil-compatible",
+   "model": "epc-m-hil-compatible-500kva-module"
   },
   {
    "id": "3rd-party-products-and-services",
@@ -586,13 +614,142 @@
   {
    "id": "hv-source",
    "name": "HV Source",
-   "kind": "accessory"
+   "kind": "accessory",
+   "model": "hv-source"
   },
   {
    "id": "hil506-plus",
-   "name": "HIL506",
+   "name": "HIL506+",
    "kind": "hil-device",
    "model": "HIL506plus"
+  },
+  {
+   "id": "dspace-cp1104-connector-panel",
+   "name": "CP1104 connector panel (for DS1104)",
+   "kind": "controller",
+   "model": "dspace-cp1104-connector-panel"
+  },
+  {
+   "id": "dspace-microlabbox-front-panel",
+   "name": "MicroLabBox (front panel variant)",
+   "kind": "controller",
+   "model": "dspace-microlabbox-front-panel"
+  },
+  {
+   "id": "dspace-microlabbox-top-panel-bnc",
+   "name": "MicroLabBox (top panel BNC variant)",
+   "kind": "controller",
+   "model": "dspace-microlabbox-top-panel-bnc"
+  },
+  {
+   "id": "infineon-aurix-triboard",
+   "name": "AURIX TC3xx TriBoard",
+   "kind": "controller",
+   "model": "infineon-aurix-triboard"
+  },
+  {
+   "id": "ti-controlcard-f28379d",
+   "name": "F28379D controlCARD (TMDSCNCD28379D)",
+   "kind": "controller",
+   "model": "ti-controlcard-f28379d"
+  },
+  {
+   "id": "server-rack-rsv6-12u-60th",
+   "name": "Server Rack | RSV6/12U-60TH",
+   "kind": "rack",
+   "model": "rack-12u",
+   "rack_id": "rack-12u"
+  },
+  {
+   "id": "server-rack-rsv6-24u-60th",
+   "name": "Server Rack | RSV6/24U-60TH",
+   "kind": "rack",
+   "model": "rack-24u",
+   "rack_id": "rack-24u"
+  },
+  {
+   "id": "abb-abb-ref615-hilcompatible",
+   "name": "ABB REF615 HILCompatible",
+   "kind": "hil-compatible",
+   "system": true
+  },
+  {
+   "id": "abb-abb-rer615-hilcompatible",
+   "name": "ABB RER615 HILCompatible",
+   "kind": "hil-compatible",
+   "system": true
+  },
+  {
+   "id": "deif-deif-ppm-3-dg-hilcompatible",
+   "name": "DEIF PPM 3 DG HILCompatible",
+   "kind": "hil-compatible",
+   "system": true
+  },
+  {
+   "id": "deif-deif-ppm-3-btb-hilcompatible",
+   "name": "DEIF PPM 3 BTB HILCompatible",
+   "kind": "hil-compatible",
+   "system": true
+  },
+  {
+   "id": "woodward-woodward-easygen-3500xt-hilcompatible",
+   "name": "Woodward easyGen 3500XT HILCompatible",
+   "kind": "hil-compatible",
+   "system": true
+  },
+  {
+   "id": "caterpillar-caterpillar-emcp4-4-hilcompatible",
+   "name": "Caterpillar EMCP4.4 HILCompatible",
+   "kind": "hil-compatible",
+   "system": true
+  },
+  {
+   "id": "schweitzer-engineering-laboratories-sel751-hilcompatible",
+   "name": "SEL751 HILCompatible",
+   "kind": "hil-compatible",
+   "system": true
+  },
+  {
+   "id": "schweitzer-engineering-laboratories-sel851-hilcompatible",
+   "name": "SEL851 HILCompatible",
+   "kind": "hil-compatible",
+   "system": true
+  },
+  {
+   "id": "schweitzer-engineering-laboratories-sel735-hilcompatible",
+   "name": "SEL735 HILCompatible",
+   "kind": "hil-compatible",
+   "system": true
+  },
+  {
+   "id": "deep-sea-electronics-dse-8610-mkii-hilcompatible",
+   "name": "DSE 8610 MKII HILCompatible",
+   "kind": "hil-compatible",
+   "system": true
+  },
+  {
+   "id": "abb-abb-rex640-hilcompatible",
+   "name": "ABB REX640 HILCompatible",
+   "kind": "hil-compatible",
+   "system": true
+  },
+  {
+   "id": "eaton-eaton-cbc-8000-hil-compatible",
+   "name": "Eaton CBC 8000 HIL Compatible",
+   "kind": "hil-compatible",
+   "system": true
+  },
+  {
+   "id": "schweitzer-engineering-laboratories-sel700g-hilcompatible",
+   "name": "SEL700G HILCompatible",
+   "kind": "hil-compatible",
+   "system": true
+  },
+  {
+   "id": "abb-abb-rex615-hil-compatible",
+   "name": "ABB REX615 HIL Compatible",
+   "kind": "hil-compatible",
+   "system": true
   }
  ]
 }

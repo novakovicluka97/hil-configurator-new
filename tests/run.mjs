@@ -1,16 +1,20 @@
 // Runs the tests against the test address and prints one summary.
 //   node tests/run.mjs            everything: server, browser, speed
 //   node tests/run.mjs server     only the named parts (server, browser, speed)
+//   node tests/run.mjs rack       one group of the browser tests: visitor, view, rack, saving, admin, guide (the slowest; guide-phone and guide-wide are its two halves). They can run side by side in
+//                                 several windows, but not `admin` next to `server` or `rack`: they make and remove the same test products, and the rack
+//                                 test would count a test rack.
 // Upload first (node scripts/deploy-typhoon.mjs): the tests check what is on the test address, not the files on this PC.
 import { SITE, summary } from './lib.mjs';
 
 const PARTS = {
   server: async () => (await import('./server.mjs')).serverTests(),
   browser: async () => (await import('./browser.mjs')).browserTests(),
+  ...Object.fromEntries(['visitor', 'view', 'rack', 'saving', 'admin', 'guide', 'guide-phone', 'guide-wide'].map((g) => [g, async () => (await import('./browser.mjs')).browserTests(g)])),
   speed: async () => (await import('./speed.mjs')).speedTests(),
 };
 const want = process.argv.slice(2).filter((a) => PARTS[a]);
-const run = want.length ? want : Object.keys(PARTS);
+const run = want.length ? want : ['server', 'browser', 'speed'];
 const unknown = process.argv.slice(2).filter((a) => !PARTS[a]);
 if (unknown.length) { console.error(`Unknown part: ${unknown.join(', ')}. Use: ${Object.keys(PARTS).join(', ')}.`); process.exit(2); }
 

@@ -1,0 +1,340 @@
+{
+ "name": "Power Electronics Gen3 HIL Compatible Device",
+ "manufacturer": "Power Electronics (HIL Compatible by Typhoon HIL)",
+ "model_file": "power-electronics-gen3-hil-compatible-device.glb",
+ "rack_units": 6,
+ "rack_unit_mm": 44.45,
+ "node_groups": {
+  "hide_in_rack": [
+   "Feet"
+  ],
+  "optional_for_lightweight": [
+   "Labels"
+  ],
+  "all": [
+   "Body",
+   "RackEars",
+   "Handles",
+   "Feet",
+   "FrontControls",
+   "Labels",
+   "FrontConnectors",
+   "BackPorts"
+  ]
+ },
+ "product_id": "power-electronics-gen3-hil-compatible-device",
+ "dimensions_mm": {
+  "width_overall": 482.4,
+  "width_body": 448,
+  "height_body": 266,
+  "depth_body": 308.4,
+  "depth_overall": 352.5,
+  "handle_projection_front": 39,
+  "foot_height": 12
+ },
+ "front_ports": [
+  {
+   "name": "Conn_Analog_Upper",
+   "label": "Analog I/O, upper row (DIN 41612, 96 pin)",
+   "face": "front",
+   "center_mm": {
+    "x": -64.5,
+    "y": -7,
+    "z": 227.1
+   },
+   "size_mm": {
+    "x": 112,
+    "y": 22,
+    "z": 15
+   }
+  },
+  {
+   "name": "Conn_Digital_Upper",
+   "label": "Digital I/O, upper row (DIN 41612, 96 pin)",
+   "face": "front",
+   "center_mm": {
+    "x": 65.5,
+    "y": -7,
+    "z": 227.1
+   },
+   "size_mm": {
+    "x": 112,
+    "y": 22,
+    "z": 15
+   }
+  },
+  {
+   "name": "Conn_Analog_Lower",
+   "label": "Analog I/O, lower row (DIN 41612, 96 pin)",
+   "face": "front",
+   "center_mm": {
+    "x": -64.5,
+    "y": -7,
+    "z": 200
+   },
+   "size_mm": {
+    "x": 112,
+    "y": 22,
+    "z": 15
+   }
+  },
+  {
+   "name": "Conn_Digital_Lower",
+   "label": "Digital I/O, lower row (DIN 41612, 96 pin)",
+   "face": "front",
+   "center_mm": {
+    "x": 65.5,
+    "y": -7,
+    "z": 200
+   },
+   "size_mm": {
+    "x": 112,
+    "y": 22,
+    "z": 15
+   }
+  },
+  {
+   "name": "Status_Light",
+   "label": "Status light",
+   "face": "front",
+   "center_mm": {
+    "x": 128,
+    "y": -2,
+    "z": 247
+   },
+   "size_mm": {
+    "x": 8,
+    "y": 2,
+    "z": 8
+   }
+  },
+  {
+   "name": "Power_Switch",
+   "label": "Power switch (rocker)",
+   "face": "front",
+   "center_mm": {
+    "x": 159,
+    "y": -4,
+    "z": 248
+   },
+   "size_mm": {
+    "x": 30,
+    "y": 4,
+    "z": 15
+   }
+  },
+  {
+   "name": "Light_Run",
+   "label": "Run light",
+   "face": "front",
+   "center_mm": {
+    "x": -8.1,
+    "y": -1.7,
+    "z": 17.1
+   },
+   "size_mm": {
+    "x": 9.2,
+    "y": 1.7,
+    "z": 9.2
+   }
+  },
+  {
+   "name": "Light_Fault",
+   "label": "Fault light",
+   "face": "front",
+   "center_mm": {
+    "x": 8.1,
+    "y": -1.7,
+    "z": 17.1
+   },
+   "size_mm": {
+    "x": 9.2,
+    "y": 1.7,
+    "z": 9.2
+   }
+  }
+ ],
+ "back_ports": [
+  {
+   "name": "Port_Mains",
+   "label": "Mains input 85-240 V, 500 W, 50 Hz, 6 A fuse (IEC C14 inlet with fuse drawer)",
+   "face": "rear",
+   "center_mm": {
+    "x": 182,
+    "y": 311.4,
+    "z": 36.4
+   },
+   "size_mm": {
+    "x": 44,
+    "y": 3,
+    "z": 31
+   }
+  },
+  {
+   "name": "Port_Mains_Out",
+   "label": "Mains extension output (IEC C13 outlet)",
+   "face": "rear",
+   "center_mm": {
+    "x": -177.8,
+    "y": 311.4,
+    "z": 36.4
+   },
+   "size_mm": {
+    "x": 47.5,
+    "y": 3,
+    "z": 26
+   }
+  },
+  {
+   "name": "Port_USB",
+   "label": "USB (USB-A)",
+   "face": "rear",
+   "center_mm": {
+    "x": 122.4,
+    "y": 310.4,
+    "z": 36.4
+   },
+   "size_mm": {
+    "x": 26,
+    "y": 2,
+    "z": 31
+   }
+  },
+  {
+   "name": "Port_Ethernet",
+   "label": "Ethernet (RJ45)",
+   "face": "rear",
+   "center_mm": {
+    "x": 73.4,
+    "y": 311,
+    "z": 36.4
+   },
+   "size_mm": {
+    "x": 26,
+    "y": 2.6,
+    "z": 31
+   }
+  },
+  {
+   "name": "Port_ISOPRO_TX",
+   "label": "ISOPRO TX (fibre optic)",
+   "face": "rear",
+   "center_mm": {
+    "x": 32.5,
+    "y": 313.4,
+    "z": 36.4
+   },
+   "size_mm": {
+    "x": 9.5,
+    "y": 5,
+    "z": 11
+   }
+  },
+  {
+   "name": "Port_ISOPRO_RX",
+   "label": "ISOPRO RX (fibre optic)",
+   "face": "rear",
+   "center_mm": {
+    "x": 10,
+    "y": 313.4,
+    "z": 36.4
+   },
+   "size_mm": {
+    "x": 9.5,
+    "y": 5,
+    "z": 11
+   }
+  },
+  {
+   "name": "Port_MOD4_TX",
+   "label": "MOD 4 TX (fibre optic)",
+   "face": "rear",
+   "center_mm": {
+    "x": -13,
+    "y": 313.4,
+    "z": 36.4
+   },
+   "size_mm": {
+    "x": 9.5,
+    "y": 5,
+    "z": 11
+   }
+  },
+  {
+   "name": "Port_MOD4_RX",
+   "label": "MOD 4 RX (fibre optic)",
+   "face": "rear",
+   "center_mm": {
+    "x": -35.5,
+    "y": 313.4,
+    "z": 36.4
+   },
+   "size_mm": {
+    "x": 9.5,
+    "y": 5,
+    "z": 11
+   }
+  },
+  {
+   "name": "Port_MOD3_TX",
+   "label": "MOD 3 TX (fibre optic)",
+   "face": "rear",
+   "center_mm": {
+    "x": -57.9,
+    "y": 313.4,
+    "z": 36.4
+   },
+   "size_mm": {
+    "x": 9.5,
+    "y": 5,
+    "z": 11
+   }
+  },
+  {
+   "name": "Port_MOD3_RX",
+   "label": "MOD 3 RX (fibre optic)",
+   "face": "rear",
+   "center_mm": {
+    "x": -79.9,
+    "y": 313.4,
+    "z": 36.4
+   },
+   "size_mm": {
+    "x": 9.5,
+    "y": 5,
+    "z": 11
+   }
+  },
+  {
+   "name": "Port_DUBoard_TX",
+   "label": "DU Board TX (fibre optic)",
+   "face": "rear",
+   "center_mm": {
+    "x": -102.4,
+    "y": 313.4,
+    "z": 36.4
+   },
+   "size_mm": {
+    "x": 9.5,
+    "y": 5,
+    "z": 11
+   }
+  },
+  {
+   "name": "Port_DUBoard_RX",
+   "label": "DU Board RX (fibre optic)",
+   "face": "rear",
+   "center_mm": {
+    "x": -124.9,
+    "y": 313.4,
+    "z": 36.4
+   },
+   "size_mm": {
+    "x": 9.5,
+    "y": 5,
+    "z": 11
+   }
+  }
+ ],
+ "rear_face_y_mm": 308.4
+}

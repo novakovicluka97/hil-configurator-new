@@ -6,11 +6,12 @@
 import { renderThumbs } from './renders.js';
 import { cardUse, countChannels, TYPES } from './channels.js';
 import { deviceName, itemName, itemUnits } from './rackmodel.js';
+import { worksWith, ioText } from './fits.js';
 import { HC_FRONT_TEXT_NODE } from './layout.js';
 
 const MISSING = 'info missing at this milestone';
 // the specs file's source shorthand, spelled out for the reader
-const SOURCES = { B: 'Typhoon HIL for Academia brochure 2026/27', S: 'HIL506 Hardware Short', M: 'Typhoon HIL product list (academic device name)' };
+const SOURCES = { B: 'Typhoon HIL for Academia brochure 2026/27', S: 'HIL506+ Hardware Short', M: 'Typhoon HIL product list (academic device name)' };
 const sourceText = (s) => s.replace(/(^|[\s;(])([BSM]):\s*/g, (_, pre, k) => `${pre}${SOURCES[k]}: `);
 const $ = (s) => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -40,11 +41,12 @@ export class InfoPanel {
     const dn = deviceName(lib, it);
     if (dn) {
       const parts = it.carries ? li.parts.filter(q => q.model !== p.model) : li.parts;
-      return this._page(dn + (it.carries ? ' on a rack shelf' : ''), it.carries ? 'HIL device · desk device on a 1U shelf' : (itemUnits(lib, it) ? `HIL device · ${itemUnits(lib, it)}U rack device` : 'HIL device · on the desk'), parts, `dev:${dn}`, this._device(dn, it.carries ?? it.product, it.hilcore));
+      return this._page(lib.product(it.carries ?? it.product).name + (it.carries ? ' on a rack shelf' : ''), it.carries ? 'HIL device · desk device on a 1U shelf' : (itemUnits(lib, it) ? `HIL device · ${itemUnits(lib, it)}U rack device` : 'HIL device · on the desk'), parts, `dev:${dn}`, this._device(dn, it.carries ?? it.product, it.hilcore));
     }
     const units = itemUnits(lib, it);
     if (p?.kind === 'hil-compatible') return this._page(p.name, `HIL Compatible® device · ${units}U`, li.parts, `cmp:${it.product}`, this._compatible(it.product));
-    return this._page(p?.name ?? it.product, li.generic ? `Third-party unit · ${units}U · drawn as a generic box` : `${units}U`, li.parts, `p:${it.product}`, this._thirdParty(it.product, !!li.generic));
+    if (it.carries) return this._page(itemName(lib, it), `${units}U with its shelf`, li.parts.filter(q => q.model !== p.model), `p:${it.carries}`, this._thirdParty(it.carries, false));
+    return this._page(p?.name ?? it.product, li.generic ? `Extra · ${units}U · drawn as a generic box` : `${units}U`, li.parts, `p:${it.product}`, this._thirdParty(it.product, !!li.generic));
   }
 
   /** HIL Connect mode: the draft as a whole, and the selected slot's card below. */
@@ -66,7 +68,7 @@ export class InfoPanel {
   deskPart(d) {
     const acts = el('div', 'info-actions');
     for (const a of d.actions) { const b = el('button', 'btn small', a.label); b.type = 'button'; b.addEventListener('click', a.run); acts.append(b); }
-    const body = [acts, ...(d.desc ? [el('p', 'info-desc', d.desc)] : []), el('h3', 'info-sub', 'Key data'),
+    const body = [acts, el('h3', 'info-sub', 'Key data'),
       ...this._rows(d.rows.filter(([, v]) => v != null && !(Array.isArray(v) && !v.length)), 'Model description file and compatibility.json')];
     if (d.notes.length) { body.push(el('h3', 'info-sub', 'Model notes')); for (const n of d.notes) body.push(el('p', 'info-note', n)); }
     return this._page(d.title, d.kind, [{ model: d.id, pos: [0, 0, 0], hide: d.hide }], `desk:${d.id}:${d.hide.join(',')}`, body);
@@ -147,9 +149,8 @@ export class InfoPanel {
 
   _device(name, productId, chosenTier) {
     const s = this.specs.devices[name];
-    const desc = this.lib.details.products[productId]?.description;
     const out = [el('h3', 'info-sub', 'Key specifications')];
-    if (!s) return [...out, el('p', 'missing', `Specifications: ${MISSING}.`), ...(desc ? [el('p', 'info-desc', desc)] : [])];
+    if (!s) return [...out, el('p', 'missing', `Specifications: ${MISSING}.`)];
     out.push(...this._rows([
       ['Typical use', s.use], ['Time step', s.time_step], ['Analog I/O', s.analog_io], ['Digital I/O', s.digital_io],
       ['Model capacity', s.converter_models], this._tierRow(s, chosenTier),
@@ -196,32 +197,30 @@ export class InfoPanel {
     if (!d || id === 'blank-panel') return [el('p', 'info-desc', 'An empty slot, closed with a blank panel.')];
     let product = null;
     for (const [pid, p] of this.lib.products) if (p.card_id === id) product = pid;
-    const desc = this.lib.details.products[product]?.description;
-    return [...(desc ? [el('p', 'info-desc', desc)] : []), ...this._rows([
+    return [...this._rows([
       ['IO type', d.io_type], ['Channels', d.channels], ['HIL channels', cardUse(id, this.lib.channels)],
       ['Connectors', [...new Set((d.connectors ?? []).map(c => c.type.replace(/\s*\(.*\)$/, '')))]], ['Part numbers', d.part_numbers],
     ], 'HIL Connect card pages (cards.json)')];
   }
 
   _compatible(productId) {
-    const c = this.lib.details.compatibles[productId], desc = this.lib.details.products[productId]?.description;
+    const c = this.lib.details.compatibles[productId];
     const link = c?.web_page ? Object.assign(el('a', '', c.web_page.replace(/^https?:\/\//, '').replace(/\/$/, '')), { href: c.web_page, target: '_blank', rel: 'noopener' }) : null;
-    return [...(desc ? [el('p', 'info-desc', desc)] : []), el('h3', 'info-sub', 'HIL Compatible® device'), ...this._rows([
-      ['Manufacturer', c?.manufacturer], ['Applications', c?.applications], ['Works with', c?.hil_devices], ['IO', c?.io_requirements],
+    return [el('h3', 'info-sub', 'HIL Compatible® device'), ...this._rows([
+      ['Manufacturer', c?.manufacturer], ['Applications', c?.applications], ['Works with', worksWith(this.lib, productId)], ['IO', ioText(this.lib, productId, c?.io_requirements)],
       ['Requirements', c?.additional_requirements], ['Web page', link],
     ], 'HIL Compatible dashboard and catalogue')];
   }
 
   _system(s, li) {
     return [el('p', 'info-desc', `Built from a HIL Connect in the Universal configuration and the ${s.manufacturer} controller.`),
-      ...this._rows([['Manufacturer', s.manufacturer], ['Applications', s.applications], ['Works with', s.hil_devices], ['Requirements', s.additional_requirements],
+      ...this._rows([['Manufacturer', s.manufacturer], ['Applications', s.applications], ['Works with', worksWith(this.lib, s.id)], ['Requirements', s.additional_requirements],
         ['Made of', ['HIL Connect, Universal configuration', s.controller ? this.lib.product(s.controller)?.name : `${s.manufacturer} controller`]]], 'HIL Compatible dashboard'),
       ...this._hilConnect(li.cards)];
   }
 
   _thirdParty(productId, generic) {
-    const desc = this.lib.details.products[productId]?.description;
-    return [...(desc ? [el('p', 'info-desc', desc)] : []), el('h3', 'info-sub', 'Key specifications'),
+    return [el('h3', 'info-sub', 'Key specifications'),
       el('p', 'missing', `Specifications: ${MISSING}.`), ...(generic ? [el('p', 'info-note', 'No 3D model yet: shown as a generic rack box of its height.')] : [])];
   }
 }

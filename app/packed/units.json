@@ -7,7 +7,7 @@
    "rows": 1,
    "takes_io": true,
    "hil_devices": [
-    "HIL506",
+    "HIL506+",
     "HIL602+",
     "HIL604",
     "HIL606"
@@ -19,7 +19,7 @@
    "rows": 0,
    "takes_io": false,
    "hil_devices": [
-    "HIL506",
+    "HIL506+",
     "HIL604",
     "HIL606"
    ]
@@ -30,7 +30,7 @@
    "rows": 1,
    "takes_io": true,
    "hil_devices": [
-    "HIL506",
+    "HIL506+",
     "HIL604",
     "HIL606"
    ]
@@ -63,7 +63,7 @@
    "rows": 0,
    "takes_io": false,
    "hil_devices": [
-    "HIL506",
+    "HIL506+",
     "HIL606"
    ]
   },
@@ -73,7 +73,41 @@
    "rows": 1,
    "takes_io": true,
    "hil_devices": [
-    "HIL506",
+    "HIL506+",
+    "HIL606"
+   ]
+  },
+  "epc-m-hil-compatible-500kva-module": {
+   "system": "EPC M HIL Compatible",
+   "io_requirements": "Single Row of IOs",
+   "rows": 1,
+   "takes_io": true,
+   "hil_devices": [
+    "HIL506+",
+    "HIL602+",
+    "HIL604",
+    "HIL606"
+   ]
+  },
+  "epc-m-hil-compatible-system": {
+   "system": "EPC M HIL Compatible",
+   "io_requirements": "Single Row of IOs, through the 500kVA Module",
+   "rows": 0,
+   "takes_io": false,
+   "hil_devices": [
+    "HIL506+",
+    "HIL602+",
+    "HIL604",
+    "HIL606"
+   ]
+  },
+  "remote-io": {
+   "system": "Remote IO",
+   "io_requirements": "Two Rows of IOs",
+   "rows": 2,
+   "takes_io": true,
+   "hil_devices": [
+    "HIL604",
     "HIL606"
    ]
   }
@@ -95,30 +129,10 @@
    "network_ports": 16,
    "ports_source": "product name and description: TP-Link TL-SG1016D, 16 Gigabit ports"
   },
-  "rack-mount-router": {
-   "rack_units": 1,
-   "colour": "graphite",
-   "source": "confirmed by the user 2026-11-18: 1U"
-  },
   "rack-mount-industrial-computer-with-setup": {
    "rack_units": 2,
    "colour": "graphite",
    "source": "description: 2U"
-  },
-  "smart-power-distribution-unit": {
-   "rack_units": 1,
-   "colour": "graphite",
-   "source": "description: 1U"
-  },
-  "programmable-power-supply-3-channel": {
-   "rack_units": 1,
-   "colour": "steel",
-   "source": "confirmed by the user 2026-11-18: 1U"
-  },
-  "rack-mounted-pc-windows": {
-   "rack_units": 3,
-   "colour": "graphite",
-   "source": "confirmed by the user 2026-11-18: 3U"
   }
  },
  "compatibility_aliases": {},
@@ -127,10 +141,9 @@
    "name": "HIL506",
    "model": "HIL506",
    "replaced_by": "hil506-plus",
-   "replacement_name": "HIL506",
+   "replacement_name": "HIL506+",
    "replacement_model": "HIL506plus",
-   "from": "2026-12",
-   "decided": "CBO and CSO, 2026-11-20: the HIL506+ replaces the HIL506 from December; the HIL506 is no longer sold."
+   "from": "2026-12"
   }
  }
 }

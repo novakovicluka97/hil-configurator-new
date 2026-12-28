@@ -6,14 +6,9 @@
 //   line: { key, part, name, qty, note?, included?, made?: [{ part, name }] }
 //   `academic` is packed/academic.json: what a HIL device is called for universities, and the software that comes along.
 
-export const GROUPS = ['HIL devices', 'Interface', 'HIL Compatible® devices', 'Cables and accessories', 'Rack and third-party', 'Software, included'];
-export const TIERS = { base: 'HILCore Base', pro: 'HILCore Pro', max: 'HILCore Max' };
+import { rackId as idOf } from './racks.js';
 
-/** HILCore tiers a device can take: up to its highest tier (the one universities get); HIL101 and HIL404 stop at Pro. */
-export function tiersFor(deviceProduct, academic) {
-  const top = academic?.items?.[deviceProduct]?.tier;
-  return top === 'HILCore Max' ? ['base', 'pro', 'max'] : ['base', 'pro'];
-}
+export const GROUPS = ['HIL devices', 'Interface', 'HIL Compatible® devices', 'Cables and accessories', 'Rack and extras', 'Software, included'];
 
 const UNIVERSAL_ITEM = (confId) => `hil-connect-${confId}-configuration-with-8-modules`;
 
@@ -23,18 +18,16 @@ function cardProduct(lib, cardId) {
   return null;
 }
 
-/** Catalogue product of the rack. Its description names it in `price_list_item` (e.g. "RSV6/42U-60TH"), a field of the hardware team's files. */
+/** Catalogue product of the rack a setup stands in. */
 function rackProduct(lib, rackId) {
-  const item = lib.desc(rackId)?.price_list_item;
-  if (!item) return { id: null, name: lib.product(rackId)?.name ?? rackId };
-  for (const [id, p] of lib.products) if (p.name.endsWith(item)) return { id, name: p.name };
-  return { id: null, name: `Server Rack | ${item}` };
+  for (const [id, p] of lib.products) if (p.kind === 'rack' && idOf(p) === rackId) return { id, name: p.name };
+  return { id: null, name: lib.product(rackId)?.name ?? rackId };
 }
 
 /**
  * mode.academic: a university setup. A HIL device is then listed under its academic name and part number,
- * which carry its highest HILCore tier. Otherwise HILCore Base comes with the device, and a Pro or Max
- * upgrade (item.hilcore) is its own line for sales to look at.
+ * which carry its highest HILCore tier. Otherwise HILCore Base comes with the device; a higher tier is something
+ * to talk about with sales, so the app does not ask for it.
  * mode.extra: desk mode's boards, controllers and cables.
  */
 export function partsList(lib, cfg, layout, cablePlan, academic, mode = {}) {
@@ -51,14 +44,12 @@ export function partsList(lib, cfg, layout, cablePlan, academic, mode = {}) {
     : add(group, id, { part: sku(id), name: lib.product(id)?.name ?? id, ...extra }, qty);
   const included = (key, name, qty = 1) => add('Software, included', key, { part: '', name, included: true }, qty);
   let devices = 0;
-  /** HIL device, and for a commercial setup the Base tier that comes with it and any upgrade asked for. */
-  const device = (id, it) => {
+  /** HIL device, and for a commercial setup the Base tier that comes with it. */
+  const device = (id) => {
     product('HIL devices', id);
     devices++;
     if (mode.academic && A[id]) return;
     included('hilcore-base', 'HILCore Base, with each HIL device');
-    const tier = it.hilcore && it.hilcore !== 'base' && tiersFor(id, academic).includes(it.hilcore) ? it.hilcore : null;
-    if (tier) add('HIL devices', `tier:${id}:${tier}`, { part: '', name: `${TIERS[tier]} for ${lib.product(id)?.name ?? id}`, note: 'needs consultation with sales' });
   };
 
   const byId = new Map(cfg.items.map(i => [i.id, i]));
@@ -71,8 +62,8 @@ export function partsList(lib, cfg, layout, cablePlan, academic, mode = {}) {
       const made = [{ part: sku(uni), name: lib.product(uni)?.name ?? 'HIL Connect, Universal configuration' }];
       made.push(s.controller ? { part: sku(s.controller), name: lib.product(s.controller)?.name ?? s.controller }
         : { part: '', name: `${s.manufacturer} controller (third-party)` });
-      add('HIL Compatible® devices', `sys:${it.system}`, { part: '', name: `${s.name} (negotiated)`, made });
-    } else if (p.model === 'HILConnect_chassis') {
+      add('HIL Compatible® devices', `sys:${it.system}`, { part: sku(it.system), name: `${s.name} (negotiated)`, made });
+    } else if (it.product === 'hil-connect-chassis') {
       const cards = li.cards ?? {};
       const conf = lib.hc.configurations.find(c => Object.keys(c.slots).every(s => c.slots[s] === cards[s]));
       const confItem = conf && lib.product(UNIVERSAL_ITEM(conf.id)) ? UNIVERSAL_ITEM(conf.id) : null;
@@ -85,16 +76,18 @@ export function partsList(lib, cfg, layout, cablePlan, academic, mode = {}) {
         }
       }
     } else if (it.carries) {
-      device(it.carries, it);
+      if (lib.product(it.carries)?.kind === 'hil-device') device(it.carries);
+      else product('Rack and extras', it.carries);
       add('Cables and accessories', 'shelf', { part: '', name: 'Rack shelf, 1U' });
-    } else if (p.kind === 'hil-device') device(it.product, it);
+    } else if (p.kind === 'hil-device') device(it.product);
     else if (p.kind === 'hil-compatible') product('HIL Compatible® devices', it.product);
-    else product('Rack and third-party', it.product);
+    else if (p.kind === 'hil-connect') product('Interface', it.product);
+    else product(p.kind === 'accessory' ? 'Cables and accessories' : 'Rack and extras', it.product);
   }
   // desk mode: boards, controllers and cables on the desk (the desk's HIL devices are listed above)
   for (const x of mode.extra ?? []) {
     if (!x.id) add(x.group, `u:${x.name}`, { part: '', name: x.name, note: x.note }, x.qty ?? 1);   // a plain line, not a catalogue product
-    else if (lib.product(x.id)?.kind === 'third-party') add(x.group, x.id, { part: '', name: lib.product(x.id).name, note: 'third-party, bought separately' }, x.qty ?? 1);
+    else if (['third-party', 'controller'].includes(lib.product(x.id)?.kind)) add(x.group, x.id, { part: '', name: lib.product(x.id).name, note: 'third-party, bought separately' }, x.qty ?? 1);
     else product(x.group, x.id, x.qty ?? 1);
   }
   for (const c of cablePlan?.items ?? []) {
@@ -105,12 +98,12 @@ export function partsList(lib, cfg, layout, cablePlan, academic, mode = {}) {
   // switch port rule: note it on the switch line(s)
   const net = cablePlan?.network;
   if (net?.overflow?.length) {
-    for (const l of groups.get('Rack and third-party').values()) {
+    for (const l of groups.get('Rack and extras').values()) {
       if (lib.units.third_party[l.key]?.network_ports) l.note = `${net.needed} ports needed, ${net.available} available: add another switch`;
     }
   }
   const rack = cfg.rack ? rackProduct(lib, cfg.rack) : null;
-  if (rack) add('Rack and third-party', `rack:${rack.id ?? rack.name}`, { part: sku(rack.id), name: rack.name });
+  if (rack) add('Rack and extras', `rack:${rack.id ?? rack.name}`, { part: sku(rack.id), name: rack.name });
 
   // software that comes with every HIL system
   if (devices) {

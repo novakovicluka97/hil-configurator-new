@@ -16,6 +16,9 @@ _config.php
 node_modules/
 ~$*
 
+# Internal notes about products (lead times and such). The upload script sends them to the server, where only admins can read them.
+/server/api/admin/_notes.json
+
 # What the speed test measured on this PC.
 tests/results/
 

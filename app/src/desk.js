@@ -1,6 +1,6 @@
 // Desk mode: a university lab desk with a stack of one to four HIL devices, a
-// laptop, an oscilloscope, a pegboard of leads, and a parts area holding every
-// interface board and controller that has a model. Rules are in deskmodel.js;
+// laptop, an oscilloscope, a pegboard of leads, and a parts area: one mat with every
+// interface board that has a model, and beside it one with the controllers. Rules are in deskmodel.js;
 // nothing here names a board or a device.
 //
 // Clicks follow one rule: an item lying in the parts area is put to use (a board
@@ -17,6 +17,8 @@ import { toGLB, highlightBox } from './assembly.js';
 import { drawCables } from './cabledraw.js';
 import { deskParallelCable, hsslOf } from './deskcables.js';
 import * as M from './deskmodel.js';
+import { hilKey } from './rackmodel.js';
+import { worksWith } from './fits.js';
 import { textPlane, drawLabel } from './textures.js';
 import { Library } from './library.js';
 import { redraw } from './redraw.js';
@@ -30,7 +32,8 @@ const SCOPE = { x: 0.04, z: -0.29 };              // right of the stack (away fr
 // a board with a dSPACE unit takes the partner spot in front of the unit
 const WORK = { partnerX0: 0.27, partnerZ0: -0.46, partnerSlot: { x: 0.42, z: 0.2 },
   slots: [{ x: HIL_AT.x, z: 0.39 }, { x: 0.0, z: 0.2 }, { x: 0.0, z: 0.39 }, { x: 0.33, z: 0.39 }] };
-const PARTS = { X0: 0.64, MARGIN: 0.025, GAP: 0.022, EDGE: 0.02 };   // mat from X0; its width comes from the footprints
+// the parts area, from X0 to the right: a mat per kind, each as wide as its parts need, with its name along the front edge
+const PARTS = { X0: 0.64, MARGIN: 0.025, GAP: 0.022, EDGE: 0.02, BETWEEN: 0.035, NAME: 0.05, mats: [{ kind: 'board', name: 'Interface boards' }, { kind: 'controller', name: 'Controllers' }] };
 const SWITCH = { x: -1.02, z: -0.14, w: 0.17, h: 0.032, d: 0.1 };      // small generic network switch (scenery, not a catalogue item)
 const STANDOFF = 0.012;                           // a plug-in board on a cable stands on standoffs of this height
 export const DESK_VIEW = {
@@ -183,32 +186,36 @@ export class DeskMode {
     return m;
   }
 
-  /** Rest poses in the parts area from the models' real mesh footprints (guillotine packing); sets PARTS and DESK.X1. */
+  /** Rest poses in the parts area from the models' real mesh footprints (guillotine packing), a mat per kind; sets PARTS.mats and DESK.X1. */
   _packParts(items) {
-    const P = PARTS, { TOP } = DESK;
-    const sz = items.map(it => { const b = Library.box(this.tpl.get(it.id)); return { b, w: b.max.x - b.min.x, d: b.max.z - b.min.z }; });
+    const P = PARTS, { TOP } = DESK, rests = [];
     P.Z0 = DESK.Z0 + P.EDGE; P.Z1 = DESK.Z1 - P.EDGE;
-    const depth = P.Z1 - P.Z0 - 2 * P.MARGIN;
-    const order = sz.map((s, i) => ({ i, ...s })).sort((a, b) => b.w * b.d - a.w * a.d || a.i - b.i);
-    const fit = (W) => {
-      const free = [{ x: 0, z: 0, w: W, d: depth }], at = [];
-      for (const s of order) {
-        free.sort((a, b) => a.z - b.z || a.x - b.x);
-        const r = free.find(f => s.w <= f.w + 1e-6 && s.d <= f.d + 1e-6);
-        if (!r) return null;
-        at[s.i] = { x: r.x, z: r.z };
-        free.splice(free.indexOf(r), 1);
-        if (r.w - s.w - P.GAP > 0.02) free.push({ x: r.x + s.w + P.GAP, z: r.z, w: r.w - s.w - P.GAP, d: s.d });
-        if (r.d - s.d - P.GAP > 0.02) free.push({ x: r.x, z: r.z + s.d + P.GAP, w: r.w, d: r.d - s.d - P.GAP });
-      }
-      return at;
-    };
-    let W = 0.4, at;
-    while (!(at = fit(W))) W += 0.02;
-    P.X1 = P.X0 + W + 2 * P.MARGIN;
-    DESK.X1 = P.X1 + P.EDGE;
-    const x0 = P.X0 + P.MARGIN, z0 = P.Z0 + P.MARGIN;
-    return items.map((_, i) => ({ pos: new THREE.Vector3(x0 + at[i].x - sz[i].b.min.x, TOP + 0.003 - sz[i].b.min.y, z0 + at[i].z - sz[i].b.min.z), quat: new THREE.Quaternion() }));
+    const depth = P.Z1 - P.Z0 - 2 * P.MARGIN - P.NAME;
+    const sz = items.map((it, i) => { const b = Library.box(this.tpl.get(it.id)); return { i, kind: it.kind, b, w: b.max.x - b.min.x, d: b.max.z - b.min.z }; });
+    let x = P.X0;
+    for (const m of P.mats) {
+      const order = sz.filter(s => s.kind === m.kind).sort((a, b) => b.w * b.d - a.w * a.d || a.i - b.i);
+      const fit = (W) => {
+        const free = [{ x: 0, z: 0, w: W, d: depth }], at = [];
+        for (const s of order) {
+          free.sort((a, b) => a.z - b.z || a.x - b.x);
+          const r = free.find(f => s.w <= f.w + 1e-6 && s.d <= f.d + 1e-6);
+          if (!r) return null;
+          at[s.i] = { x: r.x, z: r.z };
+          free.splice(free.indexOf(r), 1);
+          if (r.w - s.w - P.GAP > 0.02) free.push({ x: r.x + s.w + P.GAP, z: r.z, w: r.w - s.w - P.GAP, d: s.d });
+          if (r.d - s.d - P.GAP > 0.02) free.push({ x: r.x, z: r.z + s.d + P.GAP, w: r.w, d: r.d - s.d - P.GAP });
+        }
+        return at;
+      };
+      let W = 0.16, at;
+      while (!(at = fit(W))) W += 0.02;
+      m.X0 = x; m.X1 = x + W + 2 * P.MARGIN;
+      for (const s of order) rests[s.i] = { pos: new THREE.Vector3(x + P.MARGIN + at[s.i].x - s.b.min.x, TOP + 0.003 - s.b.min.y, P.Z0 + P.MARGIN + at[s.i].z - s.b.min.z), quat: new THREE.Quaternion() };
+      x = m.X1 + P.BETWEEN;
+    }
+    DESK.X1 = P.mats[P.mats.length - 1].X1 + P.EDGE;
+    return rests;
   }
 
   async _furniture() {
@@ -221,7 +228,15 @@ export class DeskMode {
     for (const lx of [X0 + 0.05, X1 - 0.05]) for (const lz of [Z0 + 0.05, Z1 - 0.05]) legs.push(box(0.05, TOP - 0.032, 0.05, lx, (TOP - 0.032) / 2, lz));
     legs.push(box(X1 - X0 - 0.12, 0.06, 0.03, cx, TOP - 0.07, Z0 + 0.05), box(0.03, 0.06, Z1 - Z0 - 0.12, X0 + 0.05, TOP - 0.07, cz), box(0.03, 0.06, Z1 - Z0 - 0.12, X1 - 0.05, TOP - 0.07, cz));
     g.add(merged(legs, frame));
-    g.add(merged([box(PARTS.X1 - PARTS.X0, 0.004, PARTS.Z1 - PARTS.Z0, (PARTS.X0 + PARTS.X1) / 2, TOP + 0.002, (PARTS.Z0 + PARTS.Z1) / 2)], rubber, 'PartsMat'));
+    g.add(merged(PARTS.mats.map(m => box(m.X1 - m.X0, 0.004, PARTS.Z1 - PARTS.Z0, (m.X0 + m.X1) / 2, TOP + 0.002, (PARTS.Z0 + PARTS.Z1) / 2)), rubber, 'PartsMats'));
+    this.matNames = PARTS.mats.map(m => {
+      const w = Math.min(0.34, m.X1 - m.X0 - 2 * PARTS.MARGIN), t = textPlane(w, 0.042, 2400, drawLabel(m.name, '#ffffff'), this.viewer.renderer);
+      t.rotation.x = -Math.PI / 2;
+      t.position.set(m.X0 + PARTS.MARGIN + w / 2, TOP + 0.0045, PARTS.Z1 - 0.032);
+      t.userData.name = m.name;
+      g.add(t);
+      return t;
+    });
 
     // pegboard along the back edge with hooks: test leads, BNC cables, scope probes and spare flat HIL IO cables
     const PW = X1 - X0 - 0.3, PH = 0.62, py0 = TOP + 0.16, pz = Z0 + 0.012;
@@ -326,20 +341,6 @@ export class DeskMode {
     this.netSwitch = sw;
     g.add(sw);
 
-    // optional external monitor with HIL SCADA, behind the laptop (off by default)
-    const mon = new THREE.Group(); mon.name = 'ExternalMonitor';
-    const SW = 0.531, SH = 0.299;
-    mon.add(merged([box(SW + 0.024, SH + 0.034, 0.022, 0, 0.13 + SH / 2 + 0.008, 0), box(SW * 0.5, SH * 0.5, 0.03, 0, 0.13 + SH / 2, -0.024),
-      box(0.05, 0.16, 0.025, 0, 0.09, -0.04), box(0.22, 0.012, 0.17, 0, 0.006, -0.03)], dark));
-    const ms = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH), new THREE.MeshStandardMaterial({ map: await shot(spec.right_monitor), roughness: 0.35 }));
-    ms.material.emissiveMap = ms.material.map; ms.material.emissive = new THREE.Color(0xffffff); ms.material.emissiveIntensity = 0.45;
-    ms.position.set(0, 0.13 + SH / 2 + 0.008, 0.0115);
-    mon.add(ms);
-    mon.position.set(-1.0, TOP, -0.33); mon.rotation.y = 0.2;
-    mon.visible = false;
-    this.monitor = mon;
-    g.add(mon);
-
     const sh = blob(3.0, 1.5, 0.13); sh.position.set(cx, 0.001, cz); g.add(sh);   // faint: the real shadow comes from the main light
     return g;
   }
@@ -419,6 +420,7 @@ export class DeskMode {
       d.label.visible = !!this.cfg.cluster && this.devs.length > 1;
       d.label.userData.redraw?.(drawLabel(`ID ${d.i}`, this.theme?.accent ?? '#e90c17'));
     }
+    for (const t of this.matNames ?? []) t.userData.redraw(drawLabel(t.userData.name, '#ffffff'));   // drawn again once the page font is in
   }
 
   // ---------- poses ----------
@@ -506,9 +508,11 @@ export class DeskMode {
     return { pos, quat: ap.quat, off: pos.clone().addScaledVector(ap.dir, -(ap.a.travel_mm ?? 80) / 1000) };
   }
 
-  _partnerPose(device) {
+  /** `before`: the controllers that already stand there; the next one stands in front of them. */
+  _partnerPose(device, before = []) {
+    const taken = before.reduce((z, c) => { const b = this.lib.desc(c)?.bbox_mm; return z + (b ? (b.ymax - b.ymin) / 1000 : 0.2) + 0.02; }, 0);
     const d = this.lib.desc(device)?.bbox_mm ?? { xmin: -100, xmax: 100, ymin: -100, ymax: 100, zmin: 0 };
-    const pos = new THREE.Vector3(WORK.partnerX0 - d.xmin / 1000, DESK.TOP - d.zmin / 1000, WORK.partnerZ0 + d.ymax / 1000);
+    const pos = new THREE.Vector3(WORK.partnerX0 - d.xmin / 1000, DESK.TOP - d.zmin / 1000, WORK.partnerZ0 + taken + d.ymax / 1000);
     return { pos, quat: new THREE.Quaternion(), off: pos.clone().add(new THREE.Vector3(0, 0.05, 0)) };
   }
 
@@ -608,7 +612,6 @@ export class DeskMode {
     const stackChanged = cfg.devices.join(',') !== this.cfg.devices.join(',') || !this.devs.length;
     this.cfg = cfg;
     await this._placeDevices();
-    this.monitor.visible = !!cfg.monitor;
     this.netSwitch.visible = cfg.devices.length > 1;
     this._labels();
     if (this.target && !M.rows(this.data, cfg).some(r => r.anchor === this.target)) this.target = null;
@@ -636,7 +639,7 @@ export class DeskMode {
       if (b) place(b, this._boardPose(e), e.mode === 'desk' ? 'desk' : 'plug', { board: e.board });
       const pick = (c, at) => { const all = copies(c).filter(x => !seen.has(x.key)); return all.find(x => x.where?.board === e.board && x.where?.seat === at) ?? all.find(x => x.at === 'rest') ?? all[0]; };
       e.seats.forEach((c, i) => { const o = c && pick(c, i); if (o) place(o, this._seatPose(e, i), 'seat', { board: e.board, seat: i }); });
-      if (e.partner) { const o = pick(e.partner, 'partner'); if (o) place(o, this._partnerPose(e.partner), 'desk', { board: e.board, seat: 'partner' }); }
+      if (e.partner) { const o = pick(e.partner, 'partner'); if (o) place(o, this._partnerPose(e.partner, this.cfg.boards.slice(0, this.cfg.boards.indexOf(e)).map(b => b.partner).filter(Boolean)), 'desk', { board: e.board, seat: 'partner' }); }
     }
     for (const o of this.objs.values()) {
       if (seen.has(o.key)) continue;
@@ -779,7 +782,7 @@ export class DeskMode {
         const a = this.devs[k], b = this.devs[k + 1], ha = hsslOf(a.desc), hb = hsslOf(b.desc);
         if (!ha || !hb) continue;
         const pa = mm(this._devPoint(a, { x: ha.hssl1[0], y: ha.hssl1[1], z: ha.hssl1[2] })), pb = mm(this._devPoint(b, { x: hb.hssl2[0], y: hb.hssl2[1], z: hb.hssl2[2] }));
-        const c = deskParallelCable(this.lib, a.devName, pa, pb, Math.max(pa[1], pb[1]) + 34 + k * 6);
+        const c = deskParallelCable(this.lib, hilKey(this.lib, a.product), hilKey(this.lib, b.product), pa, pb, Math.max(pa[1], pb[1]) + 34 + k * 6);
         list.push({ id: `par${k}`, type: 'par', radius: 3.5, route: c.route });
         plan.par.push({ product: c.product, name: c.productName ?? `paralleling cable, ${c.lengthM.toFixed(2)} m (no ${c.hssl} cable that long)`, lengthM: c.fitM ?? c.lengthM, hssl: c.hssl });
         plan.counts.par++;
@@ -933,7 +936,7 @@ export class DeskMode {
   select(key) {
     this.selected = key && (key.startsWith('dev:') || this.objs.get(key)?.at === 'placed') ? key : null;
     this._showSelection();
-    for (const li of document.querySelectorAll('#desk-parts li')) li.classList.toggle('sel', li.dataset.key === this.selected);
+    for (const li of document.querySelectorAll('.desk-parts li[data-key]')) li.classList.toggle('sel', li.dataset.key === this.selected);
     this.onSelect(this.selected);
   }
 
@@ -990,14 +993,14 @@ export class DeskMode {
     const r = M.canStack(this.data, next);
     if (!r.ok) return this._render([r.reason + (r.rack ? '.' : ''), 'warn', r.rack ? { label: 'Switch to rack mode', run: () => this.onRackMode() } : null]);
     const lost = this.cfg.boards.filter(b => !M.setDevices(this.data, this.cfg, next).boards.some(x => x.board === b.board)).length;
-    this.commit({ ...this.cfg, devices: next, cluster: this.cfg.cluster && next.length > 1 },
+    this.commit({ ...this.cfg, devices: next, cluster: this.cfg.cluster && M.canCluster(this.data, next) },
       [`${next.length} device${next.length > 1 ? 's' : ''} on the desk.${lost ? ` ${lost} board${lost > 1 ? 's' : ''} went back to the parts area.` : ''}`, 'ok']);
   }
 
   /** Every device of the stack becomes `product`. */
   setModel(product) {
     const next = this.cfg.devices.map(() => product);
-    this.commit({ ...this.cfg, devices: next }, [`${next.length > 1 ? `${next.length} × ` : ''}${this.name(product)} on the desk.`, 'ok']);
+    this.commit({ ...this.cfg, devices: next, cluster: this.cfg.cluster && M.canCluster(this.data, next) }, [`${next.length > 1 ? `${next.length} × ` : ''}${this.name(product)} on the desk.`, 'ok']);
   }
 
   /** One device of a mixable stack becomes `product`. */
@@ -1037,10 +1040,10 @@ export class DeskMode {
     for (const p of d.ports ?? []) types[portType(p)] = (types[portType(p)] ?? 0) + 1;
     const pairs = this.data.onBoard.filter(p => p.board === o.id || p.controller === o.id).map(p => this.name(p.board === o.id ? p.controller : p.board));
     const rows = [['Part number', det?.sku ?? d.sku ?? null], ['Manufacturer', d.manufacturer ?? null], ['Mounting', d.mounting ?? (o.kind === 'controller' ? 'seated on a board' : null)],
-      ['Seats', (d.seat_anchors ?? []).map(s => s.name)], ['Ports', Object.entries(types).map(([t, n]) => `${n} × ${t}`)], ['Goes with', [...new Set(pairs)]]];
+      ['Seats', (d.seat_anchors ?? []).map(s => s.name)], ['Ports', Object.entries(types).map(([t, n]) => `${n} × ${t}`)], ['Goes with', [...new Set(pairs)]], ['Works with', o.kind === 'board' ? worksWith(this.lib, o.id) : []]];
     if (o.kind === 'board' && e?.mode === 'desk') rows.push(['Cable', M.needsGenderChanger(this.lib, o.id) ? 'HIL IO cable set and a DIN41612 gender changer set' : 'HIL IO cable set']);
     const notes = [...(d.notes ?? []), ...(d.not_modelled ? [`Not modelled: ${d.not_modelled}`] : []), ...(d.note ? [d.note] : [])];
-    return { id: o.id, title: this.name(o.id), kind, rows, desc: det?.description || '', notes, actions,
+    return { id: o.id, title: this.name(o.id), kind, rows, notes, actions,
       hide: o.kind === 'board' && e?.mode !== 'desk' ? this._hidden(o.id) : [] };
   }
 
@@ -1054,7 +1057,7 @@ export class DeskMode {
     const boxOf = (obj) => { obj.updateMatrixWorld(true); const b = new THREE.Box3(); obj.traverse(m => { if (m.isMesh && shown(m)) b.expandByObject(m); }); return b; };
     const units = [];
     for (const d of this.devs) units.push({ name: `${d.devName} (ID ${d.i})`, box: boxOf(d.obj), ground: d.i === 0, key: `dev:${d.i}`, dev: d });
-    for (const n of ['Oscilloscope', 'Laptop', 'ExternalMonitor', 'NetworkSwitch']) { const o = this.group.getObjectByName(n); if (o && shown(o)) units.push({ name: n, box: boxOf(o), ground: true, key: n }); }
+    for (const n of ['Oscilloscope', 'Laptop', 'NetworkSwitch']) { const o = this.group.getObjectByName(n); if (o && shown(o)) units.push({ name: n, box: boxOf(o), ground: true, key: n }); }
     for (const o of this.objs.values()) {
       const e = o.where && M.placedBoard(this.cfg, o.where.board);
       const ground = o.at === 'rest' || o.where?.seat === 'partner' || (o.kind === 'board' && e?.mode === 'desk');
@@ -1097,7 +1100,6 @@ export class DeskMode {
     $('#desk-count-plus').addEventListener('click', () => this.setCount(this.cfg.devices.length + 1));
     $('#desk-cluster').addEventListener('change', (e) => this.commit({ ...this.cfg, cluster: e.target.checked },
       [e.target.checked ? `The ${this.cfg.devices.length} devices run as one cluster: paralleling cables at the back, IDs 0 to ${this.cfg.devices.length - 1}.` : 'The devices run independently: no paralleling cables.', 'ok']));
-    $('#desk-monitor').addEventListener('change', (e) => this.apply({ ...this.cfg, monitor: e.target.checked }));
     $('#desk-clear').addEventListener('click', () => this.commit({ ...this.cfg, boards: [] }, ['Everything back in the parts area. Undo brings it back.', 'ok']));
     $('#desk-undo').addEventListener('click', () => this.undo());
     $('#desk-redo').addEventListener('click', () => this.redo());
@@ -1121,8 +1123,8 @@ export class DeskMode {
     $('#desk-count').textContent = String(n);
     $('#desk-count-minus').disabled = n <= 1;
     $('#desk-cluster').checked = !!c.cluster;
-    $('#desk-cluster').disabled = n < 2;
-    $('#desk-monitor').checked = !!c.monitor;
+    $('#desk-cluster').disabled = n < 2 || !M.canCluster(this.data, c.devices);
+    $('#desk-cluster').title = n > 1 && $('#desk-cluster').disabled ? 'These HIL devices can\'t be paralleled with each other.' : '';
     $('#desk-undo').disabled = !this.past.length;
     $('#desk-redo').disabled = !this.future.length;
     const msg = $('#desk-msg');
@@ -1136,7 +1138,7 @@ export class DeskMode {
     for (let i = n - 1; i >= 0; i--) {
       const head = el('li', 'dev-head'), d = c.devices[i];
       head.append(el('span', 'nm', `${n > 1 ? `ID ${i} · ` : ''}${this.name(d)}`));
-      const group = this.data.deviceChoices.filter(x => x !== d && M.mixable(this.data, x, d));
+      const group = this.data.deviceChoices.filter(x => x !== d && M.canStack(this.data, c.devices.map((y, k) => (k === i ? x : y))).ok);
       if (n > 1 && group.length) {
         const sel = el('select', 'dev-model'); sel.setAttribute('aria-label', `Model of device ID ${i}`);
         for (const x of [d, ...group]) { const op = el('option', '', this.name(x)); op.value = x; sel.append(op); }
@@ -1158,9 +1160,8 @@ export class DeskMode {
       }
     }
     rowsUl.replaceChildren(...rowEls);
-    const ul = $('#desk-parts'), parts = [];
-    if (this.objs) {
-      const all = [...this.objs.values()];
+    for (const [list, kind] of [['#desk-boards', 'board'], ['#desk-controllers', 'controller']]) {
+      const all = [...this.objs?.values() ?? []].filter(o => o.kind === kind), parts = [];
       for (const o of [...all.filter(x => x.at === 'placed'), ...all.filter(x => x.at !== 'placed')]) {
         const li = el('li'); li.dataset.key = o.key;
         const b = el('button', 'part-row'); b.type = 'button';
@@ -1184,8 +1185,8 @@ export class DeskMode {
         li.classList.toggle('sel', o.key === this.selected);
         parts.push(li);
       }
+      $(list).replaceChildren(...parts);
     }
-    ul.replaceChildren(...parts);
     $('#desk-note').textContent = this.target ? `The next board goes to ${M.rowLabel(this.data, c, this.target)}. Esc clears the choice.`
       : !c.boards.length ? 'Click a board to put it on the first free row from the top, or choose a row (or a device) first.'
       : 'Click an item in use to select it; Delete removes it.';

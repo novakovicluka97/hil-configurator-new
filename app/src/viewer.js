@@ -16,12 +16,12 @@ const AFTER_INPUT = 20;
 const SLOW_MS = 26;
 
 // The start view of rack mode: close enough that the rack fills most of the height, on any screen at least
-// `fitAspect` wide. On a narrower screen the camera steps back until desk, rack and figure fit again (reset()).
+// `fitAspect` wide. On a narrower screen the camera steps back until desk, rack and dimensions fit again (reset()).
 export const STOCK_VIEW = {
   position: new THREE.Vector3(1.24, 1.53, 3.95),
   target: new THREE.Vector3(-0.15, 1.0, -0.1),
   fitAspect: 1.3,
-  // snapped views: whole rack, desk and figure in frame
+  // snapped views: whole rack and desk in frame
   snapTarget: (view) => view === 'top' ? new THREE.Vector3(-0.15, 1.0, -0.2)
     : new THREE.Vector3(view === 'front' || view === 'back' ? -0.15 : 0, 1.0, -0.24),
   snapDist: (view) => view === 'top' ? 4.8 : view === 'left' || view === 'right' ? 3.8 : 4.1,
@@ -217,12 +217,13 @@ export class Viewer {
   /**
    * Glide to a box (the selected unit): look at its middle, from the side the camera is on now. If the box is small
    * in the picture the camera comes closer, to where the box and some of its surroundings fill the view. It never backs away.
+   * `all`: the whole box has to be in the picture, so here the camera backs away when it must, and never comes closer.
    */
-  focus(box) {
+  focus(box, all = false) {
     const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
     const off = this.camera.position.clone().sub(this.controls.target), dist = off.length(), lens = 2 * half(this.camera.fov);
     const want = Math.max(2.0, size.y / 0.4 / lens, Math.max(size.x, size.z) / 0.5 / (lens * this.camera.aspect));
-    this._go(c.clone().add(off.normalize().multiplyScalar(dist > want * 1.2 ? want : dist)), c, true);
+    this._go(c.clone().add(off.normalize().multiplyScalar(all ? Math.max(dist, want * 0.62) : dist > want * 1.2 ? want : dist)), c, true);
   }
 
   /** Switch to another mode's stock view (and its snap framing). */
@@ -300,7 +301,9 @@ export class Viewer {
     const r = this.renderer.domElement.getBoundingClientRect();
     const ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), this.camera);
-    const hits = ray.intersectObjects(this.pickables.filter(o => o.visible), false);
+    // a hidden door or side panel is not in the way: what counts is whether the piece and everything it hangs on is shown
+    const shown = (o) => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
+    const hits = ray.intersectObjects(this.pickables.filter(shown), false);
     for (const h of hits) {
       if (h.object.userData.cable != null) return { cable: h.object.userData.cable };
       if (h.object.userData.items && h.instanceId != null) return h.object.userData.items[h.instanceId];

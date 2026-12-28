@@ -1,0 +1,404 @@
+{
+ "name": "EPC M HIL Compatible System (2U)",
+ "manufacturer": "Typhoon HIL",
+ "model_file": "epc-m-hil-compatible-system.glb",
+ "rack_units": 2,
+ "rack_unit_mm": 44.45,
+ "node_groups": {
+  "hide_in_rack": [],
+  "optional_for_lightweight": [],
+  "all": [
+   "Body",
+   "Handles",
+   "FrontControls",
+   "BackPorts"
+  ]
+ },
+ "product_id": "epc-m-hil-compatible-system",
+ "dimensions_mm": {
+  "width_overall": 482.6,
+  "width_body": 430,
+  "height_body": 88.1,
+  "depth_body": 500,
+  "depth_overall": 557.1
+ },
+ "front_ports": [
+  {
+   "name": "Fast_Stop",
+   "label": "FAST STOP (red mushroom button)",
+   "face": "front",
+   "center_mm": {
+    "x": -0.6,
+    "y": -18.5,
+    "z": 44.6
+   },
+   "size_mm": {
+    "x": 25.8,
+    "y": 16,
+    "z": 25.8
+   }
+  },
+  {
+   "name": "Power_Switch",
+   "label": "Power switch (rocker)",
+   "face": "front",
+   "center_mm": {
+    "x": 159.6,
+    "y": -8.5,
+    "z": 71.6
+   },
+   "size_mm": {
+    "x": 30.8,
+    "y": 6,
+    "z": 15
+   }
+  },
+  {
+   "name": "LED_1",
+   "label": "Status LED",
+   "face": "front",
+   "center_mm": {
+    "x": 127.5,
+    "y": -4.1,
+    "z": 71.9
+   },
+   "size_mm": {
+    "x": 5.2,
+    "y": 1.6,
+    "z": 5.2
+   }
+  },
+  {
+   "name": "LED_2",
+   "label": "Status LED",
+   "face": "front",
+   "center_mm": {
+    "x": 127.5,
+    "y": -4.1,
+    "z": 57.5
+   },
+   "size_mm": {
+    "x": 5.2,
+    "y": 1.6,
+    "z": 5.2
+   }
+  },
+  {
+   "name": "LED_3",
+   "label": "Status LED",
+   "face": "front",
+   "center_mm": {
+    "x": 127.5,
+    "y": -4.1,
+    "z": 43.2
+   },
+   "size_mm": {
+    "x": 5.2,
+    "y": 1.6,
+    "z": 5.2
+   }
+  },
+  {
+   "name": "LED_4",
+   "label": "Status LED",
+   "face": "front",
+   "center_mm": {
+    "x": 127.5,
+    "y": -4.1,
+    "z": 28.8
+   },
+   "size_mm": {
+    "x": 5.2,
+    "y": 1.6,
+    "z": 5.2
+   }
+  },
+  {
+   "name": "LED_5",
+   "label": "Status LED",
+   "face": "front",
+   "center_mm": {
+    "x": 127.5,
+    "y": -4.1,
+    "z": 14.4
+   },
+   "size_mm": {
+    "x": 5.2,
+    "y": 1.6,
+    "z": 5.2
+   }
+  }
+ ],
+ "back_ports": [
+  {
+   "name": "Port_Mains",
+   "label": "Mains inlet (IEC C14)",
+   "face": "rear",
+   "center_mm": {
+    "x": 176.3,
+    "y": 504,
+    "z": 31.2
+   },
+   "size_mm": {
+    "x": 30.6,
+    "y": 4,
+    "z": 33.9
+   }
+  },
+  {
+   "name": "M1L",
+   "label": "M1L connector",
+   "face": "rear",
+   "center_mm": {
+    "x": 129.9,
+    "y": 512,
+    "z": 54.7
+   },
+   "size_mm": {
+    "x": 27.3,
+    "y": 12,
+    "z": 10.9
+   }
+  },
+  {
+   "name": "M2L",
+   "label": "M2L connector",
+   "face": "rear",
+   "center_mm": {
+    "x": 90.6,
+    "y": 512,
+    "z": 54.7
+   },
+   "size_mm": {
+    "x": 27.3,
+    "y": 12,
+    "z": 10.9
+   }
+  },
+  {
+   "name": "M3L",
+   "label": "M3L connector",
+   "face": "rear",
+   "center_mm": {
+    "x": 51.3,
+    "y": 512,
+    "z": 54.7
+   },
+   "size_mm": {
+    "x": 27.3,
+    "y": 12,
+    "z": 10.9
+   }
+  },
+  {
+   "name": "M4L",
+   "label": "M4L connector",
+   "face": "rear",
+   "center_mm": {
+    "x": 12,
+    "y": 512,
+    "z": 54.7
+   },
+   "size_mm": {
+    "x": 27.3,
+    "y": 12,
+    "z": 10.9
+   }
+  },
+  {
+   "name": "M5L",
+   "label": "M5L connector",
+   "face": "rear",
+   "center_mm": {
+    "x": -27.3,
+    "y": 512,
+    "z": 54.7
+   },
+   "size_mm": {
+    "x": 27.3,
+    "y": 12,
+    "z": 10.9
+   }
+  },
+  {
+   "name": "M6L",
+   "label": "M6L connector",
+   "face": "rear",
+   "center_mm": {
+    "x": -66,
+    "y": 512,
+    "z": 54.7
+   },
+   "size_mm": {
+    "x": 27.3,
+    "y": 12,
+    "z": 10.9
+   }
+  },
+  {
+   "name": "M1R",
+   "label": "M1R connector",
+   "face": "rear",
+   "center_mm": {
+    "x": 129.9,
+    "y": 512,
+    "z": 34.5
+   },
+   "size_mm": {
+    "x": 27.3,
+    "y": 12,
+    "z": 10.9
+   }
+  },
+  {
+   "name": "M2R",
+   "label": "M2R connector",
+   "face": "rear",
+   "center_mm": {
+    "x": 90.6,
+    "y": 512,
+    "z": 34.5
+   },
+   "size_mm": {
+    "x": 27.3,
+    "y": 12,
+    "z": 10.9
+   }
+  },
+  {
+   "name": "M3R",
+   "label": "M3R connector",
+   "face": "rear",
+   "center_mm": {
+    "x": 51.3,
+    "y": 512,
+    "z": 34.5
+   },
+   "size_mm": {
+    "x": 27.3,
+    "y": 12,
+    "z": 10.9
+   }
+  },
+  {
+   "name": "M4R",
+   "label": "M4R connector",
+   "face": "rear",
+   "center_mm": {
+    "x": 12,
+    "y": 512,
+    "z": 34.5
+   },
+   "size_mm": {
+    "x": 27.3,
+    "y": 12,
+    "z": 10.9
+   }
+  },
+  {
+   "name": "M5R",
+   "label": "M5R connector",
+   "face": "rear",
+   "center_mm": {
+    "x": -27.3,
+    "y": 512,
+    "z": 34.5
+   },
+   "size_mm": {
+    "x": 27.3,
+    "y": 12,
+    "z": 10.9
+   }
+  },
+  {
+   "name": "M6R",
+   "label": "M6R connector",
+   "face": "rear",
+   "center_mm": {
+    "x": -66,
+    "y": 512,
+    "z": 34.5
+   },
+   "size_mm": {
+    "x": 27.3,
+    "y": 12,
+    "z": 10.9
+   }
+  },
+  {
+   "name": "Round_1",
+   "label": "Round connector",
+   "face": "rear",
+   "center_mm": {
+    "x": -123.9,
+    "y": 514.6,
+    "z": 64.8
+   },
+   "size_mm": {
+    "x": 24,
+    "y": 14.6,
+    "z": 24
+   }
+  },
+  {
+   "name": "Round_2",
+   "label": "Round connector",
+   "face": "rear",
+   "center_mm": {
+    "x": -152,
+    "y": 514.6,
+    "z": 64.8
+   },
+   "size_mm": {
+    "x": 21.2,
+    "y": 14.6,
+    "z": 21.2
+   }
+  },
+  {
+   "name": "Round_3",
+   "label": "Round connector",
+   "face": "rear",
+   "center_mm": {
+    "x": -123.9,
+    "y": 514.6,
+    "z": 24.7
+   },
+   "size_mm": {
+    "x": 24,
+    "y": 14.6,
+    "z": 24
+   }
+  },
+  {
+   "name": "Round_4",
+   "label": "Round connector",
+   "face": "rear",
+   "center_mm": {
+    "x": -152,
+    "y": 514.6,
+    "z": 24.7
+   },
+   "size_mm": {
+    "x": 24,
+    "y": 14.6,
+    "z": 24
+   }
+  },
+  {
+   "name": "Round_5",
+   "label": "Round connector",
+   "face": "rear",
+   "center_mm": {
+    "x": -180.2,
+    "y": 514.6,
+    "z": 24.7
+   },
+   "size_mm": {
+    "x": 24,
+    "y": 14.6,
+    "z": 24
+   }
+  }
+ ]
+}
