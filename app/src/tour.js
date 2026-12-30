@@ -16,24 +16,24 @@ const GUIDES = {
     ['#mode', 'Rack, Desk or HIL Connect', 'Pick what you build: a full rack, a small setup on a desk, or a HIL Connect with your own mix of cards.', 'left'],
     ['#tour-rack', 'Your rack', 'Give it a name, open a ready-made rack to start from, and choose its size. The small buttons undo, redo, empty the rack, save it, and copy a link to it.', 'left'],
     ['#tour-add', 'Add a product', 'Search or filter the list. Click the + next to a product, or drag it onto the rack. Try it now.', 'left'],
-    ['#tour-map', 'Your rack, to scale', 'Click a unit to select it. Drag it to move it, or use the small buttons that appear on it in the 3D view.', 'left'],
+    ['#tour-map', '2D view', 'Click a unit to select it. Drag it to move it, or use the small buttons that appear on it in the 3D view.', 'left'],
     ['#tour-cables', 'Cables', 'A new unit connects itself to the nearest HIL device. To change that, select a unit and click its cable button, then pick a green unit. The ✕ takes a cable off.', 'left'],
     ['#rfq', 'Request a Quote', 'Done building? This button sends the setup to Typhoon HIL®. You also get a PDF with pictures and the parts list.', 'top', { look: true }],
   ],
   desk: [
     ['#view', 'Your desk setup', 'A small setup on a lab desk. Drag to turn it, scroll or pinch to zoom.', 'over', { corner: true }],
-    ['#tour-desk-hil', 'HIL devices', 'Pick the HIL device and how many you need, from one to four.', 'left'],
-    ['#desk-rows', 'Rows, top to bottom', 'Each device has two rows. Choose the row you want to fill.', 'left'],
-    ['#desk-boards', 'Boards and controllers', 'Click a board to put it on the chosen row. The controllers are in the next list: a controller sits on its board.', 'left'],
+    ['#tour-desk-hil', 'Your desk', 'Give it a name, pick the HIL device and how many you need. The small buttons undo, redo, empty the desk, save it, and copy a link to it.', 'left'],
+    ['#desk-map', '2D view', 'The same stack from the side. Click a + to see which boards fit there. Then add a controller the same way. You can use a board as often as there is room.', 'left'],
+    ['#desk-parts-slot', 'Parts list', 'Everything on the desk that is part of your setup. It follows every change.', 'left'],
     ['#rfq', 'Request a Quote', 'Done? This button sends the setup to Typhoon HIL®.', 'top', { look: true }],
   ],
   hilconnect: [
     ['#view', 'Your HIL Connect', 'You see it from behind, where the cards go in. Drag to turn it.', 'over', { corner: true }],
     ['#hc-presets', 'Start from', 'Begin with a ready mix of cards, or with an empty one.', 'left'],
     ['#hc-slots', 'Slots', 'Pick the slot you want to fill or change.', 'left'],
-    ['#hc-picker', 'Cards', 'Then pick the card for that slot.', 'left'],
+    ['#hc-picker', 'Cards', 'Then pick the card for that slot. The dark one is in the slot now.', 'left'],
     ['#hc-meter', 'Channels', 'Shows how many HIL channels your cards use, and the limit.', 'left'],
-    ['#tour-hc-done', 'Put it in the rack', 'When it is ready, these buttons place it in your rack.', 'left', { look: true }],
+    ['#tour-hc-done', 'Save it or use it', 'Give it a name and save it for later, or add it to your rack straight away.', 'left', { look: true }],
   ],
 };
 
@@ -74,6 +74,8 @@ function toTop(el) {
   const y = el.closest('.stage') ? 0 : el.getBoundingClientRect().top + scrollY - 14;
   scrollTo({ top: Math.max(0, y) });
 }
+/** Phone: spare room under the page while the guide runs. Without it a control at the very end cannot scroll up from under the text. */
+function spareRoom(on) { const p = document.querySelector('.panel'); if (p) p.style.paddingBottom = on ? '80vh' : ''; }
 const touchWords = (t) => t.replace('scroll or pinch', 'pinch').replace(/Click/g, 'Tap').replace(/click/g, 'tap');
 
 let open = false;
@@ -104,14 +106,15 @@ export async function startGuide(name, ensure = null) {
       onNextClick: async () => { await ensure?.(); d.moveNext(); },
       onPrevClick: async () => { await ensure?.(); d.movePrevious(); },
       onDestroyed: () => {
-        open = false; unblur();
+        open = false; unblur(); spareRoom(false);
         document.querySelector('.panel')?.scrollTo({ top: 0 });
         if (phone) scrollTo({ top: 0 });
         try { localStorage.setItem(SEEN(name), '1'); } catch {}
       },
     });
+    if (phone) spareRoom(true);
     d.drive();
-  } catch (e) { open = false; console.warn('The guide could not start:', e); }
+  } catch (e) { open = false; spareRoom(false); console.warn('The guide could not start:', e); }
 }
 
 /** First time in this mode: its guide starts by itself. Afterwards only from the "Guide" button. */

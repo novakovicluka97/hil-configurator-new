@@ -1,6 +1,6 @@
 {
  "note": "HIL channels each HIL Connect card takes from the backplane (AO, AI, DO, DI). Written 2026-11-18 from the card pages saved under ..\\freecad\\HILConnect\\. The limits themselves stay in rules.json (hil_connect.backplane_channel_limits); tools/pack_models.py joins both into app/packed/hilconnect-channels.json.",
- "counting_rule": "Per channel type: fixed cards are wired to their own channels and add up. Selectable cards choose their driving channels with switches; among themselves they need separate channels, but they may share channels with the fixed cards. Used = max(sum of fixed, sum of selectable). Cards with no entry, or an empty one, use no HIL channels (CAN- or Ethernet-controlled cards, PSU cards, blank panel) and don't count.",
+ "counting_rule": "Per channel type: fixed cards are wired to their own channels and add up. Selectable cards choose their channels with switches; among themselves they need separate channels. For outputs (AO, DO) they may share channels with the fixed cards: used = max(sum of fixed, sum of selectable). For inputs (AI, DI) nothing can be shared, because two cards would drive the same HIL input: used = the sum of all. `selectable`: the channel types a switch on the card picks. `shared`: channel types of a card that switches on it can free, so they never keep another card out. `first`: the first channel a card is wired to, when it is not 1. Cards with no entry, or an empty one, use no HIL channels (CAN- or Ethernet-controlled cards, PSU cards, blank panel) and don't count.",
  "rule_decided": "Groups rule chosen by the user on 2026-11-18, because simply adding the channels would put the official Universal configuration at 64 of 32 AO.",
  "cards": {
   "analog-input": {
@@ -17,12 +17,19 @@
   },
   "bms-analog-output": {
    "AO": 16,
-   "source": "page: 16 analog outputs controlled by 16 HIL AO channels (the 2 PSU rails use none)"
+   "source": "page: 16 analog outputs controlled by 16 HIL AO channels (the 2 PSU rails use none); pinout: AO17 to AO32",
+   "first": {
+    "AO": 17
+   }
   },
   "bms-digital": {
    "DI": 16,
    "DO": 16,
-   "source": "page: 16 inputs on 16 HIL DI channels, 16 relay outputs on 16 HIL DO channels"
+   "first": {
+    "DI": 17,
+    "DO": 17
+   },
+   "source": "page: 16 inputs on 16 HIL DI channels, 16 relay outputs on 16 HIL DO channels; pinout: DI17 to DI32 and DO17 to DO32, no switch"
   },
   "digital-input": {
    "DI": 32,
@@ -34,29 +41,35 @@
   },
   "fiber-optic-input": {
    "DI": 16,
-   "source": "page: 16 inputs linked to 16 HIL DI channels"
+   "selectable": ["DI"],
+   "source": "page: 16 inputs linked to 16 HIL DI channels; a switch on the card picks DI1..16 or DI17..32"
   },
   "fiber-optic-output": {
    "DO": 16,
-   "source": "page: 16 outputs linked to 16 HIL DO channels"
+   "selectable": ["DO"],
+   "source": "page: 16 outputs linked to 16 HIL DO channels; a switch on the card picks DO1..16 or DO17..32"
   },
   "dual-resolver": {
+   "AO": 4,
    "AI": 16,
-   "source": "assumed: the page says 'up to 16 analog input channels'"
+   "shared": [
+    "AO"
+   ],
+   "source": "page: 16 analog inputs; as delivered the two resolver channels use AO1 to AO4 and AI1, AI2, and switches on the card can free them"
   },
   "current-output": {
    "AO": 8,
-   "selectable": true,
+   "selectable": ["AO"],
    "source": "page: 8 outputs linked to 8 HIL AO channels; drive channel selection in groups of 8"
   },
   "high-voltage": {
    "AO": 8,
-   "selectable": true,
+   "selectable": ["AO"],
    "source": "page: 8 outputs linked to 8 HIL AO channels; drive channel selection in groups of 8"
   },
   "shunt-emulator": {
    "AO": 2,
-   "selectable": true,
+   "selectable": ["AO"],
    "source": "page: 2 outputs; DIP switches select the driving HIL AO channels"
   },
   "can-relay-output": {

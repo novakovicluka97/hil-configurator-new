@@ -2,59 +2,60 @@
   "format": "hil-visualizer/configuration",
   "version": 2,
   "scene": "rack",
-  "rack": "rack-42u",
+  "rack": "rack-33u-80",
   "cables": {
     "rings": []
   },
   "testbedName": "Typhoon HIL e-Drive Testbed",
   "items": [
     {
-      "id": "ed",
-      "product": "hil-connect-chassis",
-      "unit": 37,
-      "configuration": "e-drive"
+      "id": "mpcu",
+      "product": "main-power-control-unit-mpcu",
+      "unit": 32
+    },
+    {
+      "id": "psu",
+      "product": "programmable-power-supply-3-channel",
+      "unit": 31
     },
     {
       "id": "h",
       "product": "hil606",
-      "unit": 34
-    },
-    {
-      "id": "abb",
-      "product": "abb-drivelab-acs880-hil-compatible-device",
       "unit": 29
     },
     {
-      "id": "dr",
-      "product": "abb-drivelab-acs880-drawer",
-      "unit": 23
+      "id": "ed1",
+      "product": "hil-connect-chassis",
+      "unit": 23,
+      "configuration": "e-drive"
+    },
+    {
+      "id": "ed2",
+      "product": "hil-connect-chassis",
+      "unit": 17,
+      "configuration": "e-drive"
+    },
+    {
+      "id": "bob",
+      "product": "breakout-box-f",
+      "unit": 11
     },
     {
       "id": "pc",
       "product": "rack-mount-industrial-computer-with-setup",
-      "unit": 20
-    },
-    {
-      "id": "sw",
-      "product": "16-port-rack-mount-switch",
-      "unit": 19
-    },
-    {
-      "id": "pdu",
-      "product": "smart-power-distribution-unit",
-      "unit": 18
+      "unit": 1
     }
   ],
   "connections": [
     {
-      "from": "ed",
+      "from": "ed1",
       "to": "h",
       "rows": [
         1
       ]
     },
     {
-      "from": "abb",
+      "from": "ed2",
       "to": "h",
       "rows": [
         2

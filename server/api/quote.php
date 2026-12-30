@@ -1,6 +1,6 @@
 <?php
 // POST a quote request (anyone). It is stored in hilcfg_quotes, and the visitor gets an email with the parts list
-// and a link that opens the setup again (_mail.php). Passing the request on to HubSpot comes later.
+// and links that open the setup again and make its PDF (_mail.php). Passing the request on to HubSpot comes later.
 // The fields are those of the website's own quote form, and all of them are required there too.
 // -> {ok, emailed}. emailed: did the email to the visitor go out?
 declare(strict_types=1);
@@ -57,7 +57,7 @@ route(['POST'], function (stdClass $b) {
     // The request is stored whatever happens to the email.
     $id = (int) db()->lastInsertId();
     try {
-      $text = quote_email(mail_first_name($first), mail_parts($b->parts ?? null), mail_setup_link($b->link ?? null));
+      $text = quote_email(mail_first_name($first), mail_parts($b->parts ?? null), mail_setup_link($b->link ?? null), $vertical === 'Academia');
       $state = send_quote_email($mail, $email, $text, "hilcfg-quote-$id") ? 'sent' : 'failed';
     } catch (Throwable $e) {
       error_log('hilcfg mail: ' . $e->getMessage());

@@ -12,6 +12,11 @@ export const ownSize = (desc) => ({ units: desc.rack_units, width: Math.round(de
 /** The id a setup knows a rack by: the originals keep the name of their model, so every saved setup and link still opens. */
 export const rackId = (product) => product.rack_id ?? product.id;
 
+/** Racks with a back door are the detailed ones; their side panels can open too. */
+export function sidesCanOpen(rackDesc) { return hasBackDoor(rackDesc); }
+export function opensAtTheSides(rackDesc) { return sidesCanOpen(rackDesc) && rackDesc.side_doors !== false; }
+export function hasBackDoor(rackDesc) { return !!rackDesc?.node_groups?.includes?.('RearDoor'); }
+
 /** How far back a unit may reach in a rack, in mm from the front of the rails: up to the inside of the back door. */
 const BACK_DOOR = 16;
 export const roomBehind = (desc) => desc.footprint_mm.y[1] - BACK_DOOR;
@@ -26,6 +31,26 @@ export function racks(lib, now = null) {
     out.push({ id, product: p.id, name: p.name, ...s, base: `${s.width} × ${s.depth}` });
   }
   return out.sort((a, b) => a.units - b.units || a.width - b.width || a.depth - b.depth || a.name.localeCompare(b.name));
+}
+/**
+ * The description of a row of the model index. A row can borrow the model of another one (`src`) at a size of its own: the 12U and 24U racks are drawn
+ * with the 27U model, because their first 3D models had no back door. `sides`: whether the side doors open, when that is not simply what the model can.
+ */
+export function rowDesc(desc, row) {
+  if (!desc || !(row?.size || row?.sides != null)) return desc;
+  const d = row.size ? resizedDesc(desc, row.size) : desc;
+  return { ...d, name: row.name, ...(row.sides != null && { side_doors: row.sides }) };
+}
+/**
+ * A setup names a rack by its id. Each rack gets a row of its own in the model index (`entries`) that borrows a rack model, at another size when an admin
+ * gave it one (`size`: { units, width, depth }, see `resizedDesc`). `sides`: whether its side doors open, when an admin said so.
+ */
+export function rackRows(entries, products) {
+  const from = new Map(entries);
+  for (const p of products.values()) {
+    const m = p.kind === 'rack' ? from.get(p.model) : null;
+    if (m?.kind === 'rack') entries.set(rackId(p), { ...m, id: rackId(p), name: p.name, src: m.src ?? m.id, size: p.specs?.rack ?? m.size ?? null, sides: p.specs?.sides ?? m.sides });
+  }
 }
 /** The rack of another height: on the same floor size when that exists, else the usual one of that height. */
 export function withHeight(all, id, units) {

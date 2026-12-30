@@ -41,7 +41,8 @@ export function drawDoorText(text) {
       ctx.font = `700 ${s}px ${FONT}`; const a = bold ? ctx.measureText(bold + ' ').width : 0;
       ctx.font = `500 ${s}px ${FONT}`; return a + ctx.measureText(rest).width;
     };
-    while (measure(size) > len && size > 4) size *= 0.95;
+    // measured once: the width grows with the size, and measuring large letters over and over is slow
+    for (const wide = measure(100) / 100; wide * size > len && size > 4;) size *= 0.95;
     const base = thick / 2 + size * 0.35;
     ctx.fillStyle = '#ffffff';
     let x = H * 0.015;

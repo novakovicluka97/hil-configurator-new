@@ -4,8 +4,10 @@
 //   - the back door is two leaves that meet in the middle, or one. Each leaf is found in the geometry (pieces that hang
 //     together) and turns on its outer edge.
 // Only racks whose description says so have opening sides: in the older models there is a solid wall behind the panel.
+// An admin can switch them off for a rack that has none (`side_doors` in the description, set in library.js).
 // glTF frame, metres: x right, y up, z toward the front.
 import * as THREE from 'three';
+import { opensAtTheSides } from './racks.js';
 
 /** How far each part opens. */
 export const OPEN = { front: 100 * Math.PI / 180, rear: 100 * Math.PI / 180, side: 95 * Math.PI / 180 };
@@ -47,10 +49,6 @@ export function sweep(parts) {
   }
   return box;
 }
-
-/** Racks with a back door are the detailed ones; their side panels open too. */
-export function opensAtTheSides(rackDesc) { return hasBackDoor(rackDesc); }
-export function hasBackDoor(rackDesc) { return !!rackDesc?.node_groups?.includes?.('RearDoor'); }
 
 /** The triangles of a mesh sorted into pieces that hang together: [{ tris: [first corner of each triangle in the index], box }]. */
 function pieces(geometry, matrix) {

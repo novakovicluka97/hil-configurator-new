@@ -7,11 +7,16 @@
 // Configuration (version 2): items carry an `id`; `connections` link a HIL
 // Connect or a HIL compatible to a HIL device's IO rows; `parallel` lists
 // chains of HIL devices in chain order (M3b draws the cables from these).
-//   connections: [{ from: itemId, to: itemId, rows: [1] }]
+//   connections: [{ from: itemId, to: itemId, rows: [1] }]   only the number of rows counts; which ones they are is
+//                worked out from where the units stand (planRibbons in cables.js), so the ribbons never cross
+//                `to` can also be a Remote IO: it has the same IO rows, and gets its own data over the network
 //   parallel:    [[itemId, itemId, ...]]
-//   cables:      { rings: [first itemId of a closed chain] }
+//   cables:      { open: [first itemId of a chain whose ring the visitor opened] }   a chain of three or more is a ring unless it is named here.
+//                Taking one paralleling cable off (cutParallel) names what is left here too, also a pair: a cable the visitor took off never comes back by itself.
+//                Setups from before listed the closed ones (`rings`). That is no longer read: Typhoon HIL recommends the ring, so they get it too
 
-import { CHASSIS, parallelOk, parallelNames, hilOk, worksWith, ioRows } from './fits.js';
+import { CHASSIS, parallelOk, parallelNames, chainLimit, hilOk, hostsFor, worksWith, ioRows, ioOf, isHost, isRemoteIo, missing, tooFew } from './fits.js';
+import { TYPES, TYPE_NAMES, cardsOf, reachOf } from './channels.js';
 import { deepEnough, roomBehind } from './racks.js';
 
 export const SHELF = 'rack-shelf-1u';
@@ -34,27 +39,36 @@ export function normalize(cfg) {
   }
   const ids = new Set(c.items.map(i => i.id));
   c.connections = (c.connections ?? []).filter(k => ids.has(k.from) && ids.has(k.to));
-  c.parallel = (c.parallel ?? []).map(ch => ch.filter(id => ids.has(id))).filter(ch => ch.length > 1);
-  c.cables = { rings: c.cables?.rings ?? [] };
+  c.parallel = c.parallel ?? [];
+  c.cables = { open: c.cables?.open ?? [] };
   for (const it of c.items) delete it.hilcore;       // older setups carry choices the app no longer has
-  return pruneRings(c);
+  return keepInChains(c, id => ids.has(id));
 }
 
-/** A ring stays closed only while its chain still starts with the same device and has 3 or more. */
-function pruneRings(c) {
-  if (!c.cables) return c;
-  c.cables.rings = [...new Set(c.cables.rings)].filter(id => c.parallel.some(ch => ch[0] === id && ch.length >= 3));
+const isOpen = (cfg, chain) => !!cfg.cables?.open?.includes(chain[0]);
+/** Is this chain closed into a ring? From three devices on it is, unless the visitor opened it. */
+export const isRing = (cfg, chain) => chain.length >= 3 && !isOpen(cfg, chain);
+/** The paralleling cables of a chain: [[from, to]], each from HSSL1 of the one to HSSL2 of the other. In a ring the last one closes it. */
+export const chainLinks = (cfg, chain) => chain.map((id, i) => [id, chain[(i + 1) % chain.length]]).slice(0, isRing(cfg, chain) ? undefined : -1);
+
+/** Give `c` these chains: [{ ids, open }]. One device alone is no chain. Changes `c` and returns it. */
+function setChains(c, chains) {
+  const all = chains.filter(x => x.ids.length > 1);
+  c.parallel = all.map(x => x.ids);
+  c.cables = { open: all.filter(x => x.open).map(x => x.ids[0]) };
   return c;
 }
+const chainsOf = (cfg) => cfg.parallel.map(ids => ({ ids, open: isOpen(cfg, ids) }));
+/** Take the devices that fail `test` out of the chains. What was open stays open, also when its first device goes. */
+const keepInChains = (c, test) => setChains(c, chainsOf(c).map(x => ({ ...x, ids: x.ids.filter(test) })));
 
 /** Close or open the ring of the chain that starts with `firstId` (3 or more devices). */
 export function setRing(cfg, firstId, closed) {
   const ch = cfg.parallel.find(x => x[0] === firstId);
   if (!ch || ch.length < 3) return { error: 'Only a chain of three or more devices can be closed into a ring.' };
   const c = clone(cfg);
-  c.cables = c.cables ?? { rings: [] };
-  c.cables.rings = c.cables.rings.filter(id => id !== firstId);
-  if (closed) c.cables.rings.push(firstId);
+  c.cables = { open: (c.cables?.open ?? []).filter(id => id !== firstId) };
+  if (!closed) c.cables.open.push(firstId);
   return { cfg: c };
 }
 
@@ -78,6 +92,13 @@ export function hilKey(lib, productId) {
 /** The same for an item in the rack; a shelf counts as what it carries. */
 export function deviceName(lib, it) { return hilKey(lib, it.carries ?? it.product); }
 
+/** The catalogue row of an item in the rack; a shelf counts as what it carries. */
+const rowOf = (lib, it) => lib.products.get(it.carries ?? it.product) ?? null;
+/** The catalogue row of the HIL device or Remote IO that `it` is, or null when nothing can plug into it. */
+export function hostOf(lib, it) { const p = rowOf(lib, it); return isHost(lib, p) ? p : null; }
+/** The product an item stands for in "Needs this too". */
+export const productOf = (it) => it.system ?? it.carries ?? it.product;
+
 /** The name on screen of a HIL device the rules know as `key`. */
 export function hilLabel(lib, key) {
   for (const p of lib.products?.values() ?? []) if (p.device === key && !p.added) return p.name;
@@ -94,11 +115,34 @@ export function onShelf(lib, productId) {
 /** A unit without a 3D model that is drawn as a plain rack box, or null. */
 export function genericBox(lib, productId) { return lib.product(productId)?.model ? null : lib.units.third_party[productId] ?? null; }
 
-/** Can this unit be cabled to a HIL device's IO rows? A HIL Connect, a HIL Compatible device, or the Remote IO. */
-export function takesIo(lib, it) {
-  const p = lib.product(it.product);
-  return p?.model === CHASSIS || p?.kind === 'hil-compatible' || (!it.carries && !!lib.units.compatibles[it.product]);
+/**
+ * The product a HIL Connect with these cards ({ A..H: card id }) is sold as in one piece: a ready-made one that has a part number of
+ * its own (the Universal). -> { id, name: of the configuration }, or null: the chassis and its cards, one by one.
+ */
+export function wholeConnect(lib, cards) {
+  const conf = lib.hc.configurations.find((c) => Object.keys(c.slots).every((s) => c.slots[s] === cards[s])), id = conf && `hil-connect-${conf.id}-configuration-with-8-modules`;
+  return id && lib.product(id) ? { id, name: conf.name } : null;
 }
+
+/** Can this unit be cabled to a HIL device's IO rows? A HIL Connect or a HIL Compatible device. */
+function takesIo(lib, it) {
+  const id = it.carries ?? it.product, p = lib.product(id);
+  return p?.model === CHASSIS || p?.kind === 'hil-compatible' || !!lib.units.compatibles[id];
+}
+
+/**
+ * The name of a HIL Connect: the kind comes first, "e-Drive HIL Connect". A ready-made one keeps that name only while its
+ * cards are unchanged; after any change it is a "Custom HIL Connect". A name the visitor gave is shown exactly as typed.
+ * In a setup, `label` holds that own name, or one of the app's words below. Older saved setups and links also say "Universal, changed".
+ */
+export function hcName(lib, it) {
+  const conf = it.configuration ? lib.hcConfiguration(it.configuration) : null;
+  if (it.label === 'empty') return 'Empty HIL Connect';
+  if (it.label) return madeUpName(it.label) ? 'Custom HIL Connect' : it.label;
+  return conf ? `${conf.name} HIL Connect` : 'HIL Connect';
+}
+/** Is this label a word of the app's own, and not a name the visitor gave? */
+export const madeUpName = (label) => /^(custom|empty)$|, changed$/.test(label ?? '');
 
 /** Display name, as the rack list and the messages use it. */
 export function itemName(lib, it) {
@@ -106,15 +150,27 @@ export function itemName(lib, it) {
   if (!p) return it.product;
   if (it.system && lib.details?.systems[it.system]) return lib.details.systems[it.system].name;
   if (p.model === CHASSIS) {
-    const conf = it.configuration ? lib.hcConfiguration(it.configuration) : null;
     if (it.product !== 'hil-connect-chassis') return p.name;       // a product an admin added, drawn with the empty chassis
-    return it.label ? `HIL Connect, ${it.label}` : conf ? `HIL Connect, ${conf.name}` : 'HIL Connect';
+    return hcName(lib, it);
   }
   if (it.carries) return `${lib.product(it.carries)?.name ?? it.carries} on a rack shelf`;
   return p.name;
 }
 
-/** Height in rack units, or null when the size isn't known. */
+/**
+ * Can the height of this product be set by an admin? Only of a unit with rack ears of its own.
+ * Not the HIL Connect, whose cards are built around its height, and not what stands on a shelf, whose height is worked out.
+ */
+export function heightIsFree(lib, productId) {
+  const p = lib.product(productId), d = p?.model && p.model !== CHASSIS && p.kind !== 'rack' ? lib.desc(p.model) : null;
+  return !!d?.rack_units && !onShelf(lib, productId);
+}
+
+/**
+ * Height in rack units, or null when the size isn't known.
+ * A plain box has its own height. A 3D model brings one in its description file, and an admin can make the product taller
+ * (`specs.units`), never shorter: the model would stand in the unit above.
+ */
 export function itemUnits(lib, it) {
   const p = lib.product(it.product);
   if (!p) return null;
@@ -128,7 +184,9 @@ export function itemUnits(lib, it) {
     if (!cd || !d.anchor) return null;
     return Math.ceil((d.anchor.z + cd.dimensions_mm.height_overall) / pitch);
   }
-  return d.rack_units ?? null;
+  if (!d.rack_units) return null;
+  const set = p.model === CHASSIS ? null : lib.products?.get(it.product)?.specs?.units;
+  return Math.max(d.rack_units, set ?? 0);
 }
 
 /** Can this product be placed at all? -> null or the reason. */
@@ -240,12 +298,13 @@ export function rowsUsed(cfg, toId, exceptFrom = null) {
 
 /** What a unit needs to connect: {rows, compat} or {reason}. */
 function ioNeed(lib, it) {
-  const p = lib.product(it.product), name = itemName(lib, it);
+  const id = it.carries ?? it.product, p = lib.product(id), name = itemName(lib, it);
   const sys = it.system ? lib.details?.systems[it.system] : null;
   if (sys) return { rows: 1, rule: it.system };                    // negotiated: a Universal HIL Connect
-  if (p?.model === CHASSIS) return { rows: 1, rule: it.product };
+  if (p?.model === CHASSIS) return { rows: 1, rule: id };
+  if (isRemoteIo(lib, lib.products.get(id))) return { reason: `${name} brings IO rows of its own. It connects to the HIL device over the network, through a network switch.` };
   if (takesIo(lib, it)) {
-    const row = lib.products.get(it.product), c = lib.units.compatibles[it.product] ?? { system: name, io_requirements: '-' }, rows = ioRows(lib, row);
+    const row = lib.products.get(id), c = lib.units.compatibles[id] ?? { system: name, io_requirements: '-' }, rows = ioRows(lib, row);
     if (rows == null) return { reason: `How many IO rows ${name} needs isn't known yet, so it can't be connected.` };
     if (!rows) {
       if (row.specs?.rows == null && c.io_requirements && /row/i.test(c.io_requirements)) {
@@ -253,29 +312,38 @@ function ioNeed(lib, it) {
       }
       return { reason: `${c.system} doesn't use HIL IO rows (${c.io_requirements === '-' ? 'no IO requirement listed' : c.io_requirements}).` };
     }
-    return { rows, rule: it.product };
+    return { rows, rule: id };
   }
   return { reason: `Only a HIL Connect or a HIL Compatible® device can be connected to a HIL device; ${name} can't.` };
 }
 
-/** Connection rules: may unit `fromId` connect to HIL device `toId`? -> null or the reason. */
+/**
+ * Do the cards of HIL Connect `it` reach further than an IO row of `host` does? -> null, or what to tell the visitor.
+ * It never forbids the cable: Typhoon connects a HIL Connect to a HIL101 or HIL404 too, and only a part of its channels is used.
+ */
+export function fewChannels(lib, it, host) {
+  if (it.system || lib.product(it.product)?.model !== CHASSIS || !lib.channels) return null;      // a negotiated system is checked by its maker
+  return tooFew(lib, reachOf(cardsOf(it, lib), lib.channels), host, 'the cards go');
+}
+
+/** Connection rules: may unit `fromId` connect to HIL device or Remote IO `toId`? -> null or the reason. */
 export function checkConnect(lib, cfg, fromId, toId) {
   const a = find(cfg, fromId), b = find(cfg, toId);
   if (!a || !b) return 'Pick two units in the rack.';
   const na = itemName(lib, a), nb = itemName(lib, b);
   const need = ioNeed(lib, a);
   if (need.reason) return need.reason;
-  const dn = deviceName(lib, b);
-  if (!dn) return `${nb} is not a HIL device. Connect ${na} to a HIL simulator such as a HIL606.`;
-  const label = lib.product(b.carries ?? b.product).name;
+  const hil = hostOf(lib, b);
+  if (!hil) return `${nb} is not a HIL device. Connect ${na} to a HIL simulator such as a HIL606.`;
+  const label = hil.name;
   const cur = cfg.connections.find(k => k.from === fromId);
   if (cur) return cur.to === toId ? `${na} is already connected to ${nb}.` : `${na} is already connected to ${itemName(lib, find(cfg, cur.to))}. Remove that connection first.`;
-  const rule = lib.products.get(need.rule), hil = lib.products.get(b.carries ?? b.product);
+  const rule = lib.products.get(need.rule);
   if (rule && !hilOk(lib, rule, hil)) {
     const with_ = worksWith(lib, need.rule);
     return with_.length ? `${rule.name} works only with ${list(with_)}, not with ${label}.` : `${rule.name} can't be connected to a HIL device.`;
   }
-  const total = lib.rules.hil_devices[dn].io_rows;
+  const total = ioOf(lib, hil).rows;
   const used = rowsUsed(cfg, toId);
   if (used.length + need.rows > total) {
     const users = list([...new Set(used.map(u => itemName(lib, find(cfg, u.from))))]);
@@ -299,8 +367,11 @@ export function checkParallel(lib, cfg, aId, bId) {
   if (!da || !db) return `Only HIL devices can be paralleled; ${itemName(lib, da ? b : a)} is not one.`;
   const la = lib.product(a.carries ?? a.product).name, lb = lib.product(b.carries ?? b.product).name;
   const ca = chainOf(cfg, aId), cb = chainOf(cfg, bId);
-  if (ca && ca === cb) return `These two ${la === lb ? la : 'devices'} are already in the same chain.`;
-  const H = lib.rules.hil_devices;
+  if (ca && ca === cb) {
+    // the two ends of an open chain: one more cable closes the ring
+    if (ca.length >= 3 && isOpen(cfg, ca) && [aId, bId].every(id => id === ca[0] || id === ca.at(-1))) return null;
+    return `These two ${la === lb ? la : 'devices'} are already in the same chain.`;
+  }
   // everyone in the first chain must go with everyone in the second
   const productOf = (id) => { const it = find(cfg, id); return it.carries ?? it.product; };
   for (const x of ca ?? [aId]) for (const y of cb ?? [bId]) {
@@ -310,8 +381,12 @@ export function checkParallel(lib, cfg, aId, bId) {
     return `${nx} and ${px === py ? `another ${nx}` : lib.product(py).name} can't be paralleled. ${can.length ? `${nx} connects with ${list(can)}.` : `${nx} doesn't connect with other HIL devices.`}`;
   }
   const members = [...(ca ?? [aId]), ...(cb ?? [bId])];
-  const max = Math.min(...members.map(id => H[deviceName(lib, find(cfg, id))].max_in_chain));
+  const max = chainLimit(lib, members.map(productOf));
   if (members.length > max) return `This chain holds at most ${max} devices; joining these would make ${members.length}.`;
+  // In an open chain the visitor decides about every cable, so a device in its middle has no plug left. A ring makes room by itself.
+  for (const [id, ch] of [[aId, ca], [bId, cb]]) {
+    if (ch && isOpen(cfg, ch) && id !== ch[0] && id !== ch.at(-1)) return `Both paralleling plugs of ${itemName(lib, find(cfg, id))} (U${find(cfg, id).unit}) are in use. Take one of its cables off first.`;
+  }
   return null;
 }
 
@@ -360,16 +435,18 @@ export function removeItem(cfg, id) {
   const c = clone(cfg);
   c.items = c.items.filter(i => i.id !== id);
   c.connections = c.connections.filter(k => k.from !== id && k.to !== id);
-  c.parallel = c.parallel.map(ch => ch.filter(x => x !== id)).filter(ch => ch.length > 1);
-  return { cfg: pruneRings(c) };
+  return { cfg: keepInChains(c, x => x !== id) };
 }
 
-/** Replace an item's fields (HIL Connect configuration), keeping its id and place. */
-export function replaceItem(cfg, id, fields) {
+/** Replace an item's fields (HIL Connect configuration), keeping its id and place. When its HIL device does not go with the new content, the cable comes off. -> {cfg, off?: why} or {error} */
+export function replaceItem(lib, cfg, id, fields) {
   const c = clone(cfg), i = c.items.findIndex(x => x.id === id);
   if (i < 0) return { error: 'That item is no longer in the rack.' };
   c.items[i] = { id, product: c.items[i].product, unit: c.items[i].unit, ...clone(fields) };
-  return { cfg: c };
+  const k = c.connections.find(x => x.from === id);
+  if (!k) return { cfg: c };
+  const free = disconnect(c, id).cfg, off = checkConnect(lib, free, id, k.to);
+  return off ? { cfg: free, off } : { cfg: c };
 }
 
 export function connect(lib, cfg, fromId, toId) {
@@ -389,20 +466,32 @@ export function disconnect(cfg, fromId) {
   return { cfg: c };
 }
 
+/**
+ * Join two HIL devices, with all that is paralleled with them already. Three or more become a ring. Where the visitor took a cable off before, only the
+ * one cable between these two is added; between the two ends of such a chain it closes the ring.
+ */
 export function parallel(lib, cfg, aId, bId) {
   const why = checkParallel(lib, cfg, aId, bId);
   if (why) return { error: why };
-  const c = clone(cfg), ca = chainOf(c, aId), cb = chainOf(c, bId);
-  const joined = [...(ca ?? [aId]), ...(cb ?? [bId])];
-  c.parallel = c.parallel.filter(ch => ch !== ca && ch !== cb);
-  c.parallel.push(joined);
-  return { cfg: pruneRings(c) };
+  const ca = chainOf(cfg, aId) ?? [aId], cb = chainOf(cfg, bId) ?? [bId];
+  if (ca.includes(bId)) return setRing(cfg, ca[0], true);
+  const open = isOpen(cfg, ca) || isOpen(cfg, cb), rest = chainsOf(cfg).filter(x => x.ids !== ca && x.ids !== cb);
+  let ids = [...ca, ...cb];
+  if (open) {
+    // a ring that joins an open chain opens beside the device that was picked
+    const from = (ch, id) => { const i = ch.indexOf(id); return i === ch.length - 1 ? [...ch].reverse() : [...ch.slice(i), ...ch.slice(0, i)]; };
+    ids = ca.at(-1) === aId ? [...ca, ...from(cb, bId)] : [...from(cb, bId).reverse(), ...from(ca, aId)];
+  }
+  return { cfg: setChains(clone(cfg), [...rest, { ids, open }]) };
 }
 
-export function unparallel(cfg, id) {
-  const c = clone(cfg);
-  c.parallel = c.parallel.map(ch => ch.filter(x => x !== id)).filter(ch => ch.length > 1);
-  return { cfg: pruneRings(c) };
+/** Take one paralleling cable off, the one between these two. A ring becomes an open chain; an open chain falls into two parts. */
+export function cutParallel(cfg, aId, bId) {
+  const ch = chainOf(cfg, aId), i = ch ? chainLinks(cfg, ch).findIndex(([a, b]) => (a === aId && b === bId) || (a === bId && b === aId)) : -1;
+  if (i < 0) return { error: 'That cable is no longer in the rack.' };
+  const head = ch.slice(0, i + 1), tail = ch.slice(i + 1);
+  const parts = isRing(cfg, ch) ? [[...tail, ...head]] : [head, tail];
+  return { cfg: setChains(clone(cfg), chainsOf(cfg).flatMap(x => (x.ids === ch ? parts.map(ids => ({ ids, open: true })) : [x]))) };
 }
 
 // ---------- cables: by themselves, and with the cable button ----------
@@ -411,7 +500,7 @@ export function unparallel(cfg, id) {
 export function needsIo(lib, it) { return !ioNeed(lib, it).reason; }
 
 /** Can anything be cabled to this unit at all? Such units get the cable button. */
-export function canCable(lib, it) { return !!deviceName(lib, it) || needsIo(lib, it); }
+export function canCable(lib, it) { return !!hostOf(lib, it) || needsIo(lib, it); }
 
 /** Units that need an IO cable and have none. */
 export function waiting(lib, cfg) { return cfg.items.filter(it => needsIo(lib, it) && !cfg.connections.some(k => k.from === it.id)); }
@@ -425,7 +514,9 @@ export function join(lib, cfg, aId, bId) {
   if (!a || !b) return { error: 'Pick two units in the rack.' };
   const da = deviceName(lib, a), db = deviceName(lib, b);
   if (da && db) return parallel(lib, cfg, aId, bId);
-  const [from, to] = da ? [bId, aId] : [aId, bId];
+  const ha = hostOf(lib, a), hb = hostOf(lib, b);
+  if (ha && hb) return { error: `${itemName(lib, da ? b : a)} connects over the network, through a network switch. It takes no IO cable.` };
+  const [from, to] = ha ? [bId, aId] : [aId, bId];
   const here = cfg.connections.some(k => k.from === from && k.to === to);
   const r = connect(lib, here ? cfg : disconnect(cfg, from).cfg, from, to);
   return r.error ? r : { ...r, from };
@@ -441,8 +532,8 @@ function gapBetween(lib, a, b) {
 }
 
 /**
- * Add a unit together with its IO cables. A unit that needs one goes to the nearest HIL device with a free row; a new
- * HIL device takes the units that still wait, the nearest first. `leave`: ids of units whose cable the visitor took off,
+ * Add a unit together with its IO cables. A unit that needs one goes to the nearest HIL device with a free row, and to a
+ * Remote IO only when no HIL device has one. Where every channel works goes before what is nearest. A new HIL device or Remote IO takes the units that still wait, the nearest first. `leave`: ids of units whose cable the visitor took off,
  * so they stay without one. -> {cfg, id, cabled: [ids of the units at the other end], because: the unit that needed a deeper rack, or null} or {error}
  */
 export function addCabled(lib, cfg, cand, leave = new Set()) {
@@ -450,15 +541,17 @@ export function addCabled(lib, cfg, cand, leave = new Set()) {
   if (r.error) return r;
   let c = r.cfg;
   const it = find(c, r.id), cabled = [];
+  const best = (units, few) => { const all = nearest(units); return [...all.filter(o => !few(o)), ...all.filter(few)]; };
   const nearest = (units) => [...units].sort((a, b) => gapBetween(lib, it, a) - gapBetween(lib, it, b) || a.unit - b.unit);
-  if (deviceName(lib, it)) {
-    for (const u of nearest(waiting(lib, c))) {
+  if (hostOf(lib, it)) {
+    for (const u of best(waiting(lib, c), o => fewChannels(lib, o, hostOf(lib, it)))) {
       if (leave.has(u.id)) continue;
       const k = connect(lib, c, u.id, it.id);
       if (!k.error) { c = k.cfg; cabled.push(u.id); }
     }
   } else if (needsIo(lib, it)) {
-    for (const h of nearest(c.items.filter(o => deviceName(lib, o)))) {
+    const near = best(c.items.filter(o => hostOf(lib, o)), o => fewChannels(lib, it, hostOf(lib, o)));
+    for (const h of [...near.filter(o => deviceName(lib, o)), ...near.filter(o => !deviceName(lib, o))]) {
       const k = connect(lib, c, it.id, h.id);
       if (!k.error) { c = k.cfg; cabled.push(h.id); break; }
     }
@@ -466,21 +559,39 @@ export function addCabled(lib, cfg, cand, leave = new Set()) {
   return { cfg: c, id: r.id, cabled, because: r.because };
 }
 
+/**
+ * What a setup still misses, in words: [{ text, add?: product id }]. `add`: it can be put in the rack.
+ * A rack that somebody saved, or that an admin's new rule catches, keeps its units; the visitor is told.
+ */
+export function advice(lib, cfg) {
+  const ids = [...new Set(cfg.items.map(productOf))], name = (id) => lib.product(id)?.name ?? id, out = [];
+  for (const { id, needs } of missing(lib, ids)) {
+    const p = lib.products.get(needs), can = !p.hidden && fitsARack(lib, asCandidate(lib, needs));
+    out.push({ text: `${name(id)} also needs ${name(needs)}.${can ? '' : ' Mention it in your quote request.'}`, ...(can ? { add: needs } : {}) });
+  }
+  return out;
+}
+/** A product as it goes into the rack: a desk device brings its shelf. */
+export const asCandidate = (lib, id) => (onShelf(lib, id) ? { product: SHELF, carries: id } : { product: id });
+
 /** Problems of a loaded configuration (connections and chains re-checked). */
 export function validate(lib, cfg) {
   const out = [];
-  let c = { ...cfg, connections: [], parallel: [] };
+  let c = { ...cfg, connections: [], parallel: [], cables: { open: [] } };
   for (const k of cfg.connections) {
     const why = checkConnect(lib, c, k.from, k.to);
     if (why) out.push(`Connection left out: ${why}`);
     else c = { ...c, connections: [...c.connections, k] };
   }
   for (const ch of cfg.parallel) {
-    for (let i = 1; i < ch.length; i++) {
-      const why = checkParallel(lib, c, ch[0], ch[i]);
-      if (why) out.push(`Paralleling left out: ${why}`);
-      else c = parallel(lib, c, ch[0], ch[i]).cfg;
+    let last = ch[0];                    // each device goes behind the last one that fits, so the order stays
+    for (const id of ch.slice(1)) {
+      const why = checkParallel(lib, c, last, id);
+      if (why) { out.push(`Paralleling left out: ${why}`); continue; }
+      c = parallel(lib, c, last, id).cfg;
+      last = id;
     }
   }
-  return { cfg: pruneRings({ ...cfg, connections: c.connections, parallel: c.parallel }), problems: out };
+  const chains = c.parallel.map(ids => ({ ids, open: isOpen(cfg, ids) }));
+  return { cfg: setChains({ ...cfg, connections: c.connections }, chains), problems: out };
 }

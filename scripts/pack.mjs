@@ -136,6 +136,22 @@ function slot(html, name, text) {
   return html.replace(re, () => text);
 }
 
+/**
+ * The page without its comments and spacing. The server is far from some visitors, and its first burst carries about 14 KB:
+ * a page that fits in it arrives one round trip sooner. Browsers never keep the page, so this counts on every visit.
+ */
+async function tight(html) {
+  const put = async (re, loader) => {
+    const found = [...html.matchAll(re)], small = await Promise.all(found.map((m) => esbuild.transform(m[2], { loader, minify: true })));
+    let i = 0;
+    html = html.replace(re, (_, open) => `${open}${small[i++].code.trim()}`);
+  };
+  html = html.replace(/<!--[\s\S]*?-->/g, '');
+  await put(/(<style>)([\s\S]*?)(?=<\/style>)/g, 'css');
+  await put(/(<script>)([\s\S]*?)(?=<\/script>)/g, 'js');
+  return html.replace(/\n\s*/g, '\n');
+}
+
 export async function pack() {
   const started = Date.now();
   await MeshoptEncoder.ready;
@@ -166,6 +182,7 @@ export async function pack() {
   //    so the size on the wire does not depend on how the server or Cloudflare is set up.
   let modelBytes = 0;
   for (const m of json['packed/models.index.json'].models) {
+    if (m.src) continue;                                   // drawn with another row's model
     const wrapped = JSON.parse(fs.readFileSync(path.join(APP, 'packed', m.file), 'utf8'));
     if (wrapped.format !== 'glb-base64') throw new Error(`${m.id}: unknown model format ${wrapped.format}`);
     const gz = zlib.gzipSync(await slimGlb(Buffer.from(wrapped.data, 'base64')), { level: 9 });
@@ -187,7 +204,7 @@ export async function pack() {
   const index = new Map(json['packed/models.index.json'].models.map((m) => [m.id, m])), products = new Map(json['packed/catalog.json'].products.map((p) => [p.id, p]));
   const hc = json['packed/hilconnect-configurations.json'];
   const lib = {
-    units: json['packed/units.json'], hc,
+    units: json['packed/units.json'], hc, entries: index,
     product(id) { const p = products.get(id), e = index.get(id); return p ? { id, name: p.name, kind: p.kind, model: p.model ?? null } : e ? { id, name: e.name, kind: e.kind, model: id } : null; },
     desc(id) { const e = index.get(id); return e?.desc ? json['packed/' + e.desc] : null; },
     hcConfiguration(id) { return hc.configurations.find((c) => c.id === id) ?? null; },
@@ -239,6 +256,7 @@ export async function pack() {
   page = slot(page, 'fonts', head);
   page = slot(page, 'importmap', '');
   page = slot(page, 'entry', `<script type="module" src="${web(main)}"></script>\n`);
+  page = await tight(page);
   fs.writeFileSync(path.join(DIST, 'index.html'), page);
 
   fs.mkdirSync(path.join(DIST, 'admin'));

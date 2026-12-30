@@ -25,23 +25,82 @@ await MeshoptSimplifier.ready;
 
 // The frame and what is under the roof are sheet metal full of punched holes. From where a visitor stands they may be coarser.
 const RACK = { error: 1.2, triangles: 14000, picture: 1024, kind: 'rack', fine: 0.8, coarse: { groups: /^(Frame|Interior)$/, error: 4, normals: 0 } };
-const WIDE = { ...RACK, coarse: { ...RACK.coarse, error: 2.5 } };      // the 80 x 80 cm racks: thinner sheets inside
-const DEVICE = { error: 0.6, triangles: 14000, picture: 1024 }, DENSE = { ...DEVICE, error: 1.6, normals: 0.12 };   // dense: thousands of tiny vents or pins
-/** model id -> how far it may be simplified, and what to change on the way in. */
+// The 80 x 80 cm racks: thinner sheets inside. Their source has a small black piece that hangs in the air, low in the middle: `stray` is a box around it, in mm.
+const WIDE = { ...RACK, coarse: { ...RACK.coarse, error: 2.5 }, stray: { piece: 'Frame_black', lo: [-80, 320, -10], hi: [85, 360, 45] } };
+// Not more than 0.6 mm, also for a device with thousands of tiny vents or pins: with 1.6 mm flat sides came out dented and corners torn.
+const DEVICE = { error: 0.6, triangles: 14000, picture: 1024 };
+// The 6U case that several of these units share. In the Breakout Box's file it is a clean one.
+const CASE = ['epc_shell', 'epc_handle', 'epc-hil-compatible2'], CASE_PIECES = ['Enclosure_EPC', 'Enclosure_Screws', 'RackEar_L', 'RackEar_R', 'Handle_L', 'Handle_R'], ROOF = ['epc_top_vents'];
+// The two ABB units: the CAD model has the right shape and the right back, but none of the print on the front, and a dark case. The print comes
+// from Typhoon's first model of the same unit, whose front was drawn from their photo, and the case gets that model's aluminium.
+const ALUMINIUM = { baseColorFactor: [0.6, 0.62, 0.66, 1], metallicFactor: 0.7, roughnessFactor: 0.45 };
+/**
+ * Two units stand in the usual case, but their front corner posts, with the ears and handles in one piece, are bent out of shape in the source. They go
+ * (`stray`), and plain posts and the ears and handles of a unit that has clean ones take their place. `from`: that unit, `ours`: it is the app's own model. `post`: the bent piece.
+ * `high` and `front`: the height of the unit and how far its handles stick out. `gap`: from the end of a handle to the edge.
+ * `inner`: where the front plate ends and the post starts. `deep`: how far the post goes back. In mm.
+ */
+const corners = ({ from, ours, post, high, front, gap, inner, deep }) => ({
+  stray: [[-242, -179], [179, 242]].map(([x0, x1]) => ({ piece: post, lo: [x0, -1, -40], hi: [x1, high + 1, front + 1] })),
+  blocks: [[-224, -inner], [inner, 224]].map(([x0, x1]) => ({ lo: [x0, 0, -deep], hi: [x1, high, 0], like: post })),
+  borrow: { from, ours, pieces: [
+    ['RackEar_L', [[-241.2, 0, -3], [-224, high, 0]]], ['RackEar_R', [[224, 0, -3], [241.2, high, 0]]],
+    ['Handle_L', [[-237, gap, 0], [-227.5, high - gap, front]]], ['Handle_R', [[227.5, gap, 0], [237, high - gap, front]]],
+  ].map(([name, box]) => [name, { box, like: post }]) },
+});
+const ABB = { error: 0.6, triangles: 26000, picture: 1024, print: 'Panel_front' };
+/**
+ * Outside parts in the wrong grey. On Typhoon's photos all these units are the same aluminium all around, but in the source some fronts still have the
+ * drawing program's own warm grey without any shine (0.462 0.451 0.445), many cases, ears and handles are a dark grey (0.156), and others are a shade
+ * that is a little off. A new model: compare all its sides with a HIL606.
+ */
+const alu = (...names) => ({ paint: Object.fromEntries(names.map((n) => [n, ALUMINIUM])) });
+/**
+ * model id -> how far it may be simplified, and what to change on the way in. `from`: its name in the source folder, when that is another one.
+ * `print`: a piece of Typhoon's first model (hil-visualizer/) that is laid over this one. `paint`: material name -> other colours. `without`: pieces that go.
+ * `clear`: materials whose picture covers the whole front, grey background and all. The background becomes see-through, so the panel behind it shows.
+ * `metal`: materials whose picture is a sheet of bare metal with something drawn on it. It becomes aluminium.
+ * `dark`: black plates behind vents: [left, low, right, high, depth] in mm. `borrow`: pieces of another source model that come in, as they are or as
+ * `layOver` is told to change them. `blocks`: plain blocks from corner `lo` to corner `hi` in mm, in the material `like` that piece. `stray`: see WIDE.
+ * `build`: the model is not taken from the source but put together here.
+ */
 export const MODELS = {
   'rack-37u': RACK, 'rack-37u-80': WIDE, 'rack-42u': RACK, 'rack-42u-80': RACK, 'rack-27u': RACK, 'rack-27u-80': RACK, 'rack-33u-80': WIDE,
   '16-port-rack-mount-switch': DEVICE, 'rack-mount-router': DEVICE, 'rack-mounted-pc-windows': DEVICE, 'smart-power-distribution-unit': DEVICE,
-  'itech-it2703-power-supply': DENSE, mpcu: DEVICE, 'hv-source': DEVICE, 'breakout-box-f': DENSE, 'remote-io': DENSE,
-  'mydrive-hil-ic7-frequency-converter': DEVICE, 'mydrive-hil-ic7-system-module-hil-connect': DEVICE,
-  'mydrive-hil-ic7-system-module-controller-enclosure': DENSE, 'power-electronics-gen3-hil-compatible-device': DEVICE,
-  'epc-m-hil-compatible-system': DEVICE, 'epc-m-hil-compatible-500kva-module': DEVICE,
+  // Without a back and a floor one looks through its grille and out at the bottom. The last block is its screen, whose glass is torn.
+  'itech-it2703-power-supply': { ...DEVICE, dark: [[-218, 0.6, 218, 43, -27]], blocks: [[[-218, 0.4, -27], [218, 0.8, -1]], [[49, 2.6, -1], [173.4, 41.5, 0.1]]].map(([lo, hi]) => ({ lo, hi, like: 'Body_it27033' })) },
+  mpcu: DEVICE, 'hv-source': DEVICE, 'breakout-box-f': { ...DEVICE, ...alu('bobf_plate', ...CASE), metal: ROOF, clear: ['bobf_ftex'] },
+  'remote-io': { ...DEVICE, error: 0.05, build: remoteIo },
+  'mydrive-hil-ic7-frequency-converter': { ...DEVICE, ...alu('fc5', 'coverfill'), ...corners({ from: 'breakout-box-f', post: 'Body_fc5', high: 265.8, front: 40.7, gap: 12, inner: 213.4, deep: 28 }) }, 'mydrive-hil-ic7-system-module-hil-connect': { ...DEVICE, ...alu('ic7', 'ic6', 'coverfill', 'ic28') },
+  // its own case is torn in the source, handles and all
+  'mydrive-hil-ic7-system-module-controller-enclosure': { ...DEVICE, ...alu(...CASE), without: ['Handles_epc-hil-compatible43', 'Body_epc-hil-compatible43'], borrow: { from: 'breakout-box-f', pieces: CASE_PIECES }, metal: ROOF },
+  'power-electronics-gen3-hil-compatible-device': { ...DEVICE, ...alu('hc_mat_2_metal_1s', 'hc_mat_3_metal_1s', 'hc_mat_4_metal_1s') },
+  'epc-power-pd-cab-hil-compatible-device': { ...DEVICE, ...alu('epc-hil-compatible5', 'epc-hil-compatible19', ...CASE), metal: ROOF,
+    // On Typhoon's photo the vents are black. In the source one sees red boards through them.
+    dark: [[-209, 20, -160, 240], [160, 20, 209, 240]].map((r) => [...r, -6.3]) },
+  'epc-m-hil-compatible-system': { ...DEVICE, ...alu('epc_panel', 'epc_body'), clear: ['epc_ftex'] }, 'epc-m-hil-compatible-500kva-module': { ...DEVICE, ...alu('epcpanel', 'epcpost'), ...corners({ from: 'HIL606', ours: true, post: 'Body_epcpost', high: 132.4, front: 28.5, gap: 6, inner: 190, deep: 28 }) },
   'sel-735-power-quality-meter': DEVICE, 'sel-851-feeder-protection-relay': DEVICE, 'comap-inteligen-1000-genset-controller': DEVICE,
-  'deepsea-8610-mkii-genset-controller': DEVICE, 'ait-hil-controller': DENSE,
+  // its front was a photo taken at an angle
+  'deepsea-8610-mkii-genset-controller': { ...DEVICE, error: 0.05, picture: 1400, without: ['Body_facedge2', 'Body_face_deepsea-8610-mkii-genset-controller'],
+    build: (source) => drawnFront(source, 'deepsea-8610-mkii.svg', { width: 245, height: 184, front: 8, slant: 4, round: 10, colour: [0.0097, 0.0116, 0.016, 1] }) },
+  'ait-hil-controller': DEVICE,
+  // the source has two of this unit. Rev 1.1 is the one on Typhoon's photos: its IO connectors are at the front
+  'abb-drivelab-acs880-hil-compatible-device': { ...ABB, from: 'abb-drivelab-acs880-hil-compatible-device-rev1-1', paint: { acs880r11_s41: ALUMINIUM } },
+  'abb-drivelab-acs880-drawer': { ...ABB, paint: { dr20: ALUMINIUM, dr21: ALUMINIUM }, without: ['Body_print_hilcompat'] },
   'io-cable-plug': { error: 1, triangles: 700, picture: 256, normals: 0.1 },      // drawn at both ends of every ribbon cable
 };
 
+/** The name of a model that has another one in the source folder. */
+// The outer size in the source's index is wrong for this one: it leaves out part of the depth. Measured on the 3D model.
+const SIZES = { 'epc-m-hil-compatible-500kva-module': { width: 482, height: 132.4, depth: 542.5 } };
+const NAMES = { 'abb-drivelab-acs880-hil-compatible-device': 'ABB DriveLab ACS880 HIL Compatible Device' };
+
 /** Not made for rack rails: small panel devices and a desktop box. In a rack they stand on a shelf (src/rackmodel.js, onShelf). */
 const ON_SHELF = new Set(['ait-hil-controller', 'sel-735-power-quality-meter', 'comap-inteligen-1000-genset-controller', 'deepsea-8610-mkii-genset-controller']);
+
+/** The AIT HIL Controller sits in the case of a HIL404 and has its two IO connectors, but the source file does not say so. Its zero is at the feet, 9 mm lower. */
+const din = (kind, x) => ({ name: `Conn_${kind}_IO`, label: `${kind} I/O (DIN 41612, 96 pin)`, face: 'front', center_mm: { x, y: -2, z: 27 }, size_mm: { x: 89.3, y: 2, z: 11.6 } });
+const PORTS = { 'ait-hil-controller': [din('Analog', -64.5), din('Digital', 64.5)] };
 
 /** The only fields of a description file that come along. */
 const KEEP = ['name', 'manufacturer', 'price_list_item', 'model_file', 'rack_units', 'rack_unit_mm', 'outer_mm', 'footprint_mm', 'units', 'front_rails', 'rear_rails',
@@ -63,7 +122,7 @@ export function cleanDescription(d) {
 const SIZE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
 const ARRAY = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
 
-function readGlb(file) {
+export function readGlb(file) {
   const w = JSON.parse(fs.readFileSync(file, 'utf8'));
   let glb = Buffer.from(w.data, 'base64');
   if (w.format === 'glb-gzip-base64') glb = zlib.gunzipSync(glb);
@@ -72,7 +131,7 @@ function readGlb(file) {
   return { doc: JSON.parse(glb.subarray(20, 20 + n).toString('utf8')), bin: glb.subarray(20 + n + 8), before: glb.length };
 }
 
-function writeGlb(doc, parts) {
+export function writeGlb(doc, parts) {
   let json = Buffer.from(JSON.stringify(doc), 'utf8');
   if (json.length % 4) json = Buffer.concat([json, Buffer.alloc(4 - (json.length % 4), 0x20)]);
   const bin = Buffer.concat(parts), head = Buffer.alloc(20), bh = Buffer.alloc(8);
@@ -218,23 +277,27 @@ function split(p, m, test) {
   return out.map((l) => ({ ...p, indices: Uint32Array.from(l) }));
 }
 
+const LOCK = 26;
 /**
  * Handles, lock rods and latches of the two doors are filed under the frame in some source models, so they would hang in the air
- * when a door opens. They move to their door: loose metal pieces that lie wholly in the front door's own depth, and the
- * small ones in the middle of the back door.
+ * when a door opens or is hidden. They move to their door: loose pieces that lie wholly in the front door's own depth, and the
+ * small ones in the middle of the back door. What they are made of does not matter: the seal under the handle is rubber in one rack
+ * and black metal in the next. How deep the front door sits differs too, so the depth is counted from its sheet (LOCK mm behind it).
  */
 function locksToDoors(doc, prims) {
   const where = places(doc), at = (name) => doc.nodes.find((n) => n.name === name), door = at('Door'), rear = at('RearDoor');
-  const back = Math.min(...prims.filter((p) => where.get(p.mesh).group === 'RearDoor').map((p) => split(p, where.get(p.mesh).m, () => true)[0]).flatMap((p) => {
+  const rearmost = (list) => Math.min(...list.map((p) => {
     const m = where.get(p.mesh).m, d = p.POSITION.data; let z = Infinity;
     for (let i = 0; i < d.length; i += 3) z = Math.min(z, m[2] * d[i] + m[6] * d[i + 1] + m[10] * d[i + 2] + m[14]);
     return z;
   }));
-  const rules = [[door, (lo) => lo[2] > 50], [rear, (lo, hi) => (lo[2] + hi[2]) / 2 < back + 60 && lo[0] > -150 && hi[0] < 150 && hi[1] - lo[1] < 100]];
+  const back = rearmost(prims.filter((p) => where.get(p.mesh).group === 'RearDoor'));
+  const sheet = rearmost(prims.filter((p) => doc.nodes.find((n) => n.mesh === p.mesh)?.name === 'DoorFrame'));
+  const rules = [[door, (lo) => lo[2] > sheet - LOCK], [rear, (lo, hi) => (lo[2] + hi[2]) / 2 < back + 60 && lo[0] > -150 && hi[0] < 150 && hi[1] - lo[1] < 100]];
   const out = [];
   for (let p of prims) {
     const from = doc.nodes.find((n) => n.mesh === p.mesh);
-    if (/^Frame_(stainless|steel|black)$/.test(from?.name ?? '')) for (const [to, test] of rules) {
+    if (/^Frame_/.test(from?.name ?? '') && !p.textured) for (const [to, test] of rules) {      // a printed piece, like the vents above the floor, belongs to the frame
       if (!to) continue;
       const [lock, rest] = split(p, where.get(p.mesh).m, test);
       if (!lock.indices.length) continue;
@@ -279,6 +342,20 @@ function wholeLogo(doc, prims) {
     for (const i of all) if (Y[i * 3 + 1] === low) { Y[i * 3 + 1] = Math.round(top - (top - low) / v); T[i * 2 + 1] = 1; }
   }
   return prims;
+}
+
+/** Leaves out the loose parts of one piece that lie wholly inside a box (WIDE.stray). Says so when there is none: then the source has changed. */
+function withoutStray(doc, prims, { piece, lo, hi }) {
+  const where = places(doc);
+  let found = 0;
+  const out = prims.map((p) => {
+    if (doc.nodes.find((n) => n.mesh === p.mesh)?.name !== piece) return p;
+    const [gone, rest] = split(p, where.get(p.mesh).m, (l, h) => l.every((v, k) => v > lo[k]) && h.every((v, k) => v < hi[k]));
+    found += gone.indices.length;
+    return rest;
+  }).filter((p) => p.indices.length);
+  if (!found) console.error(`Nothing of ${piece} is in the box of the stray part any more. Look at the model.`);
+  return out;
 }
 
 /**
@@ -397,6 +474,208 @@ function compact(prim, idx) {
   return out;
 }
 
+const materialOf = (doc, piece) => doc.meshes[doc.nodes.find((n) => n.name === piece && n.mesh != null).mesh].primitives[0].material;
+
+/** Black plates behind vents and plain blocks (`dark` and `blocks` in MODELS). Changes the model it is given and hands it back. */
+export function dress({ doc, bin }, { dark, blocks = [] }) {
+  const parts = [bin];
+  let at = bin.length;
+  const add = (data, componentType, type, more = {}) => {
+    const buf = Buffer.from(data.buffer), pad = Buffer.alloc((4 - (at % 4)) % 4);
+    parts.push(pad, buf); at += pad.length + buf.length;
+    doc.bufferViews.push({ buffer: 0, byteOffset: at - buf.length, byteLength: buf.length });
+    return doc.accessors.push({ bufferView: doc.bufferViews.length - 1, componentType, count: data.length / SIZE[type], type, ...more }) - 1;
+  };
+  /** Flat faces: four corners each, counter-clockwise, and the way it looks. */
+  const faces = (name, list, material) => {
+    const P = [], N = [], I = [];
+    for (const [corners, n] of list) { const k = P.length / 3; P.push(...corners.flat()); N.push(...n, ...n, ...n, ...n); I.push(k, k + 1, k + 2, k, k + 2, k + 3); }
+    const mm = Float32Array.from(P, (v) => v / 1000), ends = (f) => [0, 1, 2].map((k) => f(...mm.filter((_, i) => i % 3 === k)));
+    const attributes = { POSITION: add(mm, 5126, 'VEC3', { min: ends(Math.min), max: ends(Math.max) }), NORMAL: add(Float32Array.from(N), 5126, 'VEC3') };
+    doc.meshes.push({ name, primitives: [{ attributes, indices: add(Uint32Array.from(I), 5125, 'SCALAR'), material, mode: 4 }] });
+    const body = doc.nodes.find((n) => n.name === 'Body');
+    body.children.push(doc.nodes.push({ name, mesh: doc.meshes.length - 1 }) - 1);
+  };
+  if (dark?.length) {
+    const material = doc.materials.push({ name: 'vent_dark', pbrMetallicRoughness: { baseColorFactor: [0.004, 0.004, 0.005, 1], metallicFactor: 0, roughnessFactor: 0.9 }, doubleSided: true }) - 1;
+    faces('Vent_dark', dark.map(([x0, y0, x1, y1, z]) => [[[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], [0, 0, 1]]), material);
+  }
+  for (const [i, { lo: [a, b, c], hi: [d, e, f], like }] of blocks.entries()) faces(`Block_${i + 1}`, [
+    [[[a, b, f], [d, b, f], [d, e, f], [a, e, f]], [0, 0, 1]], [[[d, b, c], [a, b, c], [a, e, c], [d, e, c]], [0, 0, -1]],
+    [[[d, b, f], [d, b, c], [d, e, c], [d, e, f]], [1, 0, 0]], [[[a, b, c], [a, b, f], [a, e, f], [a, e, c]], [-1, 0, 0]],
+    [[[a, e, f], [d, e, f], [d, e, c], [a, e, c]], [0, 1, 0]], [[[a, b, c], [d, b, c], [d, b, f], [a, b, f]], [0, -1, 0]],
+  ], materialOf(doc, like));
+  const all = Buffer.concat(parts);
+  doc.buffers = [{ byteLength: all.length }];
+  return { doc, bin: all };
+}
+
+/**
+ * Lay one piece of another model into this one, in the same place. Both have their zero at the same corner of the unit.
+ * `move`: mm (x right, y up, z to the front). `box`: [low corner, high corner] in mm that the piece is made to fill. `turn`: half a turn, front to back.
+ * `like`: a piece of this model whose material it gets. `only(x, y)`: just the triangles with their middle there, in mm. `group`: the group it joins, made when it is not there yet; without one it is a group of its own.
+ */
+function layOver(model, other, name, { move = [0, 0, 0], box, turn, only, group, like, as = name } = {}) {
+  const { doc } = model, from = other.doc, piece = from.nodes.find((n) => n.name === name && n.mesh != null), parts = [model.bin];
+  if (!piece) throw new Error(`no piece "${name}" to lay over`);
+  let at = model.bin.length;
+  const view = (buf) => { const pad = (4 - (at % 4)) % 4; parts.push(Buffer.alloc(pad), buf); doc.bufferViews.push({ buffer: 0, byteOffset: at + pad, byteLength: buf.length }); at += pad + buf.length; return doc.bufferViews.length - 1; };
+  const add = (key, x) => (doc[key] ??= []).push(x) - 1, m = places(from).get(piece.mesh).m;
+  const turned = (d, i, w) => { const v = [0, 1, 2].map((k) => m[k] * d[i] + m[4 + k] * d[i + 1] + m[8 + k] * d[i + 2] + w * m[12 + k]); return turn ? [-v[0], v[1], -v[2]] : v; };
+  const primitives = from.meshes[piece.mesh].primitives.map((p) => {
+    const attributes = {}, plain = (k) => { const a = read(from, other.bin, p.attributes[k]), unit = a.normalized ? { 5120: 1 / 127, 5122: 1 / 32767 }[a.componentType] : 1; return { ...a, data: Float32Array.from(a.data, (v) => v * unit) }; };
+    const P = plain('POSITION'), mm = new Float32Array(P.data.length);
+    for (let i = 0; i < mm.length; i += 3) mm.set(turned(P.data, i, 1), i);
+    if (box) for (const k of [0, 1, 2]) {
+      const all = mm.filter((_, i) => i % 3 === k), lo = Math.min(...all), hi = Math.max(...all);
+      for (let i = k; i < mm.length; i += 3) mm[i] = box[0][k] + ((mm[i] - lo) / (hi - lo || 1)) * (box[1][k] - box[0][k]);
+    }
+    const put = (k, data, a) => { attributes[k] = add('accessors', { bufferView: view(Buffer.from(data.buffer)), componentType: 5126, count: a.count, type: a.type }); };
+    put('POSITION', mm.map((v, i) => (v + move[i % 3]) / 1000), P);
+    if (p.attributes.NORMAL != null) {
+      const N = plain('NORMAL');
+      for (let i = 0; i < N.data.length; i += 3) { const v = turned(N.data, i, 0), l = Math.hypot(...v) || 1; N.data.set(v.map((x) => x / l), i); }
+      put('NORMAL', N.data, N);
+    }
+    const look = structuredClone(like ? doc.materials[materialOf(doc, like)] : from.materials[p.material]), t = look.pbrMetallicRoughness.baseColorTexture;
+    if (t) {
+      const T = plain('TEXCOORD_0'), img = from.images[from.textures[t.index].source], v = from.bufferViews[img.bufferView];
+      put('TEXCOORD_0', T.data, T);
+      const image = add('images', { name: img.name, mimeType: img.mimeType, bufferView: view(Buffer.from(other.bin.subarray(v.byteOffset ?? 0, (v.byteOffset ?? 0) + v.byteLength))) });
+      t.index = add('textures', { source: image });
+    }
+    let idx = Uint32Array.from(read(from, other.bin, p.indices).data);
+    if (only) idx = idx.filter((_, i) => { const c = [0, 1, 2].map((k) => idx[i - (i % 3) + k] * 3), mid = (k) => (mm[c[0] + k] + mm[c[1] + k] + mm[c[2] + k]) / 3; return only(mid(0), mid(1)); });
+    const same = t ? -1 : (doc.materials ?? []).findIndex((x) => JSON.stringify(x) === JSON.stringify(look));
+    return { attributes, indices: add('accessors', { bufferView: view(Buffer.from(idx.buffer)), componentType: 5125, count: idx.length, type: 'SCALAR' }), material: same < 0 ? add('materials', look) : same, mode: 4 };
+  });
+  const root = doc.nodes[doc.scenes[doc.scene ?? 0].nodes[0]];
+  let home = root;
+  if (group) {
+    home = root.children.map((i) => doc.nodes[i]).find((n) => n.name === group);
+    if (!home) root.children.push(add('nodes', home = { name: group, children: [] }));
+  }
+  home.children.push(add('nodes', { name: as, mesh: add('meshes', { name: as, primitives }) }));
+  return { doc, bin: Buffer.concat(parts) };
+}
+
+/**
+ * The Remote IO stands in the case of a HIL606. Its own source file is that case with 290,000 triangles, most of them boards nobody sees, so it is put
+ * together from the app's light HIL606: the same case, handles, front connectors and switch, with the Remote IO's own name and its own back.
+ * -> the model, and what its description says differently
+ */
+function remoteIo(source) {
+  const packed = path.join(ROOT, 'app', 'packed'), hil = readGlb(path.join(packed, 'models', 'HIL606.model.json')), hilDesc = JSON.parse(fs.readFileSync(path.join(packed, 'desc', 'HIL606.json'), 'utf8'));
+  let model = { doc: { asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ name: 'Remote_IO', children: [] }], meshes: [], accessors: [], bufferViews: [], materials: [] }, bin: Buffer.alloc(0) };
+  const lay = (from, name, how) => { model = layOver(model, from, name, how); };
+  const root = hil.doc.nodes[hil.doc.scenes[0].nodes[0]], walk = (i) => [hil.doc.nodes[i], ...(hil.doc.nodes[i].children ?? []).flatMap(walk)];
+  for (const g of root.children) {
+    const group = hil.doc.nodes[g].name;
+    if (/^(BackPorts|Panel_)/.test(group)) continue;
+    for (const n of walk(g)) if (n.mesh != null) lay(hil, n.name, { group });
+  }
+  const BACK = 300, back = { group: 'BackPorts' };
+  for (const name of ['Port_Inlet_Body', 'Port_Inlet_Socket', 'Port_Fan_Grille']) lay(hil, name, back);
+  // The source's description does not name the two network sockets. Measured on its 3D model.
+  const socket = (name, which, z) => ({ name, label: `Ethernet, ${which} socket`, face: 'back', center_mm: { x: 44, y: BACK + 3.6, z }, size_mm: { x: 16, y: 3.6, z: 14 } });
+  const sockets = [socket('Port_Ethernet', 'lower', 24.6), socket('Port_Ethernet_2', 'upper', 51.8)];
+  for (const { name, center_mm: { x, z } } of sockets) {
+    lay(hil, 'Port_EtherCAT_Housing', { ...back, as: name + '_Housing', box: [[x - 8, z - 7.2, -BACK - 3], [x + 8, z + 7.2, -BACK]] });
+    lay(hil, 'Port_EtherCAT_Jack1', { ...back, as: name + '_Jack', box: [[x - 6, z - 5, -BACK - 3.6], [x + 6, z + 5, -BACK - 3]] });
+  }
+  for (const x of [-124, -106.5]) for (const y of [23.2, 49.6]) {       // four round sockets
+    const round = (piece, r, out) => lay(hil, piece, { ...back, as: `Port_Round_${piece}`, box: [[x - r, y - r, -BACK - out], [x + r, y + r, -BACK]] });
+    round('Port_RIG_B_Barrel', 5.2, 1.6); round('Port_RIG_B_Nut', 2.4, 2);
+  }
+  // The print of the HIL606's front, all but its name. The Remote IO's name goes to the same place, and on the back.
+  lay(hil, 'Panel_front', { only: (x) => x > -135, group: 'Labels' });
+  lay(source, 'Labels_lbl_title', { group: 'Labels', move: [40.7, -4.2, 4.4] });
+  lay(source, 'Labels_lbl_title', { group: 'Labels', as: 'Labels_lbl_rtitle', turn: true, move: [0, 0, -BACK - 4.4] });
+  const { width_overall, width_body, height_body, handle_projection_front, foot_height } = hilDesc.dimensions_mm;
+  return { model, desc: { rack_mounting: hilDesc.rack_mounting, node_groups: hilDesc.node_groups, front_ports: hilDesc.front_ports, back_ports: sockets,
+    dimensions_mm: { width_overall, width_body, height_body, depth_body: BACK, depth_overall: handle_projection_front + BACK + 3.6, handle_projection_front, front_projection: handle_projection_front, foot_height } } };
+}
+
+/**
+ * A front plate with rounded corners and slanted edges, and on it a drawing from scripts/fronts/. The drawing covers the flat part, inside the slant.
+ * Sizes in mm; the plate's back is at 0 and its middle and underside are the model's zero. It joins the group "Body".
+ */
+async function drawnFront({ doc, bin }, file, { width, height, front, slant, round, colour }) {
+  const parts = [bin], STEPS = 8, P = [], N = [], T = [], I = [];
+  let at = bin.length;
+  const add = (key, x) => (doc[key] ??= []).push(x) - 1;
+  const view = (buf) => { const pad = (4 - (at % 4)) % 4; parts.push(Buffer.alloc(pad), buf); at += pad + buf.length; return add('bufferViews', { buffer: 0, byteOffset: at - buf.length, byteLength: buf.length }); };
+  const list = (data, type) => add('accessors', { bufferView: view(Buffer.from(data.buffer)), componentType: data instanceof Uint32Array ? 5125 : 5126, count: data.length / SIZE[type], type });
+  /** The outline, `inset` mm further in: [x, y, and the way it looks]. Counter-clockwise from the front. */
+  const outline = (inset) => [[1, 1, 0], [-1, 1, 90], [-1, -1, 180], [1, -1, 270]].flatMap(([sx, sy, from]) => Array.from({ length: STEPS + 1 }, (_, i) => {
+    const a = ((from + (90 * i) / STEPS) * Math.PI) / 180, c = Math.cos(a), d = Math.sin(a), rest = round - inset;
+    return [sx * (width / 2 - round) + rest * c, height / 2 + sy * (height / 2 - round) + rest * d, c, d];
+  }));
+  const wide = outline(0), flat = outline(slant), n = wide.length;
+  const band = (a, za, b, zb, tilt) => {        // a strip between two outlines
+    const k = P.length / 3, l = Math.hypot(1, tilt);
+    for (const [ring, z] of [[a, za], [b, zb]]) for (const [x, y, c, d] of ring) { P.push(x, y, z); N.push(c / l, d / l, tilt / l); }
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; I.push(k + i, k + j, k + n + j, k + i, k + n + j, k + n + i); }
+  };
+  band(wide, 0, wide, front - slant, 0); band(wide, front - slant, flat, front, 1);
+  const k = P.length / 3;                       // the back
+  for (const [x, y] of wide) { P.push(x, y, 0); N.push(0, 0, -1); }
+  for (let i = 1; i < n - 1; i++) I.push(k, k + i + 1, k + i);
+  const mm = (l) => Float32Array.from(l, (v) => v / 1000);
+  const plate = { attributes: { POSITION: list(mm(P), 'VEC3'), NORMAL: list(Float32Array.from(N), 'VEC3') }, indices: list(Uint32Array.from(I), 'SCALAR'), mode: 4,
+    material: add('materials', { name: 'front_frame', pbrMetallicRoughness: { baseColorFactor: colour, metallicFactor: 0, roughnessFactor: 0.45 }, doubleSided: true }) };
+  for (const [x, y] of flat) T.push((x + width / 2 - slant) / (width - 2 * slant), 1 - (y - slant) / (height - 2 * slant));
+  const png = await sharp(path.join(ROOT, 'scripts', 'fronts', file)).flatten().png().toBuffer();
+  const face = { attributes: { POSITION: list(mm(flat.flatMap(([x, y]) => [x, y, front])), 'VEC3'), NORMAL: list(Float32Array.from(flat.flatMap(() => [0, 0, 1])), 'VEC3'), TEXCOORD_0: list(Float32Array.from(T), 'VEC2') },
+    indices: list(Uint32Array.from(flat.slice(2).flatMap((_, i) => [0, i + 1, i + 2])), 'SCALAR'), mode: 4,
+    material: add('materials', { name: 'front_drawing', pbrMetallicRoughness: { baseColorTexture: { index: add('textures', { source: add('images', { mimeType: 'image/png', bufferView: view(png) }) }) }, metallicFactor: 0.1, roughnessFactor: 0.55 } }) };
+  const body = doc.nodes.find((x) => x.name === 'Body');
+  for (const [name, p] of [['Body_front_frame', plate], ['Body_front_drawing', face]]) body.children.push(add('nodes', { name, mesh: add('meshes', { name, primitives: [p] }) }));
+  return { model: { doc, bin: Buffer.concat(parts) } };
+}
+
+/**
+ * Makes the light grey background of a printed front see-through and keeps the print. The background is not even (it was drawn with light on it), so it
+ * is measured around every pixel. A half grey pixel becomes a darker one that is half see-through: on the same background it looks as before.
+ */
+async function clearBackground({ doc, bin }, name) {
+  const m = doc.materials.find((x) => x.name === name), img = doc.images[doc.textures[m.pbrMetallicRoughness.baseColorTexture.index].source], v = doc.bufferViews[img.bufferView];
+  const { data: d, info: { width: W, height: H } } = await sharp(bin.subarray(v.byteOffset ?? 0, (v.byteOffset ?? 0) + v.byteLength)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const sum = new Float64Array((W + 1) * (H + 1) * 4), at = (x, y) => (y * (W + 1) + x) * 4, R = Math.round(W / 16);      // running totals of the grey pixels: r, g, b, how many
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4, c = [d[i], d[i + 1], d[i + 2]], grey = Math.min(...c) > 175 && Math.max(...c) < 236 && Math.max(...c) - Math.min(...c) < 14;
+    for (let k = 0; k < 4; k++) sum[at(x + 1, y + 1) + k] = sum[at(x, y + 1) + k] + sum[at(x + 1, y) + k] - sum[at(x, y) + k] + (grey ? c[k] ?? 1 : 0);
+  }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4, x0 = Math.max(0, x - R), x1 = Math.min(W, x + R + 1), y0 = Math.max(0, y - R), y1 = Math.min(H, y + R + 1);
+    const [r, g, b, n] = [0, 1, 2, 3].map((k) => sum[at(x1, y1) + k] - sum[at(x0, y1) + k] - sum[at(x1, y0) + k] + sum[at(x0, y0) + k]);
+    const back = n ? [r / n, g / n, b / n] : [214, 214, 214];
+    const off = Math.max(...back.map((B, k) => (d[i + k] < B ? (B - d[i + k]) / B - 0.06 : ((d[i + k] - B) / (255 - B) - 0.4) / 0.6))), a = Math.min(1, Math.max(0, off / 0.94));
+    for (let k = 0; k < 3; k++) d[i + k] = a ? Math.min(255, Math.max(0, Math.round(back[k] + (d[i + k] - back[k]) / a))) : 0;
+    d[i + 3] = Math.round(d[i + 3] * a);
+  }
+  const png = await sharp(d, { raw: { width: W, height: H, channels: 4 } }).png().toBuffer(), pad = Buffer.alloc((4 - (bin.length % 4)) % 4);
+  img.bufferView = doc.bufferViews.push({ buffer: 0, byteOffset: bin.length + pad.length, byteLength: png.length }) - 1;
+  img.mimeType = 'image/png';
+  m.alphaMode = 'BLEND';      // seen from both sides, as it was: some of these pictures face backwards
+  return { doc, bin: Buffer.concat([bin, pad, png]) };
+}
+
+/** A printed sheet of bare metal, like a roof with its vents drawn on it: the colour that covers most of the picture becomes aluminium, the rest goes with it. */
+async function metalPicture({ doc, bin }, name) {
+  const m = doc.materials.find((x) => x.name === name), img = doc.images[doc.textures[m.pbrMetallicRoughness.baseColorTexture.index].source], v = doc.bufferViews[img.bufferView];
+  const { data: d, info } = await sharp(bin.subarray(v.byteOffset ?? 0, (v.byteOffset ?? 0) + v.byteLength)).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const count = new Array(256).fill(0);
+  for (let i = 0; i < d.length; i += 3) count[d[i]]++;
+  const most = count.indexOf(Math.max(...count)), to = ALUMINIUM.baseColorFactor.slice(0, 3).map((c) => 255 * (1.055 * c ** (1 / 2.4) - 0.055));
+  for (let i = 0; i < d.length; i++) d[i] = Math.min(255, Math.round((d[i] / most) * to[i % 3]));
+  const png = await sharp(d, { raw: { width: info.width, height: info.height, channels: 3 } }).png().toBuffer(), pad = Buffer.alloc((4 - (bin.length % 4)) % 4);
+  img.bufferView = doc.bufferViews.push({ buffer: 0, byteOffset: bin.length + pad.length, byteLength: png.length }) - 1;
+  img.mimeType = 'image/png';
+  Object.assign(m.pbrMetallicRoughness, { metallicFactor: ALUMINIUM.metallicFactor, roughnessFactor: ALUMINIUM.roughnessFactor });
+  return { doc, bin: Buffer.concat([bin, pad, png]) };
+}
+
 /** The smallest WebP of a picture. Drawings are smallest without any loss, photos (a front panel shot) with a little. */
 async function picture(buf, mime, max) {
   const { width } = await sharp(buf).metadata(), tries = [await sharp(buf).webp({ lossless: true, effort: 6 }).toBuffer()];
@@ -410,13 +689,15 @@ export async function shrink({ doc, bin }, opt) {
   const steps = [], t0 = Date.now(), step = (n) => steps.push(`${n}:${((Date.now() - t0) / 1000).toFixed(1)}s`);
   let prims = [];
   const texturedMaterial = (i) => { const m = doc.materials?.[i]; return !!(m?.pbrMetallicRoughness?.baseColorTexture || m?.emissiveTexture || m?.normalTexture); };
-  for (const [mi, mesh] of doc.meshes.entries()) for (const p of mesh.primitives) {
+  const used = new Set(doc.nodes.map((n) => n.mesh));
+  for (const [mi, mesh] of doc.meshes.entries()) for (const p of used.has(mi) ? mesh.primitives : []) {
     if ((p.mode ?? 4) !== 4) throw new Error('only triangle lists');
     const r = { mesh: mi, src: p, attributes: p.attributes, textured: texturedMaterial(p.material) };
     for (const [name, a] of Object.entries(p.attributes)) r[name] = read(doc, bin, a);
     r.indices = p.indices != null ? read(doc, bin, p.indices).data : Uint32Array.from({ length: r.POSITION.count }, (_, i) => i);
     prims.push(r);
   }
+  for (const box of [opt.stray ?? []].flat()) prims = withoutStray(doc, prims, box);
   if (opt.kind === 'rack') prims = fineApart(doc, locksToDoors(doc, wholeLogo(doc, prims)));
   const mm = scales(doc), where = places(doc), before = prims.reduce((n, p) => n + p.indices.length / 3, 0);
   for (const p of prims) p.indices = simplify(p, mm.get(p.mesh) ?? 1000, opt.error * 0.15, 0);   // tiny steps only: quicker to look at
@@ -504,15 +785,29 @@ const kb = (n) => (n / 1024).toFixed(0).padStart(5);
 
 /** One model: read, shrink, write. Prints its row of the index for the process that asked. */
 async function one(from, id) {
-  const { src, to } = files(from), opt = MODELS[id], row = rowsOf(src).models.find((m) => m.id === id);
+  const { src, to } = files(from), opt = MODELS[id], row = rowsOf(src).models.find((m) => m.id === (opt?.from ?? id));
   if (!opt || !row) throw new Error(`${id}: not in the list, or not in the source folder.`);
-  const got = readGlb(path.join(src, row.file)), was = zlib.gzipSync(got.bin).length, res = await shrink(got, opt);
-  const desc = cleanDescription(JSON.parse(fs.readFileSync(path.join(src, row.desc), 'utf8')));
+  let got = readGlb(path.join(src, row.file));
+  const was = zlib.gzipSync(got.bin).length;
+  const built = await opt.build?.(got);
+  if (built) got = built.model;
+  for (const n of got.doc.nodes) if (opt.without?.includes(n.name)) delete n.mesh;
+  if (opt.borrow) { const other = readGlb(path.join(opt.borrow.ours ? to : src, 'models', `${opt.borrow.from}.model.json`)); for (const [name, how] of opt.borrow.pieces.map((x) => [x].flat())) got = layOver(got, other, name, how); }
+  for (const name of Object.keys(opt.paint ?? {})) if (!got.doc.materials.some((m) => m.name === name)) throw new Error(`${id}: no material "${name}" to paint.`);
+  for (const m of got.doc.materials) if (opt.paint?.[m.name]) m.pbrMetallicRoughness = { ...m.pbrMetallicRoughness, ...opt.paint[m.name] };
+  for (const name of opt.clear ?? []) got = await clearBackground(got, name);
+  for (const name of opt.metal ?? []) got = await metalPicture(got, name);
+  if (opt.dark || opt.blocks) got = dress(got, opt);
+  if (opt.print) got = layOver(got, readGlb(path.join(ROOT, 'hil-visualizer', 'app', 'packed', 'models', `${id}.model.json`)), opt.print, { move: [0, 0, 0.3] });       // a hair in front of the metal
+  const res = await shrink(got, opt);
+  const desc = cleanDescription({ ...JSON.parse(fs.readFileSync(path.join(src, row.desc), 'utf8')), ...built?.desc });
   fs.writeFileSync(path.join(to, 'models', `${id}.model.json`), JSON.stringify({ format: 'glb-base64', id, bytes: res.glb.length, data: res.glb.toString('base64') }));
   if (id === 'epc-m-hil-compatible-system') desc.dimensions_mm.front_projection ??= 42;      // its handles; the source leaves it out, and the depth rule needs it
+  if (opt.from) desc.name = row.name = NAMES[id] ?? id, desc.product_id = id;
+  if (PORTS[id]) desc.front_ports = [...PORTS[id], ...(desc.front_ports ?? []).filter((p) => !PORTS[id].some((q) => q.name === p.name))];
   if (ON_SHELF.has(id)) desc.stands_on_shelf = true;
   if (ON_SHELF.has(id)) desc.dimensions_mm.height_overall ??= desc.dimensions_mm.height_body;
-  const clean = { id, kind: opt.kind ?? row.kind, name: row.name, file: `models/${id}.model.json`, desc: `desc/${id}.json`, size_mm: row.size_mm, glb_bytes: res.glb.length, triangles: Math.round(res.after), pieces: res.pieces };
+  const clean = { id, kind: opt.kind ?? row.kind, name: row.name, file: `models/${id}.model.json`, desc: `desc/${id}.json`, size_mm: SIZES[id] ?? (built ? { width: desc.dimensions_mm.width_overall, height: desc.dimensions_mm.height_body, depth: desc.dimensions_mm.depth_overall } : row.size_mm), glb_bytes: res.glb.length, triangles: Math.round(res.after), pieces: res.pieces };
   const note = `${id.padEnd(52)} ${String(Math.round(res.before)).padStart(7)} -> ${String(Math.round(res.after)).padStart(6)} triangles  ${kb(was)} -> ${kb(zlib.gzipSync(res.glb).length)} KB  ${res.steps.join(' ')}`;
   fs.writeFileSync(path.join(to, 'desc', `${id}.json`), JSON.stringify(desc, null, 1) + '\n');
   process.stdout.write(JSON.stringify({ row: clean, note }));

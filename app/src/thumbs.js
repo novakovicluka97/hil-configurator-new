@@ -24,6 +24,8 @@ export async function loadThumbs(adapter) {
 
 /** Address of the picture, or null when there is none. */
 export function thumbUrl(cand) {
+  const own = thumbUrl.adapter?.pictureOf?.(typeof cand === 'string' ? cand : cand.carries ?? cand.product);      // of an uploaded model
+  if (own) return own;
   const id = thumbId(cand);
   return have?.has(id) ? thumbUrl.adapter.assetURL(`packed/thumbs/${id}.webp`) : null;
 }

@@ -10,7 +10,18 @@ const RACK_HALF_W = 0.317;            // of a 60 cm wide rack; a wider one pushe
 // millimetre frame (x right, y back, z up), is where PC cables end (cables.js).
 const DESK = { X0: -1.88, X1: -0.63, Z0: -0.64, Z1: 0.08, TOP: 0.74 };
 const PC = { x: DESK.X1 - 0.24, y: 0.215, z: (DESK.Z0 + DESK.Z1) / 2 - 0.04, w: 0.2, h: 0.43, d: 0.45 };
-export const pcPort = (shift = 0) => ({ x: Math.round((PC.x - shift) * 1000) + 40, y: Math.round(-(PC.z - PC.d / 2) * 1000) + 2, z: 330 });
+// The visitor's own network switch: eight sockets in a row on its back, more rows when the setup needs them.
+const NET = { x: -0.745, z: -0.36, w: 0.17, d: 0.1, cols: 8, step: 0.0165, row: 0.017 };
+const netRows = (ports) => Math.max(1, Math.ceil(ports / NET.cols));
+/** Where the things beside the rack take a network cable, for planCables, in the rack's millimetres. `over`: where the bundle goes over the desk's back edge. */
+export function deskPorts(shift = 0) {
+  const mm = (x) => (x - shift) * 1000;
+  return {
+    pc: { x: Math.round(mm(PC.x)) + 40, y: Math.round(-(PC.z - PC.d / 2) * 1000) + 2, z: 330 },
+    over: { x: mm(NET.x) + 20, y: -DESK.Z0 * 1000, z: DESK.TOP * 1000 },
+    switchPort: (i) => [mm(NET.x + ((i % NET.cols) - (NET.cols - 1) / 2) * NET.step), -(NET.z - NET.d / 2) * 1000 + 2, (DESK.TOP + 0.014 + Math.floor(i / NET.cols) * NET.row) * 1000],
+  };
+}
 /** How far the desk moves left for this rack, in metres: beside a wider rack, and clear of an open side panel (`reach`: how far it stands out). */
 export function deskShift(rackDesc, reach = 0) {
   const half = rackDesc.outer_mm.width / 2000;
@@ -127,6 +138,19 @@ function monitorCables(mons, TOP, Z0) {
   return m;
 }
 
+/** The visitor's own network switch on the desk, with room for `ports` cables. Scenery only: it is not in the parts list as a product. */
+function netSwitch(ports) {
+  const rows = netRows(ports), h = 0.011 + rows * NET.row, jacks = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < NET.cols; c++) {
+    jacks.push(box(0.0125, 0.0135, 0.002, NET.x + (c - (NET.cols - 1) / 2) * NET.step, DESK.TOP + 0.014 + r * NET.row, NET.z - NET.d / 2 - 0.0005));
+    jacks.push(box(0.004, 0.003, 0.002, NET.x + (c - (NET.cols - 1) / 2) * NET.step, DESK.TOP + 0.014 + r * NET.row, NET.z + NET.d / 2 + 0.0005));     // a small light on the front for each
+  }
+  const g = new THREE.Group(); g.name = 'NetworkSwitch';
+  g.add(merged([box(NET.w, h, NET.d, NET.x, DESK.TOP + h / 2, NET.z)], new THREE.MeshStandardMaterial({ color: 0x30343a, roughness: 0.5, metalness: 0.2 })),
+    merged(jacks, new THREE.MeshStandardMaterial({ color: 0x9aa3ad, roughness: 0.5, metalness: 0.2 })));
+  return g;
+}
+
 /**
  * The floor is there at once. The desk is an empty group that fills itself when its
  * files arrive (`ready`), so the rack never waits for it. `onChange` is called when something new can be seen.
@@ -143,6 +167,7 @@ export function buildScenery(adapter, viewFrom, onChange = () => {}) {
   const desk = new THREE.Group(); desk.name = 'Desk';
   group.add(floor, rackShadow, desk);
   const ready = fillDesk(desk, adapter, viewFrom, onChange).then(() => onChange());
+  let net = null, netFor = 0;
   return {
     group, desk, rackShadow, ready,
     /** Make room for this rack: the desk `shift` metres to the left (deskShift), the soft shadow under it. */
@@ -151,6 +176,16 @@ export function buildScenery(adapter, viewFrom, onChange = () => {}) {
       desk.position.x = -shift;
       rackShadow.scale.set(half / RACK_HALF_W, (y[1] - y[0]) / 634, 1);
       rackShadow.position.z = -(y[0] + y[1]) / 2000 - 0.03;
+    },
+    /** The visitor's own network switch with room for `ports` cables; 0: none. */
+    setSwitch(ports) {
+      const rows = ports ? netRows(ports) : 0;
+      if (rows === netFor) return;
+      net?.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+      net?.removeFromParent();
+      netFor = rows;
+      net = rows ? netSwitch(ports) : null;
+      if (net) desk.add(net);
     },
     setTheme(t) { floorMat.color.set(t.floor); },
   };

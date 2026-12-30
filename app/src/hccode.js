@@ -5,8 +5,8 @@
 //   box  A   B   C   D   E   F   G   H        two letters: the card and its revision. The number: that card's setting.
 //
 // Nothing is stored: the same cards in the same slots always give the same code.
-// The letters hang on the part number, so they follow when an admin gives a card a newer one. A new card of Typhoon's
-// needs one new row in CARDS. The letters and settings come from the hardware team's list ("MHC Card Database").
+// The letters hang on the part number, so they follow when an admin gives a card a newer one. For a new card an admin types them
+// in the admin panel (the product's `specs.code`). The letters and settings below come from the hardware team's list ("MHC Card Database").
 // That list also holds costs and customers' own cards: never copy those here.
 //
 // The app does not ask the visitor for the settings. It picks ones that do not clash:
@@ -14,7 +14,7 @@
 //   CAN and network  every card gets an address of its own, counted from slot A to slot H. A cell emulator takes four, from 1 on.
 //   the rest         0, the list's first choice: voltage for analog cards, 24 V for the digital output
 // This gives Typhoon's own code for Universal, and the settings of its BMS example.
-import { SLOTS } from './channels.js';
+import { SLOTS, cardNow } from './channels.js';
 
 const channels = (pool, size) => ({ pool, size });
 const can = (ids = 1) => ({ can: ids }), network = { network: true };
@@ -35,7 +35,7 @@ const CARDS = {
   24028: ['KV'], 26311: ['NK'],          // Digital Input 2.6, 2.7
   24025: ['KU'], 26314: ['NL'],          // Digital Output 2.6, 2.7
   23569: ['KA'],                         // BMS Analog Output
-  23571: ['KB', { fixed: { DI: 16, DO: 16 } }],   // BMS Digital: no setting, so taken to sit on the first 16 channels
+  23571: ['KB', { fixed: { DI: [17, 16], DO: [17, 16] } }],   // BMS Digital: no setting, wired to channels 17 to 32 (hardware manual, pinout): [first, how many]
   24681: ['LZ', channels('DI', 16)],     // Fiber Optic Input
   24678: ['MA', channels('DO', 16)],     // Fiber Optic Output
   25379: ['MX'],                         // Dual Resolver
@@ -49,7 +49,7 @@ const CARDS = {
   23934: ['XX'],                         // Blank panel
 };
 /** Cards that are no product of their own in the catalogue. */
-const PART_OF = { 'blank-panel': '23934', 'hv-can-resistor-emulator': '25241' };
+const PART_OF = { 'blank-panel': '23934' };
 // The box: N, and always 0, because the list has no settings for it. Their app writes 0 then too; only their stored BMS example says N1.
 const CHASSIS = 'N0', POOL = 32;
 
@@ -59,26 +59,43 @@ function productOf(lib, cardId) {
   return null;
 }
 
+const rowOf = (part) => (Object.hasOwn(CARDS, part ?? '') ? CARDS[part] : null);
+const partOf = (lib, p, id) => (p && lib.details.products[p.id]?.sku) || (Object.hasOwn(PART_OF, id) ? PART_OF[id] : null);
+/** The letters the list has for the part number of a card, or null. */
+export const listLetters = (lib, p) => rowOf(partOf(lib, p, p.card_id ?? p.id))?.[0] ?? null;
+/** Who has these letters already, in words, or null. `mine`: the id of the product that wants them. */
+export function lettersTaken(lib, letters, mine) {
+  const other = [...lib.products.values()].find((p) => p.id !== mine && p.kind === 'hil-connect' && (p.specs?.code ?? listLetters(lib, p)) === letters);
+  const me = lib.products.get(mine);
+  return other ? `the ${other.name}` : Object.values(CARDS).some((c) => c[0] === letters) && !(me && listLetters(lib, me) === letters) ? 'another card on the hardware team\'s list' : null;
+}
+/** The setting of a card that is not on the list: with a switch for one type of channels it takes a group of its own, else it stays 0. */
+function ruleFor(lib, p) {
+  const c = cardNow(lib.channels, p), own = ['AO', 'AI', 'DO', 'DI'].filter((t) => c[t] && c.selectable?.includes(t));
+  return own.length === 1 && own[0] !== 'AI' && POOL % c[own[0]] === 0 ? channels(own[0], c[own[0]]) : {};
+}
+
 /** -> { code, why }: the code, or null and the reason in plain words. `slots`: { A..H: card id }. */
 export function hcCode(lib, slots) {
   const cards = [];
   for (const s of SLOTS) {
     const id = slots?.[s] ?? 'blank-panel', p = productOf(lib, id);
-    const part = (p && lib.details.products[p.id]?.sku) || (Object.hasOwn(PART_OF, id) ? PART_OF[id] : null), row = Object.hasOwn(CARDS, part ?? '') ? CARDS[part] : null;
-    if (!row) return { code: null, why: `No code: ${p?.name ?? id} ${part ? `(part number ${part}) is not in the code list` : 'has no part number'}.` };
-    cards.push({ letters: row[0], rule: row[1] ?? {}, setting: 0 });
+    const part = partOf(lib, p, id), row = rowOf(part), letters = p?.specs?.code ?? row?.[0];
+    if (!letters) return { code: null, why: `No code: ${p?.name ?? id} ${part ? `(part number ${part}) is not in the code list` : 'has no part number'}.${p ? ' You can give it code letters on its product.' : ''}` };
+    cards.push({ letters, rule: row ? row[1] ?? {} : ruleFor(lib, p), setting: 0 });
   }
 
-  const used = { AO: new Set(), DI: new Set(), DO: new Set() };
-  const take = (pool, from, n) => { for (let i = 0; i < n; i++) used[pool].add(from + i); };
-  for (const c of cards) for (const [pool, n] of Object.entries(c.rule.fixed ?? {})) take(pool, used[pool].size, n);
+  const used = { AO: new Set(), DI: new Set(), DO: new Set() }, fixed = { AO: new Set(), DI: new Set(), DO: new Set() };
+  const take = (into, pool, from, n) => { for (let i = 0; i < n; i++) into[pool].add(from + i); };
+  for (const c of cards) for (const [pool, [first, n]] of Object.entries(c.rule.fixed ?? {})) take(fixed, pool, first - 1, n);
   for (const c of [...cards].reverse()) {
     const { pool, size } = c.rule;
     if (!pool) continue;
-    let g = 0;
-    while (g * size < POOL && Array.from({ length: size }, (_, i) => g * size + i).some((ch) => used[pool].has(ch))) g++;
-    if (g * size >= POOL) return { code: null, why: `No code: the cards need more than ${POOL} ${pool} channels.` };
-    take(pool, g * size, size);
+    const groups = Array.from({ length: POOL / size }, (_, g) => g), free = (...sets) => groups.find((g) => !sets.some((s) => Array.from({ length: size }, (_, i) => g * size + i).some((ch) => s[pool].has(ch))));
+    // an output channel can drive a fixed card and one with a switch, so that is the way out when no group is left (channels.js counts the same way)
+    const g = free(used, fixed) ?? (pool === 'DI' ? undefined : free(used));
+    if (g === undefined) return { code: null, why: `No code: the cards need more than ${POOL} ${pool} channels.` };
+    take(used, pool, g * size, size);
     c.setting = g;
   }
 

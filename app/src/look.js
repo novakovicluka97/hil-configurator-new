@@ -5,6 +5,8 @@
 //   paint, plastic  a soft sheen
 // The reflections come from the studio light of the view (viewer.js hands it over with setStudio).
 let studio = null;
+/** What is not selected steps back into the shade: its colours are multiplied with this. The units (assembly.js) and the cables (cabledraw.js) use the same. */
+export const SHADE = 0.3;
 const done = new WeakSet();
 
 export function setStudio(texture) { studio = texture; }
@@ -15,7 +17,7 @@ export function tune(m) {
   done.add(m);
   let shine = null;
   if (m.transparent && !m.map) { m.roughness = 0.07; m.metalness = 0; shine = 1.5; }             // glass
-  else if (m.map) return;                                                                          // printed panels and artwork stay as they are
+  else if (m.map && m.metalness < 0.5) return;                                              // printed panels and artwork stay as they are
   else if (m.metalness >= 0.5) { m.roughness = Math.min(m.roughness, 0.36); shine = 0.85; }      // bare metal
   else { m.roughness = Math.min(m.roughness, 0.48); shine = 0.6; }                                // paint, plastic
   if (studio) { m.envMap = studio; m.envMapIntensity = shine; }

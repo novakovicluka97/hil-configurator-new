@@ -1,7 +1,7 @@
 {
- "note": "Desk mode: stacks of HIL devices and how boards reach their rows. Kept in this project; the anchors below should move into ../freecad/Interfaces/hil_front_row_anchors.json later (see STATUS.md).",
+ "note": "Desk mode: stacks of HIL devices, and the front row of the HIL506+. Kept in this project; the anchors below should move into ../freecad/Interfaces/hil_front_row_anchors.json later (see STATUS.md).",
  "max_devices": 4,
- "too_many": "More than four devices belong in a rack",
+ "too_many": "More than four devices belong in a rack.",
  "devices": [
   "hil101",
   "hil404",
@@ -37,8 +37,8 @@
      1,
      0
     ],
-    "travel_mm": 80.0,
-    "engagement_mm": 8.0,
+    "travel_mm": 80,
+    "engagement_mm": 8,
     "connectors": [
      "Conn_Analog",
      "Conn_Digital"
@@ -46,16 +46,5 @@
     "source": "midpoint of front_ports Conn_Analog (-64.5, -8, 21.5) and Conn_Digital (65.5, -8, 21.5) in HIL506plus.json; face y as for the HIL606 (centre y)"
    }
   ]
- },
- "cabling": {
-  "gender_changer": "din41612-gender-changer-set",
-  "gender_changer_rule": "A plug-in board connected by HIL IO cable needs one DIN41612 Gender Changer Set; boards that are cable-connected by design (mounting includes desk) need none.",
-  "included_cable_set_m": {
-   "hil-ds-interface-type-b": 0.3,
-   "hil-ds-interface-type-c": 0.3
-  },
-  "included_source": "user, 2026-11-20: the Type-B and Type-C packages include a 0.3 m HIL IO cable set",
-  "slack_m": 0.05
- },
- "pegboard_cable_pairs": 4
+ }
 }

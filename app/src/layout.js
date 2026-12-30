@@ -3,8 +3,12 @@
 // the description files: x right (seen from the front), y from the front ear
 // plane toward the back, z up from the floor. The assembly converts to glTF.
 
+import { itemUnits, itemName } from './rackmodel.js';
+import { SLOTS, cardsOf } from './channels.js';
+
 export const HC_FRONT_TEXT_NODE = 'Panel_front_Label_Front_Model';
-const SLOTS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+/** How far a rack shelf slides out, in mm. */
+export const SLIDE = 300;
 
 /** Model ids whose description files the layout needs (before layoutRack). */
 export function descsNeeded(config, lib) {
@@ -18,20 +22,16 @@ export function descsNeeded(config, lib) {
   return [...ids];
 }
 
-/** The cards of a HIL Connect in a setup: { A..H: card id }. Its own slots first, then those of the ready-made configuration it names. */
-export function cardsOf(it, lib) {
-  const conf = it.configuration ? lib.hcConfiguration(it.configuration) : null;
-  return Object.fromEntries(SLOTS.map((s) => [s, it.slots?.[s] ?? conf?.slots?.[s] ?? 'blank-panel']));
-}
-
 /**
  * -> { rack: {model, desc, units}, items: [...placed], omitted: [{index, name, reason}] }
  * Each placed item: { index, product, name, unit, units, top, parts: [{model, pos:[x,y,z], hide:[groups]}],
  *                     frontText?: {text, pos}, cards?: {A..H: card id}, configuration? }
  * A HIL Connect item may name a saved configuration (`saved`); main.js resolves it
  * into `slots`, `frontText` and `label` before layout, or sets `savedMissing`.
+ * `shelves`: item id -> is its shelf pulled out? That is only a way to look at the rack, so it is not in the config. A shelf that is
+ * named there comes in two parts: the ears, which stay on the rails (`still`), and the tray.
  */
-export function layoutRack(config, lib) {
+export function layoutRack(config, lib, shelves = null) {
   // third-party units without a model: one generic box (assembly draws it)
   const generic = (id) => lib.units?.third_party?.[id] ?? null;
   const rackDesc = lib.desc(config.rack);
@@ -66,11 +66,12 @@ export function layoutRack(config, lib) {
     const z0 = z1 + (it.unit - 1) * pitch;
     const ng = desc.node_groups ?? {};
     const hideInRack = ng.hide_in_rack ?? ng.hide_on_shelf_or_in_rack ?? [];
-    const item = { index, id: it.id, product: it.product, name: p.name, unit: it.unit, units: desc.rack_units ?? 1, parts: [] };
+    const item = { index, id: it.id, product: it.product, name: p.name, unit: it.unit, units: itemUnits(lib, it) ?? 1, parts: [] };
 
     if (p.model === 'HILConnect_chassis') {
       const conf = it.configuration ? lib.hcConfiguration(it.configuration) : null;
       const cards = cardsOf(it, lib);
+      for (const s of SLOTS) if (!lib.entries.has(cards[s])) cards[s] = 'blank-panel';      // a card that an admin has deleted since
       item.parts.push({ model: p.model, pos: [0, 0, z0], hide: [...hideInRack, HC_FRONT_TEXT_NODE] });
       const anchors = desc.slots.anchors;
       for (const s of SLOTS) {
@@ -78,9 +79,7 @@ export function layoutRack(config, lib) {
         item.parts.push({ model: cards[s], pos: [a.x, a.y, z0 + a.z], hide: [] });
       }
       item.cards = cards;
-      // `label`: name of a saved or edited configuration; else the ready-made one's name
-      if (it.product !== 'hil-connect-chassis') item.name = p.name;
-      else item.name = it.label ? `HIL Connect, ${it.label}` : conf ? `HIL Connect, ${conf.name}` : 'HIL Connect';
+      item.name = itemName(lib, it);
       item.configuration = it.configuration ?? null;
       item.frontText = {
         text: it.frontText ?? conf?.front_text ?? lib.hc.default_front_text,
@@ -95,9 +94,11 @@ export function layoutRack(config, lib) {
       }
       const a = desc.anchor, foot = cdesc.dimensions_mm.foot_height ?? 0;
       item.units = Math.ceil((a.z + cdesc.dimensions_mm.height_overall) / pitch);
-      item.parts.push({ model: p.model, pos: [0, 0, z0], hide: [] });
+      const y = shelves?.get(it.id) ? -SLIDE : 0;
+      if (shelves?.has(it.id)) item.parts.push({ model: p.model, pos: [0, 0, z0], hide: ['Tray'], still: true }, { model: p.model, pos: [0, y, z0], hide: ['Ears'] });
+      else item.parts.push({ model: p.model, pos: [0, 0, z0], hide: [] });
       // the shelf's anchor rule: the device stands on its feet on the tray
-      item.parts.push({ model: c.model, pos: [a.x, a.y, z0 + a.z + foot], hide: [] });
+      item.parts.push({ model: c.model, pos: [a.x, a.y + y, z0 + a.z + foot], hide: [] });
       item.name = `${c.name} on a rack shelf`;
     } else {
       item.parts.push({ model: p.model, pos: [0, 0, z0], hide: hideInRack });

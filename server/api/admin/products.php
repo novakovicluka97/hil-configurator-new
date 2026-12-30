@@ -3,10 +3,11 @@
 // GET  -> {products: [{id, name, description, visible, sku, kind, model, specs, look, updated_at, updated_by}], pairs: [{a, b, allowed}], notes: {id: text}}
 // description: internal notes, for admins only. notes: the catalogue's own ones, from _notes.json (not on GitHub, never served as a file).
 // POST {id, name?, description?, visible?, sku?, kind?, model?, specs?, pairs?} -> saves one product's edits. A field that is empty keeps the catalogue's own value.
-// POST {action: "add", name, kind, model, sku?, description?, visible?, specs?, pairs?} -> a new product.
+// POST {action: "add", name, kind, model, sku?, description?, visible?, specs?, pairs?} -> a new product. Any type but a rack: a new rack is work for a developer.
 // POST {action: "delete", id} -> removes a product that an admin added. Catalogue products can only be hidden.
 // model: the id of a 3D model the app has, "none", or "box:<height in rack units>:<colour>" for a plain rack box.
-// specs: the product's own rules and sizes, only what differs from the app's: {hils: {id: bool}, controllers: {id: bool}, rows: 0-2, rack: {units, width, depth}}. See app/src/fits.js and racks.js.
+// specs: the product's own rules and sizes, only what differs from the app's: {hils: {id: bool}, controllers: {id: bool}, rows: 0-2, chain: most HIL devices in one chain,
+//   io: {rows, AO, AI, DO, DI} of a HIL device, channels: {AO, AI, DO, DI, selectable: the types a switch on the card picks, like ["DO"]} and code: two letters (hccode.js) of a HIL Connect card, needs: {id: bool}, units: height in the rack, rack: {units, width, depth}, sides: false for a rack without side doors}. See app/src/fits.js, rackmodel.js and racks.js.
 // pairs: {other HIL device's id: true, false, or null to go back to the app's own rule}. "Connects with" counts for both devices, so a pair is stored once.
 // The app leaves out a model id it does not know, so only the form of the id is checked here.
 declare(strict_types=1);
@@ -14,7 +15,10 @@ require dirname(__DIR__) . '/_lib.php';
 
 const PRODUCT_KINDS = ['hil-device', 'hil-connect', 'hil-compatible', 'hil-interface-board', 'controller', 'accessory', 'third-party', 'rack'];   // KINDS in app/src/admin.js
 const BOX_COLOURS = ['graphite', 'steel', 'white'];   // packed/units.json generic_box.colours
-const BOX_MAX_UNITS = 12;
+const MAX_UNITS = 12;        // the tallest unit: MAX_UNITS in app/src/adminrules.js
+const CHAIN_LIMITS = [2, 64];     // CHAIN in app/src/fits.js
+const CHANNEL_LIMITS = [0, 128];  // CHANNELS in app/src/fits.js
+const CHANNEL_TYPES = ['AO', 'AI', 'DO', 'DI'];
 const RACK_LIMITS = ['units' => [6, 52], 'width' => [60, 120], 'depth' => [60, 120]];   // LIMITS in app/src/racks.js
 const PRODUCT_ID = '/^[a-z0-9][a-z0-9._-]{0,120}$/Di';
 
@@ -29,7 +33,7 @@ function product_model(mixed $v): ?string {
   if ($model === null || $model === 'none') return $model;
   if (str_starts_with($model, 'box:')) {
     [, $units, $colour] = array_pad(explode(':', $model, 3), 3, '');
-    if (!ctype_digit($units) || (int) $units < 1 || (int) $units > BOX_MAX_UNITS) throw fail(400, 'The height must be 1 to ' . BOX_MAX_UNITS . ' rack units.');
+    if (!ctype_digit($units) || (int) $units < 1 || (int) $units > MAX_UNITS) throw fail(400, 'The height must be 1 to ' . MAX_UNITS . ' rack units.');
     if (!in_array($colour, BOX_COLOURS, true)) throw fail(400, 'Unknown box colour.');
     return 'box:' . (int) $units . ':' . $colour;
   }
@@ -37,7 +41,7 @@ function product_model(mixed $v): ?string {
   return $model;
 }
 
-/** A list of switches from the request: product id (or the name of an earlier HIL device, "HIL602+") => on or off. */
+/** A list of switches from the request: product id => on or off. */
 function switches(mixed $v): array {
   if (!$v instanceof stdClass) throw fail(400, 'The rules could not be read.');
   $out = get_object_vars($v);
@@ -48,15 +52,58 @@ function switches(mixed $v): array {
   return $out;
 }
 
+/** Channel numbers from the request: {AO?, AI?, DO?, DI?}. */
+function channel_numbers(mixed $v): array {
+  if (!$v instanceof stdClass) throw fail(400, 'The channels could not be read.');
+  [$min, $max] = CHANNEL_LIMITS;
+  $out = [];
+  foreach (CHANNEL_TYPES as $t) if (isset($v->$t)) {
+    if (!is_int($v->$t) || $v->$t < $min || $v->$t > $max) throw fail(400, "The number of channels must be $min to $max.");
+    $out[$t] = $v->$t;
+  }
+  return $out;
+}
+
 /** The specs column as JSON text, or null when nothing differs from the app's own rules. */
 function product_specs(mixed $v): ?string {
   if ($v === null) return null;
   if (!$v instanceof stdClass) throw fail(400, 'The rules could not be read.');
   $out = [];
-  foreach (['hils', 'controllers'] as $k) if (isset($v->$k) && ($list = switches($v->$k))) $out[$k] = $list;
+  foreach (['hils', 'controllers', 'needs'] as $k) if (isset($v->$k) && ($list = switches($v->$k))) $out[$k] = $list;
   if (isset($v->rows)) {
     if (!in_array($v->rows, [0, 1, 2], true)) throw fail(400, 'A device takes no, one or two IO rows.');
     $out['rows'] = $v->rows;
+  }
+  if (isset($v->chain)) {
+    [$min, $max] = CHAIN_LIMITS;
+    if (!is_int($v->chain) || $v->chain < $min || $v->chain > $max) throw fail(400, "A chain has $min to $max devices.");
+    $out['chain'] = $v->chain;
+  }
+  if (isset($v->io)) {
+    $io = channel_numbers($v->io);
+    if (isset($v->io->rows)) {
+      if (!in_array($v->io->rows, [1, 2], true)) throw fail(400, 'A HIL device has one or two IO rows.');
+      $io['rows'] = $v->io->rows;
+    }
+    if ($io) $out['io'] = $io;
+  }
+  if (isset($v->channels)) {
+    $channels = channel_numbers($v->channels);
+    if (isset($v->channels->selectable)) {
+      $list = $v->channels->selectable;
+      if (!is_array($list) || array_filter($list, fn($t) => !in_array($t, CHANNEL_TYPES, true))) throw fail(400, 'The channels could not be read.');
+      $channels['selectable'] = array_values(array_unique($list));
+    }
+    if ($channels) $out['channels'] = $channels;
+  }
+  if (isset($v->code)) {
+    if (!is_string($v->code) || !preg_match('/^[A-Z]{2}$/D', $v->code)) throw fail(400, 'The code letters are two capital letters.');
+    $out['code'] = $v->code;
+  }
+  // The server does not know the 3D models. A height below the model's own is ignored by the app.
+  if (isset($v->units)) {
+    if (!is_int($v->units) || $v->units < 1 || $v->units > MAX_UNITS) throw fail(400, 'The height must be 1 to ' . MAX_UNITS . ' rack units.');
+    $out['units'] = $v->units;
   }
   if (isset($v->rack)) {
     foreach (RACK_LIMITS as $k => [$min, $max]) {
@@ -66,6 +113,10 @@ function product_specs(mixed $v): ?string {
       }
       $out['rack'][$k] = $n;
     }
+  }
+  if (isset($v->sides)) {
+    if (!is_bool($v->sides)) throw fail(400, 'Side doors are on or off.');
+    $out['sides'] = $v->sides;
   }
   return $out ? to_json($out) : null;
 }
@@ -110,6 +161,7 @@ route(['GET', 'POST'], function (stdClass $b, string $method) {
   if ($action === 'add') {
     $name = clip($b->name ?? null, 200) ?? throw fail(400, 'Give the product a name.');
     $kind = product_kind($b->kind ?? null) ?? throw fail(400, 'Pick a type.');
+    if ($kind === 'rack') throw fail(400, 'A rack cannot be added here. Change one of the racks that are there.');
     $model = product_model($b->model ?? null) ?? throw fail(400, 'Pick how the product looks.');
     $specs = product_specs($b->specs ?? null);
     $pairs = product_pairs($b);

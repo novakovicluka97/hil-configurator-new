@@ -90,11 +90,11 @@ function send(int $status, mixed $body): never {
  * Run a route: allowed methods, JSON body, errors as {error}.
  * $fn gets the JSON body as an object (empty for GET) and the method; what it returns is sent as JSON.
  */
-function route(array $methods, callable $fn): never {
+function route(array $methods, callable $fn, int $maxBody = MAX_BODY_BYTES): never {
   try {
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
     if (!in_array($method, $methods, true)) send(405, ['error' => 'Method not allowed.']);
-    send(200, $fn($method === 'GET' ? new stdClass : read_json(), $method));
+    send(200, $fn($method === 'GET' ? new stdClass : read_json($maxBody), $method));
   } catch (HttpError $e) {
     send($e->status, ['error' => $e->getMessage()]);
   } catch (Throwable $e) {
@@ -104,11 +104,11 @@ function route(array $methods, callable $fn): never {
 }
 
 /** The request body as an object. Objects stay objects, so {} is never mixed up with []. */
-function read_json(): stdClass {
+function read_json(int $max = MAX_BODY_BYTES): stdClass {
   $tooLarge = fail(413, 'Request too large.');
-  if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > MAX_BODY_BYTES) throw $tooLarge;
-  $raw = (string) file_get_contents('php://input', false, null, 0, MAX_BODY_BYTES + 1);
-  if (strlen($raw) > MAX_BODY_BYTES) throw $tooLarge;
+  if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > $max) throw $tooLarge;
+  $raw = (string) file_get_contents('php://input', false, null, 0, $max + 1);
+  if (strlen($raw) > $max) throw $tooLarge;
   if (trim($raw) === '') return new stdClass;
   try { $v = json_decode($raw, false, 512, JSON_THROW_ON_ERROR); }
   catch (JsonException) { throw fail(400, 'Bad JSON.'); }
@@ -255,4 +255,25 @@ function to_json(mixed $v): ?string {
 function hil_pairs(): array {
   return array_map(fn ($r) => ['a' => $r['first_id'], 'b' => $r['second_id'], 'allowed' => (bool) $r['allowed']],
     db_run('SELECT first_id, second_id, allowed FROM hilcfg_hil_pairs')->fetchAll());
+}
+
+/** The 3D models admins uploaded, without the files themselves: [{id, version, info}]. info: see admin/models.php. Their names are for admins only (admin/models.php gives them). $id: only this one. */
+function uploaded_models(?string $id = null): array {
+  return array_map(fn ($r) => ['id' => $r['id'], 'version' => $r['version'], 'info' => from_json($r['info'])],
+    db_run('SELECT id, version, info FROM hilcfg_models' . ($id === null ? ' ORDER BY id' : ' WHERE id = ?'), $id === null ? [] : [$id])->fetchAll());
+}
+
+/**
+ * What admins changed about the ready-made racks: [{id, name, config, visible, start}]. null: the app's own.
+ * $all: for the admin page, with who changed what. Visitors get no name and setup of a hidden rack.
+ */
+function ready_racks(bool $all): array {
+  $out = [];
+  foreach (db_run('SELECT id, name, config, visible, is_start, updated_at, updated_by FROM hilcfg_racks ORDER BY created_at, id')->fetchAll() as $r) {
+    $visible = (bool) $r['visible'];
+    $show = $all || $visible;
+    $out[] = ['id' => $r['id'], 'name' => $show ? $r['name'] : null, 'config' => $show ? from_json($r['config']) : null, 'visible' => $visible, 'start' => (bool) $r['is_start'],
+      ...($all ? ['updated_at' => iso_time($r['updated_at']), 'updated_by' => $r['updated_by']] : [])];
+  }
+  return $out;
 }

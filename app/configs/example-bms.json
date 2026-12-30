@@ -2,48 +2,58 @@
   "format": "hil-visualizer/configuration",
   "version": 2,
   "scene": "rack",
-  "rack": "rack-42u-80",
+  "rack": "rack-33u-80",
   "cables": {
     "rings": []
   },
   "testbedName": "Typhoon HIL BMS Testbed",
   "items": [
     {
-      "id": "b1",
-      "product": "hil-connect-chassis",
-      "unit": 37,
-      "configuration": "bms"
-    },
-    {
-      "id": "h",
-      "product": "hil606",
-      "unit": 34
-    },
-    {
-      "id": "b2",
-      "product": "hil-connect-chassis",
-      "unit": 27,
-      "configuration": "bms"
-    },
-    {
-      "id": "psu",
-      "product": "programmable-power-supply-3-channel",
-      "unit": 25
+      "id": "mpcu",
+      "product": "main-power-control-unit-mpcu",
+      "unit": 32
     },
     {
       "id": "pc",
       "product": "rack-mount-industrial-computer-with-setup",
-      "unit": 23
+      "unit": 30
     },
     {
-      "id": "sw",
-      "product": "16-port-rack-mount-switch",
-      "unit": 22
+      "id": "h",
+      "product": "hil606",
+      "unit": 28
     },
     {
-      "id": "pdu",
-      "product": "smart-power-distribution-unit",
-      "unit": 21
+      "id": "b1",
+      "product": "hil-connect-chassis",
+      "unit": 22,
+      "configuration": "bms"
+    },
+    {
+      "id": "bob",
+      "product": "breakout-box-f",
+      "unit": 16
+    },
+    {
+      "id": "psu",
+      "product": "programmable-power-supply-3-channel",
+      "unit": 15
+    },
+    {
+      "id": "hv1",
+      "product": "hv-source",
+      "unit": 12
+    },
+    {
+      "id": "hv2",
+      "product": "hv-source",
+      "unit": 10
+    },
+    {
+      "id": "b2",
+      "product": "hil-connect-chassis",
+      "unit": 4,
+      "configuration": "bms"
     }
   ],
   "connections": [

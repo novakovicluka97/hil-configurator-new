@@ -9,14 +9,15 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { redraw } from './redraw.js';
 import { joiner } from './join.js';
 import { tune } from './look.js';
-import { rackId, resizedDesc, stretch } from './racks.js';
+import { rackRows, rowDesc, stretch } from './racks.js';
+import { keepPrints, keepPatterns } from './prints.js';
 
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);     // the packed copy stores the shapes in a tighter form (scripts/pack.mjs)
 const parsed = new Map();          // model id -> Promise of the parsed file
 /** Fetch and unpack one model file, once. `entry`: its row in packed/models.index.json. */
 export function parseModel(adapter, entry) {
-  const id = entry.src ?? entry.id;           // src: the model this row borrows (see standIns)
+  const id = entry.url ?? entry.src ?? entry.id;           // url: an uploaded model, whose address changes with its content. src: the model this row borrows (see standIns)
   if (!parsed.has(id)) {
     const p = adapter.loadModelBytes(entry).then((bytes) => loader.parseAsync(bytes, ''));
     p.catch(() => parsed.delete(id));   // a failed try is not kept: the next one asks again
@@ -24,6 +25,9 @@ export function parseModel(adapter, entry) {
   }
   return parsed.get(id);
 }
+
+/** A GLB that is not a model of the app yet: one an admin is about to upload (modelview.js). */
+export const parseBytes = (bytes) => loader.parseAsync(bytes, '');
 
 /** Model kinds that are used by their own id, not through a product: the cards of a HIL Connect, and what lies on the desk. */
 const DIRECT = { card: 'hil-connect', 'hil-interface-board': 'hil-interface-board', controller: 'controller' };
@@ -47,18 +51,6 @@ export function standIns(entries, products) {
   return copies;
 }
 
-/**
- * Racks work the same way: a setup names a rack by its id, and that row borrows a rack model, at another size when an admin
- * gave it one (`size`: { units, width, depth }, see racks.js).
- */
-export function rackRows(entries, products) {
-  const from = new Map(entries);
-  for (const p of products.values()) {
-    const m = p.kind === 'rack' ? from.get(p.model) : null;
-    if (m?.kind === 'rack') entries.set(rackId(p), { ...m, id: rackId(p), name: p.name, src: m.id, size: p.specs?.rack ?? null });
-  }
-}
-
 /** The pieces of a parsed model, flat: [{ geometry, material, matrix, group, groupMatrix, name }]. */
 export function flatten(scene) {
   scene.updateMatrixWorld(true);
@@ -73,11 +65,14 @@ export function flatten(scene) {
   return meshes;
 }
 
-/** The same pieces at another size. `f`: how each point moves (racks.js, `stretch`), in mm with z up; a model is in metres with y up. */
-export function resize(meshes, f) {
+/**
+ * The same pieces at another size. `f`: how each point moves (racks.js, `stretch`), in mm with z up; a model is in metres with y up.
+ * `desc`: the description of the model at its own size. What is printed on a rack keeps its shape (prints.js).
+ */
+export function resize(meshes, f, desc) {
   const move = (v) => v.set(f.x(v.x * 1000) / 1000, f.z(v.y * 1000) / 1000, -f.y(-v.z * 1000) / 1000);
   const v = new THREE.Vector3();
-  return meshes.map((m) => {
+  const out = meshes.map((m) => {
     const geometry = m.geometry.clone(), P = geometry.attributes.position, at = new Float32Array(P.count * 3);
     for (let i = 0; i < P.count; i++) move(v.fromBufferAttribute(P, i).applyMatrix4(m.matrix)).toArray(at, i * 3);
     geometry.setAttribute('position', new THREE.BufferAttribute(at, 3));
@@ -92,6 +87,8 @@ export function resize(meshes, f) {
     const groupMatrix = m.groupMatrix.clone().setPosition(move(new THREE.Vector3().setFromMatrixPosition(m.groupMatrix)));
     return { ...m, geometry, matrix: new THREE.Matrix4(), groupMatrix };
   });
+  keepPatterns(meshes, out);
+  return keepPrints(meshes, out, f, desc);
 }
 
 export class Library {
@@ -150,7 +147,7 @@ export class Library {
     if (this.descs.has(id)) return this.descs.get(id);
     const e = this.entries.get(id);
     let d = e?.desc ? await this.adapter.loadJSON('packed/' + e.desc) : null;
-    if (d && e.size) d = resizedDesc(d, e.size);
+    d = rowDesc(d, e);
     this.descs.set(id, d);
     return d;
   }
@@ -169,8 +166,8 @@ export class Library {
     const scene = gltf.scene;
     let meshes = flatten(scene);
     for (const m of meshes) tune(m.material);
-    const f = e.size ? stretch(await this.adapter.loadJSON('packed/' + e.desc), e.size) : null;
-    if (f) meshes = resize(meshes, f);
+    const own = e.size ? await this.adapter.loadJSON('packed/' + e.desc) : null, f = own && stretch(own, e.size);
+    if (f) meshes = resize(meshes, f, own);
     const j = joiner(scene.children[0]?.name ?? id, meshes);
     redraw();
     return { id, meshes, get scene() { return j.scene(); }, drawParts: (hide) => j.drawParts(hide) };

@@ -1,4 +1,4 @@
-// The rack's size drawn in the 3D view: width and depth on the floor, height up the front right edge.
+// The size of the rack, the desk or the HIL Connect drawn in the 3D view: width and depth on the floor, height up the front right edge.
 // With doors open, a dashed line on the floor shows the space they need too.
 // Numbers come from the rack's description (outer_mm, footprint_mm) and from the doors themselves.
 // glTF frame, metres: x right, y up, z toward the front.
@@ -37,11 +37,13 @@ function label(text) {
 
 /**
  * -> { group, texts(), setOpen(box), setTheme(t), dispose() }
+ * k: how large lines, arrows and texts are, 1 for a rack. behind: the width and height stand at the back, for something that is looked at from behind.
+ * apart: the height stands on the other side than the depth. On something low the two texts would cover each other.
  * setOpen: the space the open doors move through (THREE.Box3), or null when all are closed.
  */
-export function buildDimensions(desc, theme) {
-  const o = desc.outer_mm, W = o.width / 1000, H = o.height / 1000, D = o.depth / 1000;
-  const x0 = -W / 2, x1 = W / 2, zf = -desc.footprint_mm.y[0] / 1000, zb = zf - D;      // front and back faces
+export function buildDimensions(desc, theme, { k = 1, behind = false, apart = false } = {}) {
+  const o = desc.outer_mm, M = 1000 * k, W = o.width / M, H = o.height / M, D = o.depth / M;      // drawn at the size of a rack, then the whole group is scaled by k
+  const x0 = -W / 2, x1 = W / 2, zf = (behind ? desc.footprint_mm.y[1] : -desc.footprint_mm.y[0]) / M, zb = zf - D;      // front and back faces
   const X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1), seg = [], tri = [];
   // one dimension: a line from a to b with an arrowhead at both ends, spread along `side`
   const dim = (a, b, side) => {
@@ -52,16 +54,18 @@ export function buildDimensions(desc, theme) {
       tri.push(tip, base.clone().addScaledVector(side, AW), base.clone().addScaledVector(side, -AW));
     }
   };
-  const zw = zf + OFF, xd = x1 + OFF, xh = x1 + OFF;
+  const zw = zf + OFF, xd = x1 + OFF, side = apart ? -1 : 1, xh = side * (x1 + OFF);
   seg.push(V(x0, FLOOR, zf + GAP), V(x0, FLOOR, zw + OVER), V(x1, FLOOR, zf + GAP), V(x1, FLOOR, zw + OVER));
   dim(V(x0, FLOOR, zw), V(x1, FLOOR, zw), Z);
   seg.push(V(x1 + GAP, FLOOR, zf), V(xd + OVER, FLOOR, zf), V(x1 + GAP, FLOOR, zb), V(xd + OVER, FLOOR, zb));
   dim(V(xd, FLOOR, zb), V(xd, FLOOR, zf), X);
-  seg.push(V(x1 + GAP, H, zf), V(xh + OVER, H, zf));            // at the floor it shares the depth's extension line
+  seg.push(V(side * (x1 + GAP), H, zf), V(xh + side * OVER, H, zf));      // at the floor it shares the depth's extension line
+  if (apart) seg.push(V(side * (x1 + GAP), FLOOR, zf), V(xh + side * OVER, FLOOR, zf));
   dim(V(xh, FLOOR, zf), V(xh, H, zf), X);
 
   const group = new THREE.Group();
   group.name = 'Dimensions';
+  group.scale.set(k, k, behind ? -k : k);
   const lineMat = new THREE.LineBasicMaterial({ toneMapped: false }), headMat = new THREE.MeshBasicMaterial({ toneMapped: false, side: THREE.DoubleSide });
   const dashMat = new THREE.LineDashedMaterial({ toneMapped: false, dashSize: 0.045, gapSize: 0.03 });
   const lines = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(seg), lineMat);
@@ -73,8 +77,9 @@ export function buildDimensions(desc, theme) {
   ];
   const tall = labels[2][0];
   tall.material.rotation = Math.PI / 2;
+  const gap = apart ? 0.5 : 0.2;               // seen from above, the line of something low leans: its text needs more room
   // beside the line and never on it: on the side that faces away from the rack, from wherever the visitor looks
-  tall.onBeforeRender = (renderer, scene, camera) => { const right = camera.matrixWorld.elements; tall.center.y = right[0] + right[2] >= 0 ? 1.2 : -0.2; };
+  tall.onBeforeRender = (renderer, scene, camera) => { const right = camera.matrixWorld.elements; tall.center.y = side * right[0] + (behind ? -right[2] : right[2]) >= 0 ? 1 + gap : -gap; };
   // the depth label moves outward too, seen from the front or the back: the height line stands at the end of its line
   const deep = labels[1][0];
   deep.onBeforeRender = (renderer, scene, camera) => { deep.center.x = 0.5 - 0.65 * THREE.MathUtils.clamp(camera.matrixWorld.elements[0] * 1.5, -1, 1); };

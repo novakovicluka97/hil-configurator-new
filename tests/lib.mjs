@@ -75,12 +75,51 @@ export async function call(path, { token, body } = {}) {
 }
 export const asOwner = (path, body) => call(path, { token: owner.token, body });
 
-/** Remove what an earlier, broken run may have left behind: test admins and test products. */
+/** Shapes for testGlb, in the frame of partfit.js (mm: x right, y back, z up): [name, middle, size]. Two pieces of the board are its HIL connectors, 129 mm apart. */
+export const SHAPES = {
+  card: [['plate', [0, -1, 131], [40.3, 2, 262]], ['pcb', [5, -115, 131], [1.6, 226, 240]], ['plug', [0, 5, 180], [16, 10, 60]]],
+  board: [['pcb', [0, -70, -5], [263, 120, 2]], ['plug', [-64.5, -6, 0], [94, 12, 11]], ['plug', [64.5, -6, 0], [94, 12, 11]], ['header', [40, -80, 0], [60, 10, 8]], ['bnc', [-100, -50, 5], [14.5, 14.5, 18]], ['bnc', [-60, -50, 5], [14.5, 14.5, 18]], ['bnc', [-100, -90, 5], [14.5, 14.5, 18]]],
+  controller: [['pcb', [0, 0, 9], [100, 60, 2]], ['plug', [0, 0, 4], [60, 10, 8]]],
+  unit: [['body', [0, 0, 40], [200, 150, 80]], ['bnc', [-50, 40, 87], [14.5, 14.5, 14]], ['bnc', [-10, 40, 87], [14.5, 14.5, 14]], ['bnc', [30, 40, 87], [14.5, 14.5, 14]]],
+};
+const metres = ([name, [x, y, z], [w, d, h]]) => [name, [x / 1000, z / 1000, -y / 1000], [w / 1000, h / 1000, d / 1000]];
+
+/**
+ * A 3D model of a small rack device, made here: a front plate with rack ears (482 x 88 mm), a box behind it, and two feet under it.
+ * It lies away from the middle, like a CAD file does. `triangles`: what the file says it has. `uri`: point to a file elsewhere. `shape`: one of SHAPES instead. -> Buffer
+ */
+export function testGlb({ triangles = null, uri = null, note = 'SECRET remark', shape = null } = {}) {
+  const at = [0.2, 0.1, -0.05], boxes = shape ? SHAPES[shape].map(metres) : [['ears', [0, 0.044, -0.0015], [0.482, 0.088, 0.003]], ['body', [0, 0.044, -0.153], [0.44, 0.086, 0.3]], ['foot', [-0.15, -0.006, -0.05], [0.03, 0.012, 0.03]], ['foot', [0.15, -0.006, -0.05], [0.03, 0.012, 0.03]]];
+  const P = [], N = [], I = [];
+  for (let a = 0; a < 3; a++) for (const s of [-1, 1]) {
+    const u = (a + 1) % 3, v = (a + 2) % 3, n0 = P.length / 3;
+    for (const [p, q] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const c = [0, 0, 0], n = [0, 0, 0]; c[a] = s / 2; c[u] = p / 2; c[v] = q / 2; n[a] = s; P.push(...c); N.push(...n); }
+    I.push(...(s > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]).map((k) => n0 + k));
+  }
+  const bin = Buffer.concat([Buffer.from(new Float32Array(P).buffer), Buffer.from(new Float32Array(N).buffer), Buffer.from(new Uint16Array(I).buffer)]);
+  const doc = { asset: { version: '2.0', generator: note }, scene: 0, scenes: [{ nodes: boxes.map((_, i) => i) }],
+    nodes: boxes.map(([name, c, size], i) => ({ name: `${note} ${name}`, mesh: i, translation: c.map((x, k) => x + at[k]), scale: size })),
+    meshes: boxes.map(([name]) => ({ name, extras: { note }, primitives: [{ attributes: { POSITION: 0, NORMAL: 1 }, indices: 2, material: 0 }] })), materials: [{ name: note, pbrMetallicRoughness: { baseColorFactor: [0.5, 0.6, 0.8, 1], metallicFactor: 0 } }],
+    accessors: [{ bufferView: 0, componentType: 5126, count: 24, type: 'VEC3', min: [-0.5, -0.5, -0.5], max: [0.5, 0.5, 0.5] }, { bufferView: 1, componentType: 5126, count: 24, type: 'VEC3' }, { bufferView: 2, componentType: 5123, count: triangles ? triangles * 3 : 36, type: 'SCALAR' }],
+    bufferViews: [{ buffer: 0, byteOffset: 0, byteLength: 288 }, { buffer: 0, byteOffset: 288, byteLength: 288 }, { buffer: 0, byteOffset: 576, byteLength: 72 }], buffers: [{ byteLength: bin.length, ...(uri ? { uri } : {}) }] };
+  let json = Buffer.from(JSON.stringify(doc)); json = Buffer.concat([json, Buffer.alloc((4 - json.length % 4) % 4, 0x20)]);
+  const u32 = (...v) => { const b = Buffer.alloc(v.length * 4); v.forEach((x, i) => b.writeUInt32LE(x, i * 4)); return b; };
+  return Buffer.concat([u32(0x46546c67, 2, 28 + json.length + bin.length, json.length, 0x4e4f534a), json, u32(bin.length, 0x004e4942), bin]);
+}
+/** What a stored GLB says about itself. */
+export const glbDoc = (buf) => JSON.parse(buf.subarray(20, 20 + buf.readUInt32LE(12)).toString());
+
+/** Remove what an earlier, broken run may have left behind: test admins, test products and test racks. */
 export async function sweep() {
   for (const email of [TEST_EMAIL, TEST_EMAIL_2]) await asOwner('admin/team', { action: 'remove', email });
   const cat = await call('catalog');
   for (const p of cat.data?.products ?? []) {
     if (p.look && (p.look.name ?? '').startsWith(TEST_PRODUCT)) await asOwner('admin/products', { action: 'delete', id: p.id });
+  }
+  for (const [id, name] of Object.entries((await asOwner('admin/models')).data?.names ?? {})) if (name.startsWith(TEST_PRODUCT)) await asOwner('admin/models', { action: 'delete', id });
+  for (const r of (await asOwner('admin/racks')).data?.racks ?? []) if ((r.name ?? '').startsWith(TEST_PRODUCT)) {
+    if (r.start) await asOwner('admin/racks', { action: 'start', id: 'sample-rack' });
+    await asOwner('admin/racks', { action: 'delete', id: r.id });
   }
 }
 
@@ -114,10 +153,21 @@ export function openChrome({ show = false } = {}) {
   return chromium.launch({ channel: 'chrome', headless: !show, args: show ? ['--window-position=40,40'] : [] });
 }
 
-/** A page that has seen all guides already, so no guide covers the page. */
-export async function quietContext(browser, options = {}) {
+/**
+ * A page that has seen all guides already, so no guide covers the page. It gets the app's own ready-made racks, whatever
+ * an admin made of them on the test address; `racks: true` leaves them as they are there.
+ */
+export async function quietContext(browser, { racks = false, ...options } = {}) {
   const ctx = await browser.newContext({ acceptDownloads: true, ...options });
   await ctx.addInitScript((keys) => { try { for (const k of keys) localStorage.setItem(k, '1'); } catch {} }, GUIDE_KEYS);
+  if (!racks) await ctx.addInitScript(() => {
+    const real = window.fetch;
+    window.fetch = async (...a) => {
+      const r = await real(...a);
+      if (!/\/api\/catalog$/.test(r.url) || !r.ok) return r;
+      return new Response(JSON.stringify({ ...await r.json(), racks: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    };
+  });
   return ctx;
 }
 

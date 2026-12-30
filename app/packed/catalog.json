@@ -79,7 +79,7 @@
   {
    "id": "ait-hil-controller",
    "name": "AIT HIL Controller",
-   "kind": "third-party",
+   "kind": "hil-compatible",
    "model": "ait-hil-controller"
   },
   {
@@ -177,7 +177,7 @@
   },
   {
    "id": "deepsea-8610-mkii-genset-controller",
-   "name": "DeepSea 8610 MKII Genset Controller",
+   "name": "DSE 8610 MKII Genset Controller",
    "kind": "third-party",
    "model": "deepsea-8610-mkii-genset-controller"
   },
@@ -384,19 +384,19 @@
   },
   {
    "id": "mydrive-hil-ic7-frequency-converter",
-   "name": "MyDrive HIL IC7 Frequency Converter",
+   "name": "MyDrive HIL iC7 Frequency Converter",
    "kind": "hil-compatible",
    "model": "mydrive-hil-ic7-frequency-converter"
   },
   {
    "id": "mydrive-hil-ic7-system-module-hil-connect",
-   "name": "MyDrive HIL IC7 System Module HIL Connect",
+   "name": "MyDrive HIL iC7 System Module HIL Connect",
    "kind": "hil-compatible",
    "model": "mydrive-hil-ic7-system-module-hil-connect"
   },
   {
    "id": "mydrive-hil-ic7-system-module-controller-enclosure",
-   "name": "MyDrive HIL IC7 System Module Controller Enclosure",
+   "name": "MyDrive HIL iC7 System Module Controller Enclosure",
    "kind": "hil-compatible",
    "model": "mydrive-hil-ic7-system-module-controller-enclosure"
   },
@@ -406,6 +406,13 @@
    "kind": "hil-connect",
    "card_id": "hv-can-isolation-resistance-emulator",
    "model": "hv-can-isolation-resistance-emulator"
+  },
+  {
+   "id": "hv-can-resistor-emulator-card",
+   "name": "HV CAN Resistor Emulator Card",
+   "kind": "hil-connect",
+   "card_id": "hv-can-resistor-emulator",
+   "model": "hv-can-resistor-emulator"
   },
   {
    "id": "main-power-control-unit-mpcu",
@@ -567,7 +574,7 @@
   {
    "id": "stm-nucleo-64",
    "name": "STM Nucleo - 64",
-   "kind": "controller"
+   "kind": "hil-interface-board"
   },
   {
    "id": "din41612-gender-changer-set",
@@ -658,78 +665,80 @@
    "name": "Server Rack | RSV6/12U-60TH",
    "kind": "rack",
    "model": "rack-12u",
-   "rack_id": "rack-12u"
+   "rack_id": "rack-12u",
+   "hidden": true
   },
   {
    "id": "server-rack-rsv6-24u-60th",
    "name": "Server Rack | RSV6/24U-60TH",
    "kind": "rack",
    "model": "rack-24u",
-   "rack_id": "rack-24u"
+   "rack_id": "rack-24u",
+   "hidden": true
   },
   {
    "id": "abb-abb-ref615-hilcompatible",
-   "name": "ABB REF615 HILCompatible",
+   "name": "ABB REF615 HIL Compatible",
    "kind": "hil-compatible",
    "system": true
   },
   {
    "id": "abb-abb-rer615-hilcompatible",
-   "name": "ABB RER615 HILCompatible",
+   "name": "ABB RER615 HIL Compatible",
    "kind": "hil-compatible",
    "system": true
   },
   {
    "id": "deif-deif-ppm-3-dg-hilcompatible",
-   "name": "DEIF PPM 3 DG HILCompatible",
+   "name": "DEIF PPM 3 DG HIL Compatible",
    "kind": "hil-compatible",
    "system": true
   },
   {
    "id": "deif-deif-ppm-3-btb-hilcompatible",
-   "name": "DEIF PPM 3 BTB HILCompatible",
+   "name": "DEIF PPM 3 BTB HIL Compatible",
    "kind": "hil-compatible",
    "system": true
   },
   {
    "id": "woodward-woodward-easygen-3500xt-hilcompatible",
-   "name": "Woodward easyGen 3500XT HILCompatible",
+   "name": "Woodward easYgen 3500XT HIL Compatible",
    "kind": "hil-compatible",
    "system": true
   },
   {
    "id": "caterpillar-caterpillar-emcp4-4-hilcompatible",
-   "name": "Caterpillar EMCP4.4 HILCompatible",
+   "name": "Caterpillar EMCP4.4 HIL Compatible",
    "kind": "hil-compatible",
    "system": true
   },
   {
    "id": "schweitzer-engineering-laboratories-sel751-hilcompatible",
-   "name": "SEL751 HILCompatible",
+   "name": "SEL751 HIL Compatible",
    "kind": "hil-compatible",
    "system": true
   },
   {
    "id": "schweitzer-engineering-laboratories-sel851-hilcompatible",
-   "name": "SEL851 HILCompatible",
+   "name": "SEL851 HIL Compatible",
    "kind": "hil-compatible",
    "system": true
   },
   {
    "id": "schweitzer-engineering-laboratories-sel735-hilcompatible",
-   "name": "SEL735 HILCompatible",
+   "name": "SEL735 HIL Compatible",
    "kind": "hil-compatible",
    "system": true
   },
   {
    "id": "deep-sea-electronics-dse-8610-mkii-hilcompatible",
-   "name": "DSE 8610 MKII HILCompatible",
+   "name": "DSE 8610 MKII HIL Compatible",
    "kind": "hil-compatible",
    "system": true
   },
   {
    "id": "abb-abb-rex640-hilcompatible",
-   "name": "ABB REX640 HILCompatible",
+   "name": "ABB REX640 HIL Compatible",
    "kind": "hil-compatible",
    "system": true
   },
@@ -741,7 +750,7 @@
   },
   {
    "id": "schweitzer-engineering-laboratories-sel700g-hilcompatible",
-   "name": "SEL700G HILCompatible",
+   "name": "SEL700G HIL Compatible",
    "kind": "hil-compatible",
    "system": true
   },

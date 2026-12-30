@@ -3,6 +3,7 @@
 // per model (its pieces joined by look, see join.js), each holding every placement of that model in the rack.
 import * as THREE from 'three';
 import { Library } from './library.js';
+import { SHADE } from './look.js';
 import { hingeSides, hingeBackDoor } from './rackdoors.js';
 import { textPlane, drawDoorText, drawFrontText, drawLabel } from './textures.js';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
@@ -10,7 +11,7 @@ import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 
 // Every unit carries a colour that its own colours are multiplied with: white (as it is) or grey (dimmed, while another unit is selected).
-const AS_IS = new THREE.Color(1, 1, 1), DIMMED = new THREE.Color(0.4, 0.4, 0.4);
+const AS_IS = new THREE.Color(1, 1, 1), DIMMED = new THREE.Color(SHADE, SHADE, SHADE);
 
 /** FreeCAD millimetres (x right, y back, z up) -> glTF metres (x right, y up, z front). */
 export const toGLB = ([x, y, z]) => new THREE.Vector3(x / 1000, z / 1000, -y / 1000);
@@ -57,10 +58,12 @@ export async function buildItems(layout, lib, renderer) {
   for (const item of layout.items) {
     for (const part of item.parts) {
       if (!perModel.has(part.model)) perModel.set(part.model, []);
-      perModel.get(part.model).push({ pos: toGLB(part.pos), hide: part.hide, item: item.index });
+      perModel.get(part.model).push({ pos: toGLB(part.pos), hide: part.hide, item: item.index, still: !!part.still });
     }
   }
-  const templates = new Map(await Promise.all([...perModel.keys()].map(async id => [id, await lib.template(id)])));
+  // without one of the app's own models something is wrong with the page. One broken upload must not take the whole rack along
+  const load = (id) => lib.template(id).catch((e) => { if (!lib.entries.get(id)?.uploaded) throw e; console.warn(`Rack: ${id} has no usable 3D model.`, e); perModel.delete(id); });
+  const templates = new Map(await Promise.all([...perModel.keys()].map(async id => [id, await load(id)])));
 
   const pickables = [], instanced = [], plain = [];
   const base = new THREE.Matrix4();
@@ -83,6 +86,7 @@ export async function buildItems(layout, lib, renderer) {
         im.computeBoundingSphere();
         im.computeBoundingBox();
         im.userData.items = items;
+        im.userData.still = use.map((p) => p.still);
         im.name = `${id}/${part.name}`;
         if (part.material.transparent) im.renderOrder = 1;
         group.add(im);
@@ -129,9 +133,9 @@ export async function buildItems(layout, lib, renderer) {
   }
   return {
     group, pickables, boxes,
-    /** Dim every unit but these (one item index, or a Set of them), or none (null). What stands out keeps its own colours. */
+    /** Dim every unit but these (one item index, or a Set of them: an empty one dims all), or none (null). What stands out keeps its own colours. */
     dim(lit = null) {
-      const keep = lit instanceof Set ? lit : new Set(lit != null && lit >= 0 ? [lit] : []), on = keep.size > 0;
+      const keep = lit instanceof Set ? lit : new Set(lit != null && lit >= 0 ? [lit] : []), on = lit instanceof Set || keep.size > 0;
       for (const im of instanced) {
         const items = im.userData.items;
         for (let i = 0; i < items.length; i++) im.setColorAt(i, on && !keep.has(items[i]) ? DIMMED : AS_IS);
@@ -141,13 +145,13 @@ export async function buildItems(layout, lib, renderer) {
     },
     /**
      * A unit that was just added slides in from the front. -> a step function for the view: f(now) is true while it moves.
-     * Only the pieces of that unit move; they end exactly where they were built.
+     * Only the pieces of that unit move; they end exactly where they were built. A shelf slides out and in the same way, but its ears stay (layout.js, `still`).
      */
     slideIn(index, ms = 340, from = 0.3) {
       const parts = [], m = new THREE.Matrix4();
       for (const im of instanced) {
         const items = im.userData.items;
-        for (let i = 0; i < items.length; i++) if (items[i] === index) { im.getMatrixAt(i, m); parts.push({ im, i, home: m.clone() }); }
+        for (let i = 0; i < items.length; i++) if (items[i] === index && !im.userData.still[i]) { im.getMatrixAt(i, m); parts.push({ im, i, home: m.clone() }); }
       }
       const singles = group.children.filter((o) => !o.isInstancedMesh && o.userData.item === index).map((o) => ({ o, z: o.position.z }));
       if (!parts.length && !singles.length) return null;

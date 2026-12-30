@@ -1,4 +1,4 @@
-// Pictures of one unit for the info panel, rendered from the same 3D models
+// Pictures of one unit for the product pictures (scripts/render.mjs), rendered from the same 3D models
 // the rack uses: a straight front view and an angled view. A small renderer of
 // its own (with its own lighting environment) keeps the main view untouched.
 // Three views: angled (front three-quarter), straight front, and back (where
@@ -6,9 +6,9 @@
 // its own is angled from behind, where its connectors are (firstLook);
 // each unit is rendered once and cached by `key`.
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { rackBox, toGLB } from './assembly.js';
 import { firstLook } from './thumbs.js';
+import { studioLight } from './viewer.js';
 
 const W = 600, H = 400;
 const cache = new Map();
@@ -22,10 +22,15 @@ function renderer() {
   R.outputColorSpace = THREE.SRGBColorSpace;
   R.toneMapping = THREE.NeutralToneMapping;
   R.setClearColor(0x000000, 0);
-  const pm = new THREE.PMREMGenerator(R);
-  ENV = pm.fromScene(new RoomEnvironment(), 0.04).texture;
-  pm.dispose();
+  ENV = studioLight(R);
   return R;
+}
+
+/** The models reflect the studio light of the main view, which this renderer cannot read: metal came out nearly black. So each gets this renderer's own. */
+function relight(o) {
+  if (!o.isMesh || !o.material.envMap) return;
+  o.material = o.material.clone();
+  o.material.envMap = ENV;
 }
 
 /**
@@ -56,6 +61,7 @@ async function draw(lib, parts) {
     const t = await lib.template(p.model);
     const obj = t.scene.clone(true);
     if (p.hide?.length) obj.traverse(o => { if (p.hide.includes(o.name)) o.visible = false; });
+    obj.traverse(relight);
     obj.position.copy(toGLB(p.pos));
     group.add(obj);
   }

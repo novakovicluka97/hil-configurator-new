@@ -30,5 +30,22 @@
  "glb_root_node": "automotive_communication_extender",
  "glb_kB": 141.4,
  "triangles": 2327,
- "origin_note": "Centre of the outer face of the front plate, bottom edge; plate faces +y."
+ "origin_note": "Centre of the outer face of the front plate, bottom edge; plate faces +y.",
+ "back_ports": [
+  {
+   "name": "Port_Ethernet",
+   "label": "X1: network (RJ45), to the HIL device",
+   "face": "back",
+   "center_mm": {
+    "x": 0,
+    "y": 10,
+    "z": 200
+   },
+   "size_mm": {
+    "x": 14,
+    "y": 10,
+    "z": 16
+   }
+  }
+ ]
 }

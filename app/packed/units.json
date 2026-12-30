@@ -2,14 +2,12 @@
  "generated_by": "tools/pack_models.py from catalog/hil-compatibles.json and rack-units.json",
  "compatibles": {
   "epc-power-pd-cab-hil-compatible-device": {
-   "system": "EPC HILCompatible",
+   "system": "EPC HIL Compatible",
    "io_requirements": "Single Row of IOs",
    "rows": 1,
    "takes_io": true,
    "hil_devices": [
     "HIL506+",
-    "HIL602+",
-    "HIL604",
     "HIL606"
    ]
   },
@@ -20,7 +18,6 @@
    "takes_io": false,
    "hil_devices": [
     "HIL506+",
-    "HIL604",
     "HIL606"
    ]
   },
@@ -31,34 +28,30 @@
    "takes_io": true,
    "hil_devices": [
     "HIL506+",
-    "HIL604",
     "HIL606"
    ]
   },
   "power-electronics-gen3-hil-compatible-device": {
-   "system": "GenIII HILCompatible",
+   "system": "GenIII HIL Compatible",
    "io_requirements": "Two Rows of IOs",
    "rows": 2,
    "takes_io": true,
    "hil_devices": [
-    "HIL604",
     "HIL606"
    ]
   },
   "mydrive-hil-ic7-frequency-converter": {
-   "system": "Danfoss MyDrive HIL IC7 Frequency Converter",
+   "system": "Danfoss MyDrive HIL iC7 Frequency Converter",
    "io_requirements": "Single Row of IOs",
    "rows": 1,
    "takes_io": true,
    "hil_devices": [
-    "HIL402",
     "HIL404",
-    "HIL604",
     "HIL606"
    ]
   },
   "mydrive-hil-ic7-system-module-controller-enclosure": {
-   "system": "Danfoss MyDrive HIL IC7 System Drive",
+   "system": "Danfoss MyDrive HIL iC7 System Drive",
    "io_requirements": "Single row",
    "rows": 0,
    "takes_io": false,
@@ -68,7 +61,7 @@
    ]
   },
   "mydrive-hil-ic7-system-module-hil-connect": {
-   "system": "Danfoss MyDrive HIL IC7 System Drive",
+   "system": "Danfoss MyDrive HIL iC7 System Drive",
    "io_requirements": "Single row",
    "rows": 1,
    "takes_io": true,
@@ -84,8 +77,6 @@
    "takes_io": true,
    "hil_devices": [
     "HIL506+",
-    "HIL602+",
-    "HIL604",
     "HIL606"
    ]
   },
@@ -96,18 +87,27 @@
    "takes_io": false,
    "hil_devices": [
     "HIL506+",
-    "HIL602+",
-    "HIL604",
     "HIL606"
    ]
   },
   "remote-io": {
    "system": "Remote IO",
-   "io_requirements": "Two Rows of IOs",
-   "rows": 2,
+   "io_requirements": "Ethernet, through a network switch",
+   "rows": 0,
+   "takes_io": false,
+   "hil_devices": [
+    "HIL606"
+   ]
+  },
+  "ait-hil-controller": {
+   "system": "AIT HIL Controller",
+   "io_requirements": "Single Row of IOs",
+   "rows": 1,
    "takes_io": true,
    "hil_devices": [
-    "HIL604",
+    "HIL101",
+    "HIL404",
+    "HIL506+",
     "HIL606"
    ]
   }
@@ -132,7 +132,8 @@
   "rack-mount-industrial-computer-with-setup": {
    "rack_units": 2,
    "colour": "graphite",
-   "source": "description: 2U"
+   "source": "description: 2U",
+   "pc": true
   }
  },
  "compatibility_aliases": {},

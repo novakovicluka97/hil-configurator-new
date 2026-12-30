@@ -45,7 +45,7 @@ export class Preview3D {
 
   draw() { this.renderer.render(this.scene, this.camera); }
 
-  /** Show a model (`entry`: its row in packed/models.index.json) or a plain rack box ({ units, hex, name, depth }). `size`: a rack at another size than its model's (`desc`). */
+  /** Show a model (`entry`: its row in packed/models.index.json) or a plain rack box ({ units, hex, name, depth }). `size`: a rack at another size than its model's (`desc`: of the model as it lies in the file). */
   async show({ entry, box, size, desc }) {
     const mine = ++this.token;
     let obj;
@@ -57,7 +57,7 @@ export class Preview3D {
       obj = (await parseModel(this.adapter, entry)).scene;
       const f = size ? stretch(desc, size) : null;
       if (f) {
-        const parts = resize(flatten(obj), f);
+        const parts = resize(flatten(obj), f, desc);
         obj = new THREE.Group();
         for (const m of parts) obj.add(new THREE.Mesh(m.geometry, m.material));
         obj.userData.own = true;                     // made for this view: thrown away with it

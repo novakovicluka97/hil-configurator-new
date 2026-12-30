@@ -126,7 +126,7 @@ export async function saveQuotePdf(o) {
   y += 4;
   doc.setFillColor(...RED); doc.rect(M, y, 16, 1.1, 'F');      // the brand's short red rule under a title
   y += 7.5;
-  const count = o.parts.groups.reduce((n, g) => n + g.lines.filter(l => !l.included).reduce((a, l) => a + l.qty, 0), 0);
+  const count = o.parts.groups.reduce((n, g) => n + g.lines.filter(l => !l.included && !l.own).reduce((a, l) => a + l.qty, 0), 0);
   font(10.5, 'normal', GREY);
   const about = doc.splitTextToSize(plain([o.title, o.kind, `${count} item${count === 1 ? '' : 's'}`, o.academic ? 'Academic use' : 'Commercial use'].filter(Boolean).join('  ·  ')), inner - LOGO.w - 8).slice(0, 2);
   doc.text(about, M, y);
@@ -173,7 +173,7 @@ export async function saveQuotePdf(o) {
     y += 6;
     for (const l of g.lines) {
       const note = l.included ? 'included' : l.note;
-      const rows = [{ part: l.part, name: l.name, qty: String(l.qty), note }, ...(l.made ?? []).map(m => ({ part: m.part, name: `made of: ${m.name}`, qty: '', note: null, sub: true }))];
+      const rows = [{ part: l.part, name: l.name, qty: l.own ? '–' : String(l.qty), note }, ...(l.made ?? []).map(m => ({ part: m.part, name: `made of: ${m.name}`, qty: '', note: null, sub: true }))];
       for (const r of rows) {
         font(r.sub ? 8.5 : 9.5, 'normal', r.sub ? GREY : INK);
         const lines = doc.splitTextToSize(plain(r.name), nameW);
@@ -191,6 +191,12 @@ export async function saveQuotePdf(o) {
     }
   }
   y += 6;
+  if (o.parts.note) {
+    y -= 1;
+    if (y > bottom + 3) { doc.addPage(); y = M + 6; }
+    font(8.5, 'normal', GREY); doc.text(plain(o.parts.note), M, y);
+    y += 5;      // close together: the link below should still fit on the page
+  }
 
   // ---- link back ----
   if (o.link) {
@@ -234,7 +240,9 @@ export async function saveQuotePdf(o) {
 // The whole setup travels in the part of the address after "#", packed small. That part never
 // goes to a server, so opening a link stores nothing anywhere.
 
-const MARK = '#setup=', MAX_LINK = 60_000, MAX_JSON = 300_000;
+// A link that ends in "&pdf" (the email's PDF button) also makes the PDF; "&pdf=academic" makes it for a university.
+
+const MARK = '#setup=', PDF_MARK = /&pdf(=academic)?$/, MAX_LINK = 60_000, MAX_JSON = 300_000;
 const b64 = (bytes) => { let s = ''; for (const b of bytes) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const unb64 = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 const pipe = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
@@ -252,7 +260,7 @@ export async function setupLink(config) {
 export async function setupFromHash(hash) {
   if (!hash?.startsWith(MARK) || hash.length > MAX_LINK) return null;
   try {
-    const data = hash.slice(MARK.length), kind = data.slice(0, 2);
+    const data = hash.slice(MARK.length).replace(PDF_MARK, ''), kind = data.slice(0, 2);
     let bytes = unb64(data.slice(2));
     if (kind === '1.') bytes = await pipe(bytes, new DecompressionStream('deflate-raw'));
     else if (kind !== '0.') return null;
@@ -263,3 +271,6 @@ export async function setupFromHash(hash) {
 }
 
 export const isSetupHash = (hash) => !!hash?.startsWith(MARK);
+
+/** Does this address also ask for the PDF? -> {academic} or null. */
+export function pdfWish(hash) { const m = isSetupHash(hash) && PDF_MARK.exec(hash); return m ? { academic: !!m[1] } : null; }

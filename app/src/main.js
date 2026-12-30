@@ -6,30 +6,32 @@ import * as early from './early.js';      // first on purpose: see early.js
 import * as THREE from 'three';
 import { adapter } from './shell.js';
 import { Library } from './library.js';
-import { descsNeeded, layoutRack } from './layout.js';
+import { descsNeeded, layoutRack, SLIDE } from './layout.js';
 import { buildRack, buildItems, disposeItems, highlightBox } from './assembly.js';
 import { OPEN, sweep } from './rackdoors.js';
 import { buildDimensions } from './dimensions.js';
 import { setUnit } from './units.js';
 import { racks, withHeight, offered } from './racks.js';
-import { buildScenery, pcPort, deskShift } from './scenery.js';
-import { planCables } from './cables.js';
+import { buildScenery, deskPorts, deskShift } from './scenery.js';
+import { planCables, checkClearance } from './cables.js';
 import { drawCables } from './cabledraw.js';
 import { STOCK_VIEW, STOCK_VIEW_WITH_DESK } from './viewer.js';
 import { HilConnectMode, HC_VIEW, savedDraft } from './hilconnect.js';
 import { RackEditor } from './rackeditor.js';
-import { replaceItem, lowestFree, itemUnits, itemName, tooDeep } from './rackmodel.js';
-import { partsList } from './parts.js';
+import { lowestFree, itemUnits, itemName, tooDeep } from './rackmodel.js';
+import { OWN_SWITCH, partsList } from './parts.js';
 import { PartsView } from './partsview.js';
 import { describeItem, describeCard } from './details.js';
-import { InfoPanel } from './infopanel.js';
 import { DeskMode, DESK_VIEW } from './desk.js';
-import { deskExtras } from './deskmodel.js';
+import { deskExtras, nextSpot, copyBoard } from './deskmodel.js';
+import { withEdits } from './channels.js';
 import { QuoteForm } from './quote.js';
 import { startGuide, firstVisit } from './tour.js';
 import { FONT } from './textures.js';
 import { loadThumbs } from './thumbs.js';
-import { saveQuotePdf, setupLink, setupFromHash, isSetupHash } from './quotepdf.js';
+import { saveQuotePdf, setupLink, setupFromHash, isSetupHash, pdfWish } from './quotepdf.js';
+import { offerPdf } from './pdflink.js';
+import { rackSetup, isFirst } from './readyracks.js';
 
 // Edition: the configurator page carries <meta name="hil-edition" content="configurator">. It has the parts list
 // and "Request a Quote". A page without the mark is a plain viewer.
@@ -39,15 +41,18 @@ let acadData = null, partsView = null, academic = false;
 let quote = null;
 
 const $ = (s) => document.querySelector(s);
-const SAMPLE = 'configs/sample-rack.json';
+// The admin panel shows this page in a frame of its own to edit a ready-made rack (adminracks.js). Then the page shows only what
+// building a rack needs, and the admin panel loads the rack and saves it. In any other frame this is false.
+const EDITING = (() => { try { return window.frameElement?.id === 'adm-editor'; } catch { return false; } })();
 const PLUG = 'io-cable-plug';           // the model of the IO cables' plug
-const EMPTY = { format: 'hil-visualizer/configuration', version: 2, scene: 'rack', rack: 'rack-42u', testbedName: 'Typhoon HIL Testbed', items: [], connections: [], parallel: [] };
+const EMPTY = { format: 'hil-visualizer/configuration', version: 2, scene: 'rack', rack: 'rack-37u', testbedName: 'Typhoon HIL Testbed', items: [], connections: [], parallel: [] };
 
 const state = { mode: 'rack', config: null, rack: null, layout: null, rackObj: null, items: null, selected: -1, selectedId: null, door: 'hidden', sides: 'hidden', dims: null, showDims: true, rackPicks: [],
-  cables: null, cableDraw: null, selectedCable: null, cableGroup: [], showCables: { io: true, par: true, pc: true } };
-let viewer, lib, scenery, hilite, hc, editor, info, desk;
+  cables: null, cableDraw: null, selectedCable: null, cableGroup: [], showCables: { io: true, par: true, pc: true },
+  shelves: new Map() };            // unit id -> is its shelf pulled out? Only a way to look at the rack, never saved with it
+let viewer, lib, scenery, hilite, hc, editor, desk;
 let hoverBox, ghostBox;          // outlines in the 3D view: the unit under the pointer in the rack strip, and where a dragged block would land
-const endHilites = [];          // outlines of the units at the other ends of the selected device's cables
+const endHilites = [];          // green outlines of the units a new cable can go to
 const FITS = '#1a8f3c';         // green: "it fits here", while dragging a unit and while connecting a cable
 
 function themeColors() {
@@ -88,7 +93,8 @@ async function buildScene() {
   const config = state.config;
   await resolveSaved(config);
   await Promise.all(descsNeeded(config, lib).map(id => lib.loadDesc(id)));
-  const layout = layoutRack(config, lib);
+  for (const id of state.shelves.keys()) if (!config.items.some(i => i.id === id && i.carries)) state.shelves.delete(id);
+  const shelves = new Map(state.shelves), layout = layoutRack(config, lib, shelves), out = [...shelves.values()].includes(true);
   if (!loaded) {
     // the first scene: the bar moves with every model that is ready
     const ids = [...new Set([layout.rack.model, ...layout.items.flatMap(i => i.parts.map(p => p.model))])];
@@ -114,13 +120,18 @@ async function buildScene() {
   state.dims?.dispose();
   const shift = deskShift(layout.rack.desc, state.sides === 'open' ? rackObj.sides[0]?.reach : 0);
   scenery.setRack(layout.rack.desc, shift);
-  const plan = planCables(lib, config, layout, pcPort(shift));
+  const ports = deskPorts(shift), plan = planCables(lib, config, out ? layoutRack(config, lib) : layout, ports);
+  if (out) {        // the cables follow a shelf that is pulled out, but what to buy for them does not change
+    const loose = new Map(planCables(lib, config, layout, ports).cables.map(c => [c.id, c]));
+    for (const c of plan.cables) { const l = loose.get(c.id); if (l) Object.assign(c, { route: l.route }, c.cut ? { cut: l.cut } : {}, c.plugs ? { plugs: l.plugs } : {}); }
+  }
+  scenery.setSwitch(plan.network.own);
   const cableDraw = drawCables(plan.cables, plug?.drawParts([]));
   const dims = buildDimensions(layout.rack.desc, themeColors());
   rackObj.root.traverse(o => { if (o.isMesh && o.name !== 'DoorGlass' && !o.parent?.name?.includes('Glass')) o.userData.blocks = true; });
   viewer.scene.add(rackObj.root, items.group, cableDraw.group, dims.group);
   state.selectedCable = null;             // the numbers of the cables changed with the plan
-  Object.assign(state, { rack: config.rack, layout, rackObj, items, cables: plan, cableDraw, dims, deskShift: shift });
+  Object.assign(state, { rack: config.rack, layout, rackObj, items, cables: plan, cablesOf: config, cableDraw, dims, deskShift: shift });
   showCables();
   const inRack = state.mode === 'rack';
   rackObj.root.visible = items.group.visible = cableDraw.group.visible = inRack;
@@ -180,15 +191,16 @@ function rackPictures() {
 /** Two pictures of the desk for the PDF: the usual view and from above. White background, nothing selected. */
 function deskPictures() {
   const light = { ...themeColors(), bg: '#ffffff', floor: '#e6e7e8', label: '#414042' };
-  const marks = [desk.hilite].filter(o => o?.visible);
+  const marks = [desk.hilite, desk.dims?.group].filter(o => o?.visible);
+  desk.release();
   try {
     viewer.setBackground(light.bg);
     scenery.setTheme(light);
     desk.setTheme(light);
     for (const o of marks) o.visible = false;
     const s = viewer.stock, top = s.snapTarget('top');
-    return [{ label: 'Your desk', ...viewer.shot(s.target.clone().lerp(s.position, 0.6), s.target, 1680, 700) },   // closer than on screen
-      { label: 'From above', ...viewer.shot(top.clone().addScaledVector(top.clone().set(0, 1, 0.0001).normalize(), 2.7), top, 1680, 700) }];
+    return [{ label: 'Your desk', ...viewer.shot(s.target.clone().lerp(s.position, 0.62), s.target, 1680, 700) },   // closer than on screen
+      { label: 'From above', ...viewer.shot(top.clone().addScaledVector(top.clone().set(0, 1, 0.0001).normalize(), s.snapDist('top') * 0.62), top, 1680, 700) }];
   } finally {
     for (const o of marks) o.visible = true;
     applyTheme();
@@ -197,38 +209,43 @@ function deskPictures() {
 
 /** Save the setup as a PDF. `visitor`: details from the quote form, when a request was sent. */
 async function savePdf(visitor = null) {
+  shelvesIn();              // on the pictures the doors are closed, so every shelf is in
   await building;
   if (!state.parts) throw new Error('The parts list is not ready yet.');
   const desk_ = state.mode === 'desk';
-  return saveQuotePdf({ title: desk_ ? '' : state.config.testbedName, kind: desk_ ? 'Desk setup' : 'Rack setup', academic,
+  return saveQuotePdf({ title: desk_ ? desk.cfg.name : state.config.testbedName, kind: desk_ ? 'Desk setup' : 'Rack setup', academic,
     parts: state.parts, pictures: desk_ ? deskPictures() : rackPictures(), visitor, link: await setupLink(currentSetup()), asset: (path) => adapter.assetURL(path) });
 }
 
-/** Open the setup that the page address carries (the link printed in a PDF). */
+/** Open the setup that the page address carries (the link in a PDF or an email). -> true when the link also asks for the PDF. */
 async function openLink() {
-  const cfg = await setupFromHash(location.hash);
+  const wish = CONFIGURATOR ? pdfWish(location.hash) : null, cfg = await setupFromHash(location.hash);
+  let opened = false;
   try {
     if (!cfg) throw new Error('unreadable');
     if (cfg.scene === 'desk') {
       if (state.mode !== 'desk') await setMode('desk');
-      await desk.commit(cfg, ['Setup opened from your link.', 'ok']);
+      await desk.load(cfg, ['Setup opened from your link.', 'ok']);
     } else {
       if (state.mode !== 'rack') await setMode('rack');
       editor.load(cfg, await editor.readyKey(cfg).catch(() => null));
     }
+    if (wish) setAcademic(wish.academic);
+    opened = true;
   } catch (e) {
     console.warn('Setup link not opened:', e);
     editor.message('This link could not be read, so nothing was changed.');
   }
   // the long link leaves the address bar; what stays is the mode, as everywhere else
   history.replaceState(null, '', location.pathname + location.search + (state.mode === 'desk' ? '#desk' : state.mode === 'hilconnect' ? '#hil-connect' : ''));
+  return opened && !!wish;
 }
 
 /** The parts list (configurator only). */
 function renderParts() {
   if (!partsView) return;
   if (state.mode === 'desk') { renderDeskParts(); return; }
-  if (!state.layout) return;
+  if (!state.layout || state.cablesOf !== state.config) return;        // the rack is still being rebuilt for this setup: buildScene draws the list when it is done
   state.parts = partsList(lib, state.config, state.layout, state.cables, acadData, { academic });
   partsView.render(state.parts);
 }
@@ -242,26 +259,20 @@ function renderDeskParts() {
   // lines without an id are not catalogue products: they are listed so the picture and the list agree
   if (n.subd) extra.push({ group: 'Cables and accessories', name: 'Sub-D cables, interface board to controller', qty: n.subd, note: 'not a catalogue item' });
   if (n.bnc) extra.push({ group: 'Cables and accessories', name: 'BNC cables, interface board to controller', qty: n.bnc, note: 'not a catalogue item' });
-  extra.push(c.devices.length > 1
-    ? { group: 'Cables and accessories', name: 'Network switch and Ethernet cables to the laptop', note: 'shown as scenery, not a catalogue item' }
-    : { group: 'Cables and accessories', name: `USB cable, ${lib.product(c.devices[0])?.name ?? 'HIL'} to laptop`, note: 'not a catalogue item' });
+  extra.push({ group: 'Cables and accessories', ...OWN_SWITCH });       // also for one device alone, which goes to the laptop by USB
   state.parts = partsList(lib, { rack: null, items }, { items: items.map(x => ({ id: x.id })) }, { items: desk.cableItems() }, acadData, { academic, extra });
   partsView.render(state.parts);
 }
 
-/** Info panel in desk mode: the selected item, else the selected (or bottom) device. */
-function deskInfo() {
-  if (!info || !desk) return;
-  if (desk.selected && !desk.selected.startsWith('dev:')) {
-    const d = desk.describe(desk.selected);
-    if (!d) return info.empty();
-    info.deskPart(d);
-    return;
+/** Desk mode: which of the buttons on the selected thing it has. A board can go one HIL device up or down when there is one it fits. */
+function deskTools() {
+  const id = desk.objs.get(desk.selected)?.kind === 'board' ? desk.selected : null;
+  for (const b of document.querySelectorAll('#sel-tools button')) {
+    const k = b.dataset.do;
+    b.dataset.rack ??= b.title;
+    b.hidden = k === 'cable' || k === 'slide' || (k === 'copy' ? !id || !copyBoard(desk.data, desk.cfg, id) : k === 'remove' ? desk.selected?.startsWith('dev:') && desk.cfg.devices.length < 2 : !id || !nextSpot(desk.data, desk.cfg, id, k === 'up' ? 1 : -1));
+    if (k !== 'cable' && k !== 'slide') b.title = b.ariaLabel = k === 'copy' ? 'The same board once more' : k === 'remove' ? 'Remove from the desk' : `Move one HIL device ${k}`;
   }
-  const i = desk.selected ? +desk.selected.slice(4) : 0, product = desk.cfg.devices[i] ?? desk.cfg.devices[0];
-  const model = lib.product(product)?.model;
-  try { info.item({ id: `desk-dev-${i}`, product }, { id: `desk-dev-${i}`, parts: [{ model, pos: [0, 0, 0], hide: [] }] }); }
-  catch { info.empty(); }
 }
 
 /**
@@ -280,28 +291,10 @@ function setAcademic(on) {
   academic = on;
   renderParts();
   select(state.selectedId);
-  if (state.mode === 'hilconnect') hcPanel(hc.draft, hc.selected);
+  if (state.mode === 'hilconnect') hc.refresh();
 }
 
-/** HIL Connect mode: the selected card's details. */
-function hcPanel(draft, slot) {
-  if (!draft) return;
-  info?.hilConnect(draft.slots, slot, `HIL Connect, ${hc.title()}`);
-  // with the info panel showing, the card's details are there already
-  $('#hc-details').replaceChildren(...[describeCard(lib, draft.slots[slot], infoShown())].filter(Boolean));
-}
-
-/** Is the info panel on and wide enough to show (desktop)? Then the right panel does not repeat the details. */
-const WIDE = matchMedia('(min-width:1100px)'), NARROW = matchMedia('(max-width:760px)');
-function infoShown() { return $('#app').classList.contains('info-on') && WIDE.matches; }
-
-/** Redraw what depends on whether the info panel shows. */
-function refreshPanels() {
-  if (!editor) return;
-  if (state.mode === 'rack') select(state.selectedId);
-  else if (state.mode === 'hilconnect') hcPanel(hc.draft, hc.selected);
-  else deskInfo();
-}
+const NARROW = matchMedia('(max-width:760px)');
 
 /** A rack unit range of the rack as a box in the 3D view (the space a block of `units` takes from `unit` up). */
 function unitBox(unit, units) {
@@ -347,8 +340,40 @@ function onChange(cfg) {
   });
 }
 
-/** The front and the back door: 'closed', 'open' or 'hidden'. They move together. */
-function setDoor(mode) { state.door = mode; placeDoors(); }
+/** The front and the back door: 'closed', 'open' or 'hidden'. They move together. A closed door pushes the shelves back in. */
+function setDoor(mode) {
+  state.door = mode;
+  placeDoors();
+  if (mode === 'closed') shelvesIn();
+}
+/** Every shelf back in its rack, at once. */
+function shelvesIn() { if ([...state.shelves.values()].includes(true)) { state.shelves.clear(); rebuild(); } }
+
+/** Slide the shelf of unit `id` out of the rack, or back in, with the device on it. A closed door opens for it. */
+async function slideShelf(id) {
+  const out = !state.shelves.get(id);
+  state.shelves.set(id, out);
+  if (out && state.door === 'closed') setDoor('open');
+  await rebuild();
+  const li = state.layout.items.find(i => i.id === id);
+  if (!li || state.shelves.get(id) !== out || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  // the picture is ready with the shelf in its new place; it glides there from the old one, and its cables come when it stands still
+  const step = state.items.slideIn(li.index, 420, (out ? -1 : 1) * SLIDE / 1000), draw = state.cableDraw;
+  if (!step) return;
+  const mine = draw.meshes.filter((m, i) => m.visible && state.cables.cables[i].ends.includes(id));
+  for (const m of mine) m.visible = false;
+  const tick = (now) => { const moving = step(now); if (!moving) { viewer.tickers.delete(tick); if (state.cableDraw === draw) showCables(); } return moving; };
+  viewer.tickers.add(tick);
+  viewer.invalidate();
+}
+
+/** The slide button on the selected unit: only for a device that stands on a shelf. */
+function slideTool() {
+  const b = $('#sel-tools [data-do="slide"]'), id = state.selectedId, on = !!state.shelves.get(id);
+  b.hidden = !state.config?.items.some(i => i.id === id && i.carries);
+  b.title = b.ariaLabel = on ? 'Slide the shelf back in' : 'Slide the shelf out';
+  b.setAttribute('aria-pressed', String(on));
+}
 
 /** The side panels: the same three. Open ones need the place where the desk stands, so it moves, and its network cable with it. */
 function setSides(mode) {
@@ -358,7 +383,7 @@ function setSides(mode) {
   if (r && deskShift(state.layout.rack.desc, mode === 'open' ? r.sides[0]?.reach : 0) !== state.deskShift) rebuild();
 }
 
-/** 'mm' or 'in': the dimensions in the 3D view and the sizes in the info panel. */
+/** 'mm' or 'in': the dimensions in the 3D view and the sizes in the details of a unit. */
 function setUnits(unit) {
   setUnit(unit);
   for (const b of document.querySelectorAll('#units button')) b.setAttribute('aria-pressed', String(b.dataset.unit === unit));
@@ -368,7 +393,17 @@ function setUnits(unit) {
     viewer.scene.add(state.dims.group);
     placeDoors();
   }
+  desk?.sizes();
+  hc?.sizes();
   if (state.selectedId != null) select(state.selectedId);
+}
+
+/** The "Dimensions" tick of the View menu: one for the rack, the desk and the HIL Connect. */
+function setDims(on) {
+  state.showDims = on;
+  desk.setShow({ dims: on });
+  hc.setDims(on);
+  placeDoors();
 }
 
 /** Put the doors and side panels of the rack where the switches say, and draw the floor space they need. */
@@ -385,7 +420,7 @@ function placeDoors() {
     for (const h of r.sides) put(h.pivot, h.sign, state.sides, OPEN.side);
     state.dims.setOpen(sweep(moving));
     state.dims.group.visible = state.showDims && state.mode === 'rack';
-    $('#sides-row').hidden = !r.sides.length;
+    $('#sides-row').hidden = !r.sides.length || state.mode !== 'rack';
     $('#lbl-door').textContent = r.backDoor.length ? 'Front and back door' : 'Door';
   }
   for (const b of document.querySelectorAll('#door button')) b.setAttribute('aria-pressed', String(b.dataset.door === state.door));
@@ -399,29 +434,26 @@ function showDesk() { scenery.desk.visible = state.mode === 'rack' && $('#show-d
 /** The start view of rack mode, with or without the desk in the picture. */
 const rackView = () => ($('#show-desk').checked ? STOCK_VIEW_WITH_DESK : STOCK_VIEW);
 
-/** Cable switches: per type, and network cables to the PC only while the desk is shown. */
+/** The cable ticks: one per type. A network cable that leaves the rack reaches the desk only while that is shown. The desk is set here too, so the two never disagree. */
 function showCables() {
+  showDesk();
   const d = state.cableDraw;
   if (!d) return;
-  d.setVisible(state.showCables);
-  if (state.showCables.pc && !$('#show-desk').checked) {
-    d.meshes.forEach((m, i) => { if (state.cables.cables[i].type === 'pc' && state.cables.cables[i].to === null) m.visible = false; });
-  }
+  d.setVisible(state.showCables, $('#show-desk').checked);
   viewer.invalidate();
 }
 
 function clearEnds() { for (const h of endHilites.splice(0)) { h.removeFromParent(); h.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); } }
 
-/** Outline these units: the ones at the other ends of the selected cables, or (green) the ones a new cable can go to. */
-function showEnds(ids, fits = false) {
+/** Outline the units a new cable can go to, in green. */
+function showEnds(ids) {
   clearEnds();
-  const accent = fits ? FITS : themeColors().accent;
   for (const id of ids) {
     const li = state.layout.items.find(i => i.id === id);
     const box = li && state.items.boxes.get(li.index);
     if (!box) continue;
-    const h = highlightBox(accent, fits ? 3 : 1.5);
-    h.children[0].material.opacity = fits ? 0.22 : 0.05;
+    const h = highlightBox(FITS, 3);
+    h.children[0].material.opacity = 0.22;
     h.userData.show(box);
     viewer.scene.add(h);
     endHilites.push(h);
@@ -434,7 +466,7 @@ function showLink(link, move = false) {
   if (!link?.targets.size) return;
   const at = (id) => state.layout.items.find(i => i.id === id)?.index, lit = [link.from, ...link.targets].map(at).filter(i => i != null);
   state.items.dim(new Set(lit));
-  showEnds(link.targets, true);
+  showEnds(link.targets);
   if (move) {
     const all = new THREE.Box3();
     for (const i of lit) if (state.items.boxes.get(i)) all.union(state.items.boxes.get(i));
@@ -446,12 +478,14 @@ function showLink(link, move = false) {
 
 /**
  * The small buttons that sit on the selected unit (up, down, copy, cable, remove). They are part of the page, not of the
- * 3D picture, so after every picture they are moved to where the unit is drawn: just right of it.
+ * 3D picture, so after every picture they are moved to where the unit is drawn: just right of it. On the desk they sit on the
+ * selected board, controller or device; the cable button is for the rack only.
  */
 const toolSpot = new THREE.Vector3();
 function placeTools() {
   const tools = $('#sel-tools');
-  const box = loaded && state.mode === 'rack' && state.selected >= 0 && !editor.link ? state.items?.boxes.get(state.selected) : null;
+  const box = !loaded ? null : state.mode === 'desk' ? (desk.hold || desk.anims.size ? null : desk.selectedBox())
+    : state.mode === 'rack' && state.selected >= 0 && !editor.link ? state.items?.boxes.get(state.selected) : null;
   let at = null;
   if (box) {
     const w = viewer.el.clientWidth, h = viewer.el.clientHeight, y = (box.min.y + box.max.y) / 2;
@@ -472,42 +506,44 @@ function placeTools() {
 }
 
 /**
- * Select by item id (null: nothing). Its cables light up, and the units at their other ends.
- * `focus`: the visitor picked it just now, so the camera glides to it.
+ * The visitor picked something else, or nothing: a message about what they did before goes away. The one about too few
+ * switch ports is about the rack as it stands, so it stays (while a new rack is being built, rebuild() says it).
+ */
+function clearMessage() {
+  editor.message((state.cablesOf === state.config && state.cables.network?.message) || '');
+}
+
+/**
+ * Select by item id (null: nothing). It, its cables and the units at their other ends keep their colours, everything else steps back into the shade.
+ * Red is only for what is selected: the box around the unit, or the cable itself (selectCable). The units a selected cable joins keep their colours too.
+ * `focus`: the visitor picked it just now, so the camera glides to it and an old message goes.
  */
 function select(id, focus = false) {
+  if (focus) clearMessage();
   state.selectedId = id ?? null;
   if (id != null) state.selectedCable = null;
   const item = state.layout?.items.find(i => i.id === id);
   state.selected = item ? item.index : -1;
   const inRack = state.mode === 'rack';
   hilite.userData.show(item && inRack ? state.items.boxes.get(item.index) : null);
-  state.items?.dim(item && inRack ? item.index : null);     // the other units step back
   if (focus && item && inRack) viewer.focus(state.items.boxes.get(item.index));
   const cables = state.cables?.cables ?? [];
   const mine = new Set(), ends = new Set();
   if (item) cables.forEach((c, i) => { if (c.ends.includes(id)) { mine.add(i); c.ends.forEach(e => e && e !== id && ends.add(e)); } });
-  if (state.selectedCable != null) for (const i of state.cableGroup) { mine.add(i); cables[i].ends.forEach(e => e && ends.add(e)); }
-  state.cableDraw?.highlight(mine, themeColors().accent);
-  if (inRack) showEnds(ends); else clearEnds();
+  const picked = new Set(state.selectedCable != null ? state.cableGroup : []);
+  for (const i of picked) { mine.add(i); cables[i].ends.forEach(e => e && ends.add(e)); }
+  const shade = inRack && (!!item || picked.size > 0);
+  state.items?.dim(shade ? new Set(state.layout.items.filter(i => i === item || ends.has(i.id)).map(i => i.index)) : null);
+  state.cableDraw?.highlight(picked, themeColors().accent, shade ? mine : null);
+  clearEnds();
   if (inRack && editor.link) showLink(editor.link);
   viewer.invalidate();
   editor.render();
-  if (inRack && info) {
-    if (item) info.item(state.config.items.find(i => i.id === id), item);
-    else info.empty(state.selectedCable != null ? 'A cable is selected. Select a unit to see its pictures and key specifications.' : undefined);
-  }
-}
-
-/** Show or hide the info panel (desktop only), remembered per viewer. */
-function setInfo(on) {
-  $('#app').classList.toggle('info-on', on);
-  $('#info-panel').hidden = !on;
-  refreshPanels();
+  if (inRack) slideTool();
 }
 
 /**
- * Select a cable: it lights up, both ends are outlined, the panel says what it connects. `group`: the cables that light up
+ * Select a cable: it turns red, the units at its ends keep their colours, the panel says what it connects. `group`: the cables that light up
  * with it. By default the two ribbons of an IO row do so together, as they are bought together.
  */
 function selectCable(i, group = null) {
@@ -515,6 +551,7 @@ function selectCable(i, group = null) {
   state.selectedId = null;
   state.cableGroup = group ?? (set ? all.flatMap((c, j) => (c.set === set ? [j] : [])) : [i]);
   state.selectedCable = state.selectedCable === i ? null : i;
+  clearMessage();
   select(null);
 }
 
@@ -563,7 +600,7 @@ function renderPanel() {
 function itemDraft(item) {
   const it = state.config.items[item.index];
   return { slots: { ...item.cards }, frontText: item.frontText.text, base: item.configuration,
-    label: it.saved ?? null, changed: Boolean(it.slots && !it.saved && it.label !== 'empty') };
+    label: it.saved ?? null, name: it.label, changed: Boolean(it.slots && !it.saved && it.label !== 'empty') };
 }
 
 /** Configurator draft -> the fields of rack item `id`. */
@@ -589,8 +626,9 @@ async function setMode(mode, draft = null, rackItem = null) {
   const was = state.mode;
   editor.endLink();
   openView(false);
-  $('#view-btn').hidden = mode !== 'rack';
   state.mode = mode;
+  for (const e of document.querySelectorAll('#view-menu [data-in]')) e.hidden = e.dataset.in !== mode;
+  if (mode !== 'rack') $('#sides-row').hidden = true;
   for (const b of document.querySelectorAll('#mode button')) b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
   const inRack = mode === 'rack';
   state.rackObj.root.visible = state.items.group.visible = inRack;
@@ -605,6 +643,8 @@ async function setMode(mode, draft = null, rackItem = null) {
   const hash = (h) => { try { history.replaceState(null, '', h || location.pathname + location.search); } catch {} };
   if (inRack) {
     aim();
+    for (const b of document.querySelectorAll('#sel-tools [data-rack]')) { b.title = b.ariaLabel = b.dataset.rack; if (b.dataset.do !== 'cable' && b.dataset.do !== 'slide') b.hidden = false; }      // the desk had its own (deskTools)
+    placeDoors();                          // brings the side doors row of the menu back, if this rack has them
     viewer.setStock(rackView());
     select(state.selectedId);
     renderParts();
@@ -616,7 +656,6 @@ async function setMode(mode, draft = null, rackItem = null) {
     viewer.pickables = desk.picks;
     viewer.setStock(DESK_VIEW);
     renderParts();
-    deskInfo();
     hash('#desk');
   } else {
     hilite.visible = false;
@@ -626,7 +665,7 @@ async function setMode(mode, draft = null, rackItem = null) {
     if (!rackItem) hash('#hil-connect');
   }
   viewer.invalidate();
-  if (loaded && firstVisit(mode)) guide(mode);
+  if (loaded && !EDITING && firstVisit(mode)) guide(mode);
 }
 
 /** The guide of one mode. The rack guide lets the visitor try the mode switch, so it returns to the rack before each step. */
@@ -650,7 +689,7 @@ function wireControls() {
   addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#view-menu').hidden) { openView(false); $('#view-btn').focus(); } });
   for (const b of document.querySelectorAll('#door button')) b.addEventListener('click', () => setDoor(b.dataset.door));
   for (const b of document.querySelectorAll('#sides button')) b.addEventListener('click', () => setSides(b.dataset.sides));
-  $('#show-dims').addEventListener('change', e => { state.showDims = e.target.checked; placeDoors(); });
+  $('#show-dims').addEventListener('change', e => setDims(e.target.checked));
   for (const b of document.querySelectorAll('#units button')) b.addEventListener('click', () => setUnits(b.dataset.unit));
   $('#guide').addEventListener('click', () => guide(state.mode));
   for (const b of document.querySelectorAll('#mode button')) b.addEventListener('click', () => {
@@ -666,7 +705,7 @@ function wireControls() {
   hc.onUseInRack = async (draft) => {
     const id = hc.rackItem.id;
     await setMode('rack');
-    editor.commit(replaceItem(state.config, id, draftFields(draft)));
+    editor.replace(id, draftFields(draft));
     select(id);
   };
   // HIL Connect mode on its own: add the HIL Connect to the rack as a new unit, in the lowest free space
@@ -678,27 +717,28 @@ function wireControls() {
     editor.add({ ...cand, unit });
   };
   hc.onSaved = () => editor.refreshSaved();
-  hc.onBack = () => { const id = hc.rackItem?.id ?? null; setMode('rack').then(() => select(id)).catch(fail); };
   addEventListener('hashchange', () => {
-    if (isSetupHash(location.hash)) { openLink().catch(fail); return; }
+    if (isSetupHash(location.hash)) { openLink().then((pdf) => { if (pdf) return offerPdf(savePdf); }).catch(fail); return; }
     const want = location.hash === '#hil-connect' ? 'hilconnect' : location.hash === '#desk' ? 'desk' : 'rack';
     if (want !== state.mode) setMode(want).catch(fail);
   });
   $('#show-desk').addEventListener('change', () => {
-    showDesk();
     if (state.mode === 'rack') viewer.stock = rackView();     // the camera stays; the next click on the view cube frames the desk too
     showCables();
   });
   for (const [id, type] of [['#show-io', 'io'], ['#show-par', 'par'], ['#show-pc', 'pc']]) {
     $(id).addEventListener('change', e => { state.showCables[type] = e.target.checked; showCables(); });
   }
+  for (const k of ['io', 'pc', 'par']) $(`#desk-show-${k}`).addEventListener('change', e => desk.setShow({ [k]: e.target.checked }));
   // the buttons on the selected unit
   viewer.afterDraw.add(placeTools);
   for (const b of document.querySelectorAll('#sel-tools button')) b.addEventListener('click', () => {
+    if (state.mode === 'desk') { if (b.dataset.do === 'remove') desk.remove(); else if (b.dataset.do === 'copy') desk.copy(); else desk.step(desk.selected, b.dataset.do === 'up' ? 1 : -1); return; }
     if (b.dataset.do === 'up') editor.nudge(1);
     else if (b.dataset.do === 'down') editor.nudge(-1);
     else if (b.dataset.do === 'copy') editor.duplicateSelected();
     else if (b.dataset.do === 'cable') editor.startLink(state.selectedId);
+    else if (b.dataset.do === 'slide') slideShelf(state.selectedId).catch(fail);
     else if (b.dataset.do === 'remove') editor.removeSelected();
   });
 }
@@ -721,6 +761,8 @@ function fail(err) {
 
 async function start() {
   const loading = $('#loading');
+  document.documentElement.classList.toggle('editing', EDITING);
+  if (EDITING) $('#ed-save .field span').textContent = 'On the door';
   performance.mark('hil:code');             // the code has arrived
   if (!early.viewer) throw early.error ?? new Error('This device cannot show 3D.');
   viewer = early.viewer;
@@ -732,7 +774,7 @@ async function start() {
       const item = state.layout?.items.find(x => x.index === i);
       state.selectedCable = null;
       select(item && item.id !== state.selectedId ? item.id : null, true);
-    } else if (state.mode === 'desk') { if (i?.desk) desk.click(i.desk); else desk.select(null); }
+    } else if (state.mode === 'desk') { desk.click(i?.desk ?? null); }
     else if (i >= 0) hc.select('ABCDEFGH'[i]);
   };
   hilite = highlightBox('#e90c17');
@@ -749,18 +791,22 @@ async function start() {
   scenery = buildScenery(adapter, STOCK_VIEW.position, () => viewer.invalidate());
   showDesk();
   viewer.scene.add(scenery.group);
-  const [lib_, channels, acad_, specs, [anchors, compat, passthrough, stack], sample] = await Promise.all([
+  const ready = adapter.readyRacks().then(async (all) => { const r = all.find((x) => x.start); return { id: r.id, config: await rackSetup(adapter, r), own: isFirst(r) }; });
+  // The start picture shows the app's own sample rack. With another first rack it goes as soon as that is known, and this browser skips it next time.
+  ready.then(({ own }) => {
+    if (!own) $('#poster')?.remove();
+    try { if (own) localStorage.removeItem('hilcfg.no-start-picture'); else localStorage.setItem('hilcfg.no-start-picture', '1'); } catch {}
+  }).catch(() => {});
+  const [lib_, cardChannels, acad_, [anchors, compat, passthrough, stack], sample] = await Promise.all([
     Library.create(adapter),
     adapter.loadJSON('packed/hilconnect-channels.json'),
     CONFIGURATOR ? adapter.loadJSON('packed/academic.json') : null,
-    adapter.loadJSON('packed/specs.json'),
     Promise.all(['hil_front_row_anchors', 'compatibility', 'passthrough', 'desk-stack'].map(n => adapter.loadJSON(`packed/interfaces/${n}.json`))),
-    adapter.loadJSON(SAMPLE),
+    ready,
   ]);
   lib = lib_;
   lib.boardFacts = compat;
-  for (const [id, src] of lib_.copies) if (channels.cards[src]) channels.cards[id] = channels.cards[src];   // a card an admin added uses the channels of the one it copies
-  lib.channels = channels;
+  const channels = lib.channels = withEdits(cardChannels, lib.products);      // with the numbers an admin gave the cards
   await loadThumbs(adapter);
   performance.mark('hil:data');             // catalogue, rules and the server's answers are in
   if (CONFIGURATOR) {
@@ -771,17 +817,12 @@ async function start() {
     partsView = new PartsView({ onQuote: () => quote.open(), onPdf: () => savePdf(quote.sent) });
     $('#parts-section').hidden = false;
   }
-  info = new InfoPanel({ lib, specs, getItem: (id) => state.config.items.find(i => i.id === id) });
-  WIDE.addEventListener('change', refreshPanels);
-  setInfo(false);   // the left info panel has no switch on the page; a selected unit's details show in the right panel
-  info.empty();
-  $('#info-close').addEventListener('click', () => setInfo(false));
   hc = new HilConnectMode({ viewer, lib, adapter, channels });
-  hc.onRender = hcPanel;
+  hc.cardDetails = (id) => describeCard(lib, id);
   desk = new DeskMode({ viewer, lib, adapter, anchors, compat, passthrough, stack });
   desk.onRackMode = () => setMode('rack').catch(fail);
-  desk.onChange = () => { if (state.mode === 'desk') { renderParts(); deskInfo(); } };
-  desk.onSelect = () => { if (state.mode === 'desk') deskInfo(); };
+  desk.onChange = () => { if (state.mode === 'desk') renderParts(); };
+  desk.onSelect = () => { if (state.mode === 'desk') deskTools(); };
   hoverBox = highlightBox('#e90c17', 1.5); hoverBox.children[0].visible = false;
   ghostBox = highlightBox(FITS, 2.5);
   viewer.scene.add(hoverBox, ghostBox);
@@ -797,7 +838,7 @@ async function start() {
       ghostBox.userData.show(unit != null && state.mode === 'rack' ? unitBox(unit, units) : null);
       viewer.invalidate(2, false);
     }, onSelectCable: selectCable, onLink: (link) => (link ? showLink(link, true) : select(state.selectedId)),
-    describe: (it) => describeItem(lib, state.config, state.layout?.items.find(l => l.id === it.id), it, infoShown()) });
+    describe: (it) => describeItem(lib, state.config, state.layout?.items.find(l => l.id === it.id), it) });
   // every rack that is opened (saved, shared, sample) gets the replacement of a withdrawn product, and says so
   const load0 = editor.load.bind(editor);
   editor.load = (cfg, ...rest) => {
@@ -812,12 +853,13 @@ async function start() {
   progress('Loading models…', 0.5);
   applyTheme();
   wireControls();
-  editor.load({ ...sample, rack: offered(lib, sample.rack) }, 'ready:sample-rack');
+  editor.load({ ...sample.config, rack: offered(lib, sample.config.rack) }, `ready:${sample.id}`);
   editor.refreshSaved();
   // the desk joins the picture when its files are in; then it also stops clicks that land on it
   scenery.ready.then(() => { applyTheme(); refreshPicks(); showCables(); }).catch((e) => console.warn('Scenery not loaded:', e.message ?? e));
   await building;
-  if (isSetupHash(location.hash)) await openLink();
+  let wantsPdf = false;
+  if (isSetupHash(location.hash)) wantsPdf = await openLink();
   else if (location.hash === '#hil-connect') await setMode('hilconnect');
   else if (location.hash === '#desk') await setMode('desk');
   await building;                          // a setup from a link is built by now: nothing may be thrown away while the next step runs
@@ -828,17 +870,20 @@ async function start() {
   // It only saves time, so it never holds the page back for long: three.js does not answer at all when a material goes missing meanwhile.
   await Promise.race([viewer.renderer.compileAsync(viewer.scene, viewer.camera).catch(() => {}), new Promise((done) => setTimeout(done, 5000))]);
   loading.hidden = true;
-  viewer.frame();                          // draw now, so the mark below is the moment the rack is really on screen
+  viewer.release();                        // draws now, so the mark below is the moment the rack is really on screen
+  const late = early.cooled();
   // the ready-made start picture (index.html) has done its job: it fades and the live 3D shows through
   const poster = $('#poster');
   if (poster) { poster.classList.add('gone'); setTimeout(() => poster.remove(), 450); }
-  performance.mark('hil:first-picture');   // the speed test (tests/speed.mjs) reads this
-  viewer.invalidate();
+  performance.mark('hil:first-picture', { detail: { drawn: viewer.drawn, late } });   // the speed test (tests/speed.mjs) and the 3D view test read this
   loaded = true;
-  if (firstVisit(state.mode)) guide(state.mode);
+  if (!wantsPdf && !EDITING && firstVisit(state.mode)) guide(state.mode);       // who came for the PDF gets the guide on the next visit
   // settled: everything of the first scene is in, the desk and the page font included (scripts/render.mjs waits for it)
   const settled = Promise.all([scenery.ready.catch(() => {}), document.fonts.ready]).then(() => building).then(() => true);
-  window.hilViewer = { viewer, state, lib, editor, desk, stats: () => viewer.stats(), select, selectCable, setDoor, setSides, setMode, hc, savePdf, settled };
+  // hits: every place where a cable in the rack runs through something, for the tests
+  const hits = () => checkClearance(lib, state.layout, lib.desc(state.rack), state.cables.cables).map((x) => `${x.cable} hits ${x.what}`);
+  window.hilViewer = { viewer, state, lib, editor, desk, stats: () => viewer.stats(), select, selectCable, setDoor, setSides, setMode, hc, savePdf, settled, hits };
+  if (wantsPdf) settled.then(() => offerPdf(savePdf)).catch(fail);
 }
 
 start().catch(fail);

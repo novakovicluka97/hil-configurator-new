@@ -18,7 +18,38 @@
   "depth_overall": 196,
   "height_overall": 64
  },
- "front_ports": [],
+ "front_ports": [
+  {
+   "name": "Conn_Analog_IO",
+   "label": "Analog I/O (DIN 41612, 96 pin)",
+   "face": "front",
+   "center_mm": {
+    "x": -64.5,
+    "y": -2,
+    "z": 27
+   },
+   "size_mm": {
+    "x": 89.3,
+    "y": 2,
+    "z": 11.6
+   }
+  },
+  {
+   "name": "Conn_Digital_IO",
+   "label": "Digital I/O (DIN 41612, 96 pin)",
+   "face": "front",
+   "center_mm": {
+    "x": 64.5,
+    "y": -2,
+    "z": 27
+   },
+   "size_mm": {
+    "x": 89.3,
+    "y": 2,
+    "z": 11.6
+   }
+  }
+ ],
  "back_ports": [],
  "stands_on_shelf": true
 }

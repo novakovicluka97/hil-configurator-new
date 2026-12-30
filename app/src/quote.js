@@ -14,7 +14,7 @@ const h = (tag, attrs = {}, ...kids) => {
 /** The parts list as it is sent: what the customer asked for. */
 function cleanParts(list) {
   if (!list) return null;
-  return list.groups.map(g => ({ group: g.name, lines: g.lines.map(l => ({ part: l.part || null, name: l.name, qty: l.qty, ...(l.included ? { included: true } : {}) })) }));
+  return list.groups.map(g => ({ group: g.name, lines: g.lines.map(l => ({ part: l.part || null, name: l.name, qty: l.qty, ...(l.included ? { included: true } : {}), ...(l.own ? { own: true } : {}) })) }));
 }
 
 // The choices of the website's form, in its order and spelling.

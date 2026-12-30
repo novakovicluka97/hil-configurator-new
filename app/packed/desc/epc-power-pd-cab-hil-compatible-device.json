@@ -1,69 +1,40 @@
 {
  "name": "EPC Power PD/CAB HIL Compatible Device",
- "product_id": "epc-power-pd-cab-hil-compatible-device",
  "manufacturer": "Typhoon HIL (controllers: EPC Power)",
  "model_file": "epc-power-pd-cab-hil-compatible-device.glb",
- "cad_file": "epc-power-pd-cab-hil-compatible-device.step",
- "glb_root_node": "epc_power_pd_cab_hil_compatible_device",
- "built_from": "Copy of HILConnect_chassis.FCStd (case, rack ears, handles, feet, mains inlet); front replaced; card opening closed. Build script: build_epc.py",
  "rack_units": 6,
  "rack_unit_mm": 44.45,
- "dimensions_mm": {
-  "width_overall": 482.4,
-  "width_body": 448,
-  "height_body": 266,
-  "depth_body": 308.4,
-  "depth_overall": 355.4,
-  "handle_projection_front": 39,
-  "rear_projection_din": 8,
-  "foot_height": 12
- },
- "origin": {
-  "units": "mm in this file; metres in the GLB",
-  "x": "left to right as seen from the front, 0 = middle of the device",
-  "y": "0 = front panel face (plane of the rack ears); body extends to +y; handles to -y",
-  "z": "up, 0 = underside of the 6U body; feet hang below 0",
-  "glb_axes": "glTF is Y-up: glb.x = x/1000, glb.y = z/1000, glb.z = -y/1000 (front of the device faces +Z); colours are linear"
- },
- "rack_mounting": {
-  "ear_open_slot_z_mm": [
-   38,
-   228
-  ],
-  "ear_thickness_mm": 3
- },
  "node_groups": {
-  "hide_in_rack": [
-   "Feet"
-  ],
+  "hide_in_rack": [],
   "optional_for_lightweight": [
    "Labels"
   ],
   "all": [
    "Body",
-   "RackEars",
-   "Handles",
-   "Feet",
-   "FrontConnectors",
-   "FrontControls",
-   "BackPorts",
    "Labels"
   ]
  },
- "port_position_note": "center_mm = centre of the port's outer face; y is the outermost point. Front positions measured on EPC-PB-CAD-Hero-1.png against the 266 mm unit height (2.29 px/mm), about +-2 mm. Controller 1 is the left column, controller 2 the right one.",
+ "product_id": "epc-power-pd-cab-hil-compatible-device",
+ "dimensions_mm": {
+  "width_overall": 482.8,
+  "height_body": 266.2,
+  "depth_overall": 347.9,
+  "front_projection": 40.9,
+  "depth_body": 301.2
+ },
  "front_ports": [
   {
    "name": "Ctrl1_X1",
    "label": "Controller 1 X1 CAN (9-pin D-sub)",
    "face": "front",
    "center_mm": {
-    "x": -101.6,
-    "y": -7,
-    "z": 226
+    "x": -102.5,
+    "y": 0.2,
+    "z": 225.3
    },
    "size_mm": {
     "x": 12.5,
-    "y": 7,
+    "y": 3.4,
     "z": 30.8
    }
   },
@@ -72,13 +43,13 @@
    "label": "Controller 1 X2 MODBUS (9-pin D-sub)",
    "face": "front",
    "center_mm": {
-    "x": -101.6,
-    "y": -7,
-    "z": 188
+    "x": -102.5,
+    "y": 0.3,
+    "z": 187.7
    },
    "size_mm": {
     "x": 12.5,
-    "y": 7,
+    "y": 3.3,
     "z": 30.8
    }
   },
@@ -87,14 +58,14 @@
    "label": "Controller 1 X3 MODBUS (RJ45)",
    "face": "front",
    "center_mm": {
-    "x": -101.6,
-    "y": -10,
-    "z": 158
+    "x": -103.1,
+    "y": 3.6,
+    "z": 157.4
    },
    "size_mm": {
-    "x": 14,
-    "y": 10,
-    "z": 18
+    "x": 15.7,
+    "y": 2,
+    "z": 17.7
    }
   },
   {
@@ -102,14 +73,14 @@
    "label": "Controller 1 S1 CONFIG (switch)",
    "face": "front",
    "center_mm": {
-    "x": -101.6,
-    "y": -2,
-    "z": 138
+    "x": -102.3,
+    "y": 3.6,
+    "z": 137.3
    },
    "size_mm": {
-    "x": 9,
-    "y": 2,
-    "z": 7
+    "x": 7.2,
+    "y": 3.4,
+    "z": 7.1
    }
   },
   {
@@ -117,13 +88,13 @@
    "label": "Controller 1 X4 AO (BNC)",
    "face": "front",
    "center_mm": {
-    "x": -101.6,
-    "y": -13,
-    "z": 120
+    "x": -102.9,
+    "y": -10,
+    "z": 119.8
    },
    "size_mm": {
     "x": 13,
-    "y": 13,
+    "y": 13.6,
     "z": 13
    }
   },
@@ -132,13 +103,13 @@
    "label": "Controller 1 X5 AO (BNC)",
    "face": "front",
    "center_mm": {
-    "x": -101.6,
-    "y": -13,
-    "z": 100
+    "x": -102.9,
+    "y": -10,
+    "z": 99.6
    },
    "size_mm": {
     "x": 13,
-    "y": 13,
+    "y": 13.6,
     "z": 13
    }
   },
@@ -147,13 +118,13 @@
    "label": "Controller 1 X6 AO (BNC)",
    "face": "front",
    "center_mm": {
-    "x": -101.6,
-    "y": -13,
-    "z": 80
+    "x": -102.9,
+    "y": -10,
+    "z": 79.5
    },
    "size_mm": {
     "x": 13,
-    "y": 13,
+    "y": 13.6,
     "z": 13
    }
   },
@@ -162,13 +133,13 @@
    "label": "Controller 1 X7 AO (BNC)",
    "face": "front",
    "center_mm": {
-    "x": -101.6,
-    "y": -13,
-    "z": 60
+    "x": -102.9,
+    "y": -10,
+    "z": 59.3
    },
    "size_mm": {
     "x": 13,
-    "y": 13,
+    "y": 13.6,
     "z": 13
    }
   },
@@ -177,13 +148,13 @@
    "label": "Controller 1 D1 FAULTS 1 (4 red LEDs)",
    "face": "front",
    "center_mm": {
-    "x": -98.6,
-    "y": -0.8,
-    "z": 43.2
+    "x": -102.4,
+    "y": 2.7,
+    "z": 42.4
    },
    "size_mm": {
     "x": 18.2,
-    "y": 0.8,
+    "y": 0.9,
     "z": 2.6
    }
   },
@@ -192,13 +163,13 @@
    "label": "Controller 1 D2 FAULTS 2 (4 red LEDs)",
    "face": "front",
    "center_mm": {
-    "x": -98.6,
-    "y": -0.8,
-    "z": 33.1
+    "x": -102.4,
+    "y": 2.7,
+    "z": 32.4
    },
    "size_mm": {
     "x": 18.2,
-    "y": 0.8,
+    "y": 0.9,
     "z": 2.6
    }
   },
@@ -207,13 +178,13 @@
    "label": "Controller 1 D3 USER (4 green LEDs)",
    "face": "front",
    "center_mm": {
-    "x": -98.6,
-    "y": -0.8,
-    "z": 23.1
+    "x": -102.4,
+    "y": 2.7,
+    "z": 22.4
    },
    "size_mm": {
     "x": 18.2,
-    "y": 0.8,
+    "y": 0.9,
     "z": 2.6
    }
   },
@@ -222,13 +193,13 @@
    "label": "Controller 2 X1 CAN (9-pin D-sub)",
    "face": "front",
    "center_mm": {
-    "x": 101.2,
-    "y": -7,
-    "z": 226
+    "x": 100.7,
+    "y": 0.2,
+    "z": 225.3
    },
    "size_mm": {
     "x": 12.5,
-    "y": 7,
+    "y": 3.4,
     "z": 30.8
    }
   },
@@ -237,13 +208,13 @@
    "label": "Controller 2 X2 MODBUS (9-pin D-sub)",
    "face": "front",
    "center_mm": {
-    "x": 101.2,
-    "y": -7,
-    "z": 188
+    "x": 100.7,
+    "y": 0.3,
+    "z": 187.7
    },
    "size_mm": {
     "x": 12.5,
-    "y": 7,
+    "y": 3.3,
     "z": 30.8
    }
   },
@@ -252,14 +223,14 @@
    "label": "Controller 2 X3 MODBUS (RJ45)",
    "face": "front",
    "center_mm": {
-    "x": 101.2,
-    "y": -10,
-    "z": 158
+    "x": 100.10000000000001,
+    "y": 3.6,
+    "z": 157.4
    },
    "size_mm": {
-    "x": 14,
-    "y": 10,
-    "z": 18
+    "x": 15.7,
+    "y": 2,
+    "z": 17.7
    }
   },
   {
@@ -267,14 +238,14 @@
    "label": "Controller 2 S1 CONFIG (switch)",
    "face": "front",
    "center_mm": {
-    "x": 101.2,
-    "y": -2,
-    "z": 138
+    "x": 100.9,
+    "y": 3.6,
+    "z": 137.3
    },
    "size_mm": {
-    "x": 9,
-    "y": 2,
-    "z": 7
+    "x": 7.2,
+    "y": 3.4,
+    "z": 7.1
    }
   },
   {
@@ -282,13 +253,13 @@
    "label": "Controller 2 X4 AO (BNC)",
    "face": "front",
    "center_mm": {
-    "x": 101.2,
-    "y": -13,
-    "z": 120
+    "x": 100.3,
+    "y": -10,
+    "z": 119.8
    },
    "size_mm": {
     "x": 13,
-    "y": 13,
+    "y": 13.6,
     "z": 13
    }
   },
@@ -297,13 +268,13 @@
    "label": "Controller 2 X5 AO (BNC)",
    "face": "front",
    "center_mm": {
-    "x": 101.2,
-    "y": -13,
-    "z": 100
+    "x": 100.3,
+    "y": -10,
+    "z": 99.6
    },
    "size_mm": {
     "x": 13,
-    "y": 13,
+    "y": 13.6,
     "z": 13
    }
   },
@@ -312,13 +283,13 @@
    "label": "Controller 2 X6 AO (BNC)",
    "face": "front",
    "center_mm": {
-    "x": 101.2,
-    "y": -13,
-    "z": 80
+    "x": 100.3,
+    "y": -10,
+    "z": 79.5
    },
    "size_mm": {
     "x": 13,
-    "y": 13,
+    "y": 13.6,
     "z": 13
    }
   },
@@ -327,13 +298,13 @@
    "label": "Controller 2 X7 AO (BNC)",
    "face": "front",
    "center_mm": {
-    "x": 101.2,
-    "y": -13,
-    "z": 60
+    "x": 100.3,
+    "y": -10,
+    "z": 59.3
    },
    "size_mm": {
     "x": 13,
-    "y": 13,
+    "y": 13.6,
     "z": 13
    }
   },
@@ -342,13 +313,13 @@
    "label": "Controller 2 D1 FAULTS 1 (4 red LEDs)",
    "face": "front",
    "center_mm": {
-    "x": 103.8,
-    "y": -0.8,
-    "z": 43.2
+    "x": 100.8,
+    "y": 2.7,
+    "z": 42.4
    },
    "size_mm": {
     "x": 18.2,
-    "y": 0.8,
+    "y": 0.9,
     "z": 2.6
    }
   },
@@ -357,13 +328,13 @@
    "label": "Controller 2 D2 FAULTS 2 (4 red LEDs)",
    "face": "front",
    "center_mm": {
-    "x": 103.8,
-    "y": -0.8,
-    "z": 33.1
+    "x": 100.8,
+    "y": 2.7,
+    "z": 32.4
    },
    "size_mm": {
     "x": 18.2,
-    "y": 0.8,
+    "y": 0.9,
     "z": 2.6
    }
   },
@@ -372,13 +343,13 @@
    "label": "Controller 2 D3 USER (4 green LEDs)",
    "face": "front",
    "center_mm": {
-    "x": 103.8,
-    "y": -0.8,
-    "z": 23.1
+    "x": 100.8,
+    "y": 2.7,
+    "z": 22.4
    },
    "size_mm": {
     "x": 18.2,
-    "y": 0.8,
+    "y": 0.9,
     "z": 2.6
    }
   },
@@ -387,14 +358,14 @@
    "label": "Status light",
    "face": "front",
    "center_mm": {
-    "x": 128,
-    "y": -2,
-    "z": 247
+    "x": 128.1,
+    "y": 2.6,
+    "z": 247.6
    },
    "size_mm": {
-    "x": 8,
-    "y": 2,
-    "z": 8
+    "x": 9.5,
+    "y": 1,
+    "z": 9.4
    }
   },
   {
@@ -402,13 +373,13 @@
    "label": "Power switch (rocker)",
    "face": "front",
    "center_mm": {
-    "x": 159,
-    "y": -4,
-    "z": 248
+    "x": 160,
+    "y": -2,
+    "z": 247.7
    },
    "size_mm": {
-    "x": 30,
-    "y": 4,
+    "x": 32.2,
+    "y": 5.6,
     "z": 15
    }
   }
@@ -419,13 +390,13 @@
    "label": "Analog I/O (DIN 41612, 96 pin), one row of HIL IO",
    "face": "rear",
    "center_mm": {
-    "x": 64.5,
-    "y": 316.4,
-    "z": 200
+    "x": -65,
+    "y": 306.7,
+    "z": 209.5
    },
    "size_mm": {
     "x": 112,
-    "y": 8,
+    "y": 6,
     "z": 16
    }
   },
@@ -434,40 +405,52 @@
    "label": "Digital I/O (DIN 41612, 96 pin), one row of HIL IO",
    "face": "rear",
    "center_mm": {
-    "x": -65.5,
-    "y": 316.4,
-    "z": 200
+    "x": 64.5,
+    "y": 306.7,
+    "z": 209.5
    },
    "size_mm": {
     "x": 112,
-    "y": 8,
+    "y": 6,
     "z": 16
    }
   },
   {
    "name": "Port_Mains",
-   "label": "Mains input 90-240V 50/60 Hz (IEC inlet with fuse drawer), as HIL Connect",
+   "label": "Mains input (IEC inlet)",
    "face": "rear",
    "center_mm": {
-    "x": 188.5,
-    "y": 311.9,
-    "z": 36.5
+    "x": 165.3,
+    "y": 306.2,
+    "z": 36.4
    },
    "size_mm": {
-    "x": 43,
-    "y": 3.5,
-    "z": 33
+    "x": 43.9,
+    "y": 5,
+    "z": 34
+   }
+  },
+  {
+   "name": "Port_AC_Out",
+   "label": "AC socket (IEC outlet)",
+   "face": "rear",
+   "center_mm": {
+    "x": -164.9,
+    "y": 304.2,
+    "z": 36.6
+   },
+   "size_mm": {
+    "x": 49.4,
+    "y": 3,
+    "z": 27.6
    }
   }
  ],
- "assumed": [
-  "Whole rear: no picture exists. Card opening closed with a plain panel (RearPanel_Closure); rear side panels with their vents kept from the HIL Connect chassis.",
-  "Rear DIN connectors Analog I/O and Digital I/O: position (z = 200, mirrored HIL Connect front x) and that they are on the rear at all (the price list says 2 HIL IO cables, one row of HIL IO).",
-  "Mains inlet and its rating text: copied from the HIL Connect chassis.",
-  "HIL Connect's rear PORT 1 (CAN D-sub) removed: not mentioned for this unit.",
-  "Rack ears: the EPC photos show none, but the unit is sold for the rack, so the HIL Connect ears are kept.",
-  "Depth 308.4 mm, feet and handles: from the HIL Connect chassis; no side or depth picture.",
-  "Connector depths (D-sub 7 mm, RJ45 10 mm, BNC 13 mm) and LED size: typical part values, not measured.",
-  "Small LED channel letters (U V W T, 1 2 3 4) above the LED rows are left out."
- ]
+ "rack_mounting": {
+  "ear_open_slot_z_mm": [
+   38,
+   228
+  ],
+  "ear_thickness_mm": 3
+ }
 }

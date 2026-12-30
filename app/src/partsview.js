@@ -18,7 +18,7 @@ export class PartsView {
   render(list) {
     this.list = list;
     // "Request a Quote" only when the setup holds something besides an empty rack
-    const filled = list.groups.some(g => g.lines.some(l => !l.included && !String(l.key).startsWith('rack:')));
+    const filled = list.groups.some(g => g.lines.some(l => !l.included && !l.own && !String(l.key).startsWith('rack:')));
     $('#rfq').hidden = !(this.onQuote && filled);
 
     const t = el('table', 'parts');
@@ -33,7 +33,7 @@ export class PartsView {
         const name = el('td', 'nm', l.name);
         if (l.note) name.append(el('span', 'note', l.note));
         if (l.included) name.append(el('span', 'note', 'included'));
-        tr.append(el('td', 'pn', l.part || '–'), name, el('td', 'num', String(l.qty)));
+        tr.append(el('td', 'pn', l.part || '–'), name, el('td', 'num', l.own ? '–' : String(l.qty)));
         body.append(tr);
         for (const m of l.made ?? []) {
           const mr = el('tr', 'made');
@@ -44,6 +44,8 @@ export class PartsView {
     }
     t.append(body);
     $('#parts').replaceChildren(t);
+    $('#parts-note').textContent = list.note ?? '';
+    $('#parts-note').hidden = !list.note;
   }
 
   /** The setup as a PDF: pictures and this parts list. */

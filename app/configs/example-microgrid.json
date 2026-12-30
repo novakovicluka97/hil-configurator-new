@@ -25,7 +25,7 @@
       "unit": 27,
       "configuration": "universal",
       "system": "schweitzer-engineering-laboratories-sel751-hilcompatible",
-      "label": "SEL751 HILCompatible",
+      "label": "SEL751 HIL Compatible",
       "frontText": "Schweitzer Engineering HIL Compatible"
     },
     {
@@ -44,7 +44,7 @@
       "unit": 10,
       "configuration": "universal",
       "system": "deep-sea-electronics-dse-8610-mkii-hilcompatible",
-      "label": "DSE 8610 MKII HILCompatible",
+      "label": "DSE 8610 MKII HIL Compatible",
       "frontText": "Deep Sea Electronics HIL Compatible"
     },
     {

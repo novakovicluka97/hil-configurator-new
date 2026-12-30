@@ -10,7 +10,7 @@
 import { PACK } from '../pack.js';
 
 /** Unsqueeze a gzip answer. Browsers from 2023 on do it themselves; older ones load a small helper. */
-async function gunzip(res) {
+export async function gunzip(res) {
   if (typeof DecompressionStream === 'function') return new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const { gunzipSync } = await import('fflate');
   return gunzipSync(new Uint8Array(await res.arrayBuffer())).buffer;
@@ -49,7 +49,7 @@ function sharedDb() {
   return dbPromise;
 }
 
-const RACKS = 'racks';
+const RACKS = 'racks', DESKS = 'desks';
 
 async function save(collection, name, config) {
   const doc = { ...config, name: name.trim(), savedAt: new Date().toISOString() };
@@ -139,6 +139,9 @@ export function createArtifactAdapter(base = './') {
     /** URL for an image or other asset published next to the page. */
     assetURL(path) { return base + (PACK?.urls[path] ?? path); },
 
+    /** The ready-made racks, the app's own. */
+    async readyRacks() { return readyList(); },
+
     // Saved configurations: the artifact's shared storage (db capability), so
     // everyone with the link sees them. Outside the artifact (local server) or
     // when it isn't available, the viewer's own browser.
@@ -158,6 +161,12 @@ export function createArtifactAdapter(base = './') {
     loadRack(name) { return load(RACKS, name); },
     deleteRack(name) { return remove(RACKS, name); },
     renameRack(from, to) { return rename(RACKS, from, to, 'saved rack'); },
+    /** Saved desk setups, collection `desks`. */
+    saveDesk(name, config) { return save(DESKS, name, config); },
+    loadDesk(name) { return load(DESKS, name); },
+    deleteDesk(name) { return remove(DESKS, name); },
+    renameDesk(from, to) { return rename(DESKS, from, to, 'saved desk setup'); },
+    async listDesks() { return (await list(DESKS)).filter(c => Array.isArray(c.devices)); },
     deleteConfiguration(name) { return remove(COLLECTION, name); },
     renameConfiguration(from, to) { return rename(COLLECTION, from, to, 'saved HIL Connect'); },
     async listRacks() { return (await list(RACKS)).filter(c => Array.isArray(c.items)); },

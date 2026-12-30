@@ -69,13 +69,13 @@
    "file": "models/abb-drivelab-acs880-drawer.model.json",
    "desc": "desc/abb-drivelab-acs880-drawer.json",
    "size_mm": {
-    "width": 482.4,
-    "height": 278,
-    "depth": 339.9
+    "width": 482,
+    "height": 265.1,
+    "depth": 514.8
    },
-   "glb_bytes": 147524,
-   "triangles": 4582,
-   "pieces": 53
+   "glb_bytes": 737912,
+   "triangles": 27664,
+   "pieces": 23
   },
   {
    "id": "abb-drivelab-acs880-hil-compatible-device",
@@ -85,12 +85,12 @@
    "desc": "desc/abb-drivelab-acs880-hil-compatible-device.json",
    "size_mm": {
     "width": 482.4,
-    "height": 189,
-    "depth": 350.9
+    "height": 177,
+    "depth": 358
    },
-   "glb_bytes": 170916,
-   "triangles": 5806,
-   "pieces": 48
+   "glb_bytes": 835548,
+   "triangles": 33632,
+   "pieces": 28
   },
   {
    "id": "epc-power-pd-cab-hil-compatible-device",
@@ -99,13 +99,13 @@
    "file": "models/epc-power-pd-cab-hil-compatible-device.model.json",
    "desc": "desc/epc-power-pd-cab-hil-compatible-device.json",
    "size_mm": {
-    "width": 482.4,
-    "height": 278,
-    "depth": 355.4
+    "width": 482.8,
+    "height": 266.2,
+    "depth": 347.9
    },
-   "glb_bytes": 507652,
-   "triangles": 17580,
-   "pieces": 108
+   "glb_bytes": 796864,
+   "triangles": 35405,
+   "pieces": 46
   },
   {
    "id": "HILConnect_chassis",
@@ -636,31 +636,45 @@
    "id": "rack-12u",
    "kind": "rack",
    "name": "Rack 12U",
-   "file": "models/rack-12u.model.json",
-   "desc": "desc/rack-12u.json",
+   "src": "rack-27u",
+   "size": {
+    "units": 12,
+    "width": 60,
+    "depth": 60
+   },
+   "sides": false,
+   "file": "models/rack-27u.model.json",
+   "desc": "desc/rack-27u.json",
    "size_mm": {
-    "width": 634.6,
-    "height": 830.5,
+    "width": 634,
+    "height": 832.8,
     "depth": 634
    },
-   "glb_bytes": 404404,
-   "triangles": 1332,
-   "pieces": 12
+   "glb_bytes": 680868,
+   "triangles": 21069,
+   "pieces": 52
   },
   {
    "id": "rack-24u",
    "kind": "rack",
    "name": "Rack 24U",
-   "file": "models/rack-24u.model.json",
-   "desc": "desc/rack-24u.json",
+   "src": "rack-27u",
+   "size": {
+    "units": 24,
+    "width": 60,
+    "depth": 60
+   },
+   "sides": false,
+   "file": "models/rack-27u.model.json",
+   "desc": "desc/rack-27u.json",
    "size_mm": {
-    "width": 634.6,
-    "height": 1363.9,
+    "width": 634,
+    "height": 1366.2,
     "depth": 634
    },
-   "glb_bytes": 469792,
-   "triangles": 2292,
-   "pieces": 12
+   "glb_bytes": 680868,
+   "triangles": 21069,
+   "pieces": 52
   },
   {
    "id": "rack-42u",
@@ -699,13 +713,13 @@
    "file": "models/remote-io.model.json",
    "desc": "desc/remote-io.json",
    "size_mm": {
-    "width": 482.4,
+    "width": 482,
     "height": 88,
-    "depth": 348.1
+    "depth": 349.6
    },
-   "glb_bytes": 333916,
-   "triangles": 14561,
-   "pieces": 34
+   "glb_bytes": 194196,
+   "triangles": 4177,
+   "pieces": 50
   },
   {
    "id": "breakout-box-f",
@@ -718,9 +732,9 @@
     "height": 266.2,
     "depth": 353.1
    },
-   "glb_bytes": 633680,
-   "triangles": 15659,
-   "pieces": 26
+   "glb_bytes": 1402768,
+   "triangles": 33788,
+   "pieces": 29
   },
   {
    "id": "itech-it2703-power-supply",
@@ -733,9 +747,9 @@
     "height": 43.9,
     "depth": 600.7
    },
-   "glb_bytes": 391344,
-   "triangles": 24232,
-   "pieces": 5
+   "glb_bytes": 958528,
+   "triangles": 47280,
+   "pieces": 8
   },
   {
    "id": "io-cable-plug",
@@ -778,8 +792,8 @@
     "height": 1944,
     "depth": 634
    },
-   "glb_bytes": 681624,
-   "triangles": 21379,
+   "glb_bytes": 684396,
+   "triangles": 21513,
    "pieces": 50
   },
   {
@@ -793,9 +807,9 @@
     "height": 1944,
     "depth": 834
    },
-   "glb_bytes": 702924,
-   "triangles": 19664,
-   "pieces": 55
+   "glb_bytes": 704976,
+   "triangles": 19696,
+   "pieces": 57
   },
   {
    "id": "rack-42u-80",
@@ -823,9 +837,9 @@
     "height": 1499.5,
     "depth": 634
    },
-   "glb_bytes": 675504,
-   "triangles": 20853,
-   "pieces": 51
+   "glb_bytes": 680868,
+   "triangles": 21069,
+   "pieces": 52
   },
   {
    "id": "rack-27u-80",
@@ -853,9 +867,9 @@
     "height": 1766.2,
     "depth": 834
    },
-   "glb_bytes": 701560,
-   "triangles": 19603,
-   "pieces": 56
+   "glb_bytes": 705076,
+   "triangles": 19693,
+   "pieces": 58
   },
   {
    "id": "16-port-rack-mount-switch",
@@ -943,9 +957,9 @@
     "height": 265.8,
     "depth": 347.4
    },
-   "glb_bytes": 480404,
-   "triangles": 20743,
-   "pieces": 28
+   "glb_bytes": 469788,
+   "triangles": 19981,
+   "pieces": 34
   },
   {
    "id": "mydrive-hil-ic7-system-module-hil-connect",
@@ -958,7 +972,7 @@
     "height": 87.1,
     "depth": 357.7
    },
-   "glb_bytes": 444528,
+   "glb_bytes": 444508,
    "triangles": 17626,
    "pieces": 28
   },
@@ -973,9 +987,9 @@
     "height": 266.2,
     "depth": 353.3
    },
-   "glb_bytes": 414548,
-   "triangles": 18291,
-   "pieces": 17
+   "glb_bytes": 135164,
+   "triangles": 2936,
+   "pieces": 21
   },
   {
    "id": "power-electronics-gen3-hil-compatible-device",
@@ -988,7 +1002,7 @@
     "height": 278,
     "depth": 352.5
    },
-   "glb_bytes": 441280,
+   "glb_bytes": 441260,
    "triangles": 12017,
    "pieces": 60
   },
@@ -1003,7 +1017,7 @@
     "height": 96.8,
     "depth": 557.1
    },
-   "glb_bytes": 137524,
+   "glb_bytes": 131460,
    "triangles": 3111,
    "pieces": 17
   },
@@ -1014,13 +1028,13 @@
    "file": "models/epc-m-hil-compatible-500kva-module.model.json",
    "desc": "desc/epc-m-hil-compatible-500kva-module.json",
    "size_mm": {
-    "width": 482.6,
-    "height": 132,
-    "depth": 352.4
+    "width": 482,
+    "height": 132.4,
+    "depth": 542.5
    },
-   "glb_bytes": 376276,
-   "triangles": 13612,
-   "pieces": 20
+   "glb_bytes": 368608,
+   "triangles": 12728,
+   "pieces": 26
   },
   {
    "id": "sel-735-power-quality-meter",
@@ -1078,8 +1092,8 @@
     "height": 184,
     "depth": 59
    },
-   "glb_bytes": 66896,
-   "triangles": 144,
+   "glb_bytes": 121076,
+   "triangles": 344,
    "pieces": 4
   },
   {
@@ -1093,8 +1107,8 @@
     "height": 64,
     "depth": 196
    },
-   "glb_bytes": 309476,
-   "triangles": 12718,
+   "glb_bytes": 562584,
+   "triangles": 23133,
    "pieces": 32
   }
  ]

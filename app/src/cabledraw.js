@@ -6,10 +6,12 @@
 // cables are a few boxes that become part of the cable's own mesh, so they cost no extra drawing step.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { SHADE } from './look.js';
 
 const toV = ([x, y, z]) => new THREE.Vector3(x / 1000, z / 1000, -y / 1000);
 const toDir = ([x, y, z]) => new THREE.Vector3(x, z, -y);
 const GREY = new THREE.Color(0xa9adb2), RED = new THREE.Color(0xc0262d);
+const AS_IS = new THREE.Color(1, 1, 1), SHADED = new THREE.Color(SHADE, SHADE, SHADE);
 const STRIPE = 0.035;                        // share of the width that is red: one wire of 64, drawn twice as wide so it still shows from afar
 
 function curveOf(route) {
@@ -64,7 +66,7 @@ function tubeGeometry(route, radiusMm, floorM = null) {
 }
 
 // Connector heads, in mm: x across, y up, z along the cable into the port (0 = the route's end, 4 mm out from the port's face).
-const PLUG = 0xd7dde3, BOOT = 0x2c3e57, SHELL = 0xb9bec4, BLACK = 0x15171a, TAB = 0x1f3f7a;
+const PLUG = 0xd7dde3, BOOT = 0xd9a400, SHELL = 0xb9bec4, BLACK = 0x15171a, TAB = 0x1f3f7a;
 const HEADS = {
   // network: RJ45 plug with its latch, and the boot behind it
   pc: [{ w: 11.7, h: 13.5, z0: -12, z1: 7, c: PLUG }, { w: 5.5, h: 2, z0: -9, z1: 3, y: 7.4, c: PLUG }, { w: 10.5, h: 11.5, z0: -27, z1: -12, c: BOOT }, { w: 7.5, h: 7.5, z0: -35, z1: -27, c: BOOT }],
@@ -78,10 +80,10 @@ function painted(g, hex) {
   return g.setAttribute('color', new THREE.BufferAttribute(col, 3));
 }
 
-/** A round cable with a connector at both ends, as one geometry; every corner carries its colour. */
-function withHeads(tube, c, hex) {
-  const P = c.route.map((r) => toV(r.p)), parts = [painted(tube, hex)];
-  for (const [end, prev] of [[P[P.length - 1], P[P.length - 2]], [P[0], P[1]]]) {
+/** A round cable with a connector at both ends, as one geometry; every corner carries its colour. `cut`: it has only the first connector. */
+function withHeads(tube, c, hex, cut) {
+  const P = (cut ? c.cut : c.route).map((r) => toV(r.p)), parts = [painted(tube, hex)];
+  for (const [end, prev] of [[P[0], P[1]], ...(cut ? [] : [[P[P.length - 1], P[P.length - 2]]])]) {
     const d = end.clone().sub(prev).normalize(), up = Math.abs(d.y) > 0.9 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0, 1, 0);
     const right = new THREE.Vector3().crossVectors(up, d).normalize();
     const at = new THREE.Matrix4().makeBasis(right, up.crossVectors(d, right).normalize(), d).setPosition(end);
@@ -98,45 +100,55 @@ function withHeads(tube, c, hex) {
 
 /**
  * The plugs of the ribbon cables: one instanced mesh per piece of the plug model. The model's mating face is at 0 and it points
- * to the front; it goes 6 mm over the connector. `parts`: from the model (library.js drawParts).
+ * to the front; it goes 6 mm over the connector. face 'top': the connector looks up, and the plug comes from above. `parts`: from the model (library.js drawParts).
  */
 function drawPlugs(parts, cables) {
-  const ends = cables.filter((c) => c.type === 'io').flatMap((c) => c.plugs ?? []);
+  const ends = cables.flatMap((c, i) => (c.type === 'io' ? (c.plugs ?? []).map((p) => ({ ...p, cable: i })) : []));
   if (!parts || !ends.length) return [];
-  const m = new THREE.Matrix4(), turned = new THREE.Matrix4().makeRotationY(Math.PI);
+  const m = new THREE.Matrix4(), turned = new THREE.Matrix4().makeRotationY(Math.PI), down = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
   return parts.map((part) => {
     const im = new THREE.InstancedMesh(part.geometry, part.material, ends.length);
     ends.forEach((e, i) => {
-      const rear = e.face === 'rear', at = toV([e.p[0], e.p[1] + (rear ? -6 : 6), e.p[2]]);
+      const rear = e.face === 'rear', top = e.face === 'top', at = toV([e.p[0], e.p[1] + (rear ? -6 : top ? 0 : 6), e.p[2] - (top ? 6 : 0)]);
       m.makeTranslation(at.x, at.y, at.z);
-      im.setMatrixAt(i, rear ? m.multiply(turned) : m);
+      im.setMatrixAt(i, rear ? m.multiply(turned) : top ? m.multiply(down) : m);
+      im.setColorAt(i, AS_IS);          // from the start, so the first selection does not rebuild the drawing program
     });
     im.instanceMatrix.needsUpdate = true;
     im.computeBoundingSphere();
     im.name = 'IO cable plugs';
+    im.userData.cables = ends.map((e) => e.cable);
     return im;
   });
 }
 
 /**
  * `plug`: the pieces of the ribbon's plug model, or null for bare ribbons.
- * -> { group, meshes: [mesh per cable], setVisible({io, par, pc}), highlight(set of cable indexes), dispose() }
- * Each mesh has userData.cable = its index in `cables`.
+ * -> { group, meshes: [mesh per cable], setVisible({io, par, pc}, desk), highlight(selected, accent, lit), dispose() }
+ * Each mesh has userData.cable = its index in `cables`. A cable that leaves the rack (`cut`, cables.js) has two shapes: to the desk,
+ * and the short one for when the desk is hidden. userData.cut says which one the mesh has now.
  */
 export function drawCables(cables, plug = null) {
   const group = new THREE.Group();
   group.name = 'Cables';
   const mats = {
     io: new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.8, metalness: 0 }),
-    par: new THREE.MeshStandardMaterial({ color: 0x111316, roughness: 0.45, metalness: 0.05 }),
-    pc: new THREE.MeshStandardMaterial({ color: 0x2c3e57, roughness: 0.5, metalness: 0.05 }),
+    par: new THREE.MeshStandardMaterial({ color: 0xdfe1e4, roughness: 0.45, metalness: 0.05 }),
+    pc: new THREE.MeshStandardMaterial({ color: 0xf5c400, roughness: 0.5, metalness: 0.05 }),      // network cables: yellow, so they stand out from the white, gray and red ones
+    usb: new THREE.MeshStandardMaterial({ color: 0x2c3e57, roughness: 0.5, metalness: 0.05 }),
     headed: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.05 }),     // round cables with their connectors
   };
-  const hot = {};
+  const hot = {}, shaded = {};             // the same materials for a selected cable and for one that steps back, made when first needed
+  const isHeaded = (c) => c.heads && HEADS[c.type];
+  const shapeOf = (c, cut = false) => {
+    const bare = c.type === 'io' ? ribbonGeometry(c.route, c.width, c.floor ?? null) : tubeGeometry(cut ? c.cut : c.route, c.radius, c.floor ?? null);
+    return isHeaded(c) ? withHeads(bare, c, mats[c.type].color.getHex(), cut) : bare;
+  };
+  const shapes = cables.map((c) => ({ full: c.cut ? null : shapeOf(c), cut: c.cut ? shapeOf(c, true) : null }));   // the long shape is made when the desk is first shown
   const meshes = cables.map((c, i) => {
-    const bare = c.type === 'io' ? ribbonGeometry(c.route, c.width, c.floor ?? null) : tubeGeometry(c.route, c.radius, c.floor ?? null);
-    const headed = c.heads && HEADS[c.type], look = headed ? 'headed' : c.type;
-    const m = new THREE.Mesh(headed ? withHeads(bare, c, mats[c.type].color.getHex()) : bare, mats[look]);
+    const look = isHeaded(c) ? 'headed' : c.type;
+    const m = new THREE.Mesh(shapes[i].cut ?? shapes[i].full, mats[look]);
+    m.userData.cut = !!c.cut;
     m.userData.look = look;
     m.name = c.id;
     m.userData.cable = i;
@@ -147,23 +159,42 @@ export function drawCables(cables, plug = null) {
   });
   const plugs = drawPlugs(plug, cables);
   if (plugs.length) group.add(...plugs);
-  const shown = { io: true, par: true, pc: true };
+  const shown = { io: true, par: true, pc: true, usb: true };
   return {
     group, meshes,
-    setVisible(v) { Object.assign(shown, v); for (const m of meshes) m.visible = shown[m.userData.type]; for (const m of plugs) m.visible = shown.io; },
-    /** Lift the chosen cables with the accent colour. */
-    highlight(set, accent) {
+    /** `desk`: is the desk in the picture? Without it a cable that leaves the rack is cut short, or not there at all. */
+    setVisible(v, desk = true) {
+      Object.assign(shown, v);
+      meshes.forEach((m, i) => {
+        const c = cables[i], s = shapes[i];
+        m.visible = shown[c.type] && (desk || c.cut !== null);
+        if (c.cut) { m.userData.cut = !desk; m.geometry = desk ? s.full ??= shapeOf(c) : s.cut; }
+      });
+      for (const m of plugs) m.visible = shown.io;
+    },
+    /** `selected`: Set of the cables the visitor picked, in the accent colour. `lit`: Set of the cables that keep their own colour while all others step back into the shade; null: no shade. */
+    highlight(selected, accent, lit = null) {
+      const dark = (i) => !!lit && !lit.has(i) && !selected.has(i);
       for (const m of meshes) {
-        const t = m.userData.look, on = set.has(m.userData.cable);
-        if (on && !hot[t]) { hot[t] = mats[t].clone(); }
-        if (on) { hot[t].emissive.set(accent); hot[t].emissiveIntensity = 0.55; }
-        m.material = on ? hot[t] : mats[t];
+        const t = m.userData.look, i = m.userData.cable;
+        if (selected.has(i)) {
+          hot[t] ??= mats[t].clone();
+          hot[t].emissive.set(accent); hot[t].emissiveIntensity = 0.55;
+          m.material = hot[t];
+        } else if (dark(i)) {
+          if (!shaded[t]) { shaded[t] = mats[t].clone(); shaded[t].color.multiplyScalar(SHADE); }
+          m.material = shaded[t];
+        } else m.material = mats[t];
+      }
+      for (const im of plugs) {
+        im.userData.cables.forEach((c, i) => im.setColorAt(i, dark(c) ? SHADED : AS_IS));
+        im.instanceColor.needsUpdate = true;
       }
     },
     dispose() {
-      for (const m of meshes) m.geometry.dispose();
+      for (const s of shapes) { s.full?.dispose(); s.cut?.dispose(); }
       for (const m of plugs) m.dispose();                  // geometry and material belong to the plug model
-      for (const x of [...Object.values(mats), ...Object.values(hot)]) x.dispose();
+      for (const x of [...Object.values(mats), ...Object.values(hot), ...Object.values(shaded)]) x.dispose();
       group.removeFromParent();
     },
   };

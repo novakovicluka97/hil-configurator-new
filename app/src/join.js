@@ -32,44 +32,65 @@ function lookOf(m) {
   return { key, material: plain.get(key), tint: m.color };
 }
 
-/** Collects pieces into one geometry, each moved into place by its matrix. */
+/** The numbers of a geometry's attribute, one after the other, as plain floats. Its own array when it already is that. */
+function floats(a, size) {
+  if (a.array instanceof Float32Array && !a.isInterleavedBufferAttribute && a.itemSize === size) return a.array;
+  const out = new Float32Array(a.count * size);
+  for (let i = 0, k = 0; i < a.count; i++) for (let c = 0; c < size; c++) out[k++] = a.getComponent(i, c);
+  return out;
+}
+
+/**
+ * Collects pieces into one geometry, each moved into place by its matrix. The first picture waits for this, so the
+ * sizes are added up first and the numbers go straight into arrays of that size.
+ */
 class Joined {
   constructor(material, tinted) {
     this.material = material; this.tinted = tinted;
-    this.pos = []; this.nor = []; this.uv = []; this.col = []; this.idx = [];
-    this.count = 0; this.names = []; this.hasUv = true;
+    this.pieces = []; this.names = []; this.count = 0; this.corners = 0; this.hasUv = true;
   }
 
   add(geometry, matrix, tint, name) {
     let g = geometry;
     if (!g.attributes.normal) { g = g.clone(); g.computeVertexNormals(); }
-    const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, I = g.index, n = P.count, base = this.count;
-    const normalMatrix = new THREE.Matrix3().getNormalMatrix(matrix), mirrored = matrix.determinant() < 0;
-    const v = new THREE.Vector3();
-    if (!U) this.hasUv = false;
-    for (let i = 0; i < n; i++) {
-      v.fromBufferAttribute(P, i).applyMatrix4(matrix); this.pos.push(v.x, v.y, v.z);
-      v.fromBufferAttribute(N, i).applyMatrix3(normalMatrix).normalize(); this.nor.push(v.x, v.y, v.z);
-      if (U) this.uv.push(U.getX(i), U.getY(i)); else this.uv.push(0, 0);
-      if (this.tinted) this.col.push(tint.r, tint.g, tint.b);
-    }
-    const count = I ? I.count : n, at = (k) => base + (I ? I.getX(k) : k);
-    for (let k = 0; k + 2 < count; k += 3) {
-      if (mirrored) this.idx.push(at(k), at(k + 2), at(k + 1)); else this.idx.push(at(k), at(k + 1), at(k + 2));
-    }
+    const n = g.attributes.position.count, corners = g.index ? g.index.count : n;
+    if (!g.attributes.uv) this.hasUv = false;
+    this.pieces.push({ g, matrix, tint, n, corners: corners - corners % 3 });
     this.count += n;
+    this.corners += corners - corners % 3;
     this.names.push(name);
   }
 
   geometry() {
+    const pos = new Float32Array(this.count * 3), nor = new Float32Array(this.count * 3), idx = new (this.count > 65535 ? Uint32Array : Uint16Array)(this.corners);
+    const uv = this.hasUv && this.material.map ? new Float32Array(this.count * 2) : null, col = this.tinted ? new Float32Array(this.count * 3) : null;
+    const normalMatrix = new THREE.Matrix3();
+    let base = 0, at = 0;
+    for (const { g, matrix, tint, n, corners } of this.pieces) {
+      const P = floats(g.attributes.position, 3), N = floats(g.attributes.normal, 3), I = g.index, m = matrix.elements, q = normalMatrix.getNormalMatrix(matrix).elements;
+      for (let i = 0, k = 0, o = base * 3; i < n; i++, k += 3, o += 3) {
+        const x = P[k], y = P[k + 1], z = P[k + 2], a = N[k], b = N[k + 1], c = N[k + 2];
+        pos[o] = m[0] * x + m[4] * y + m[8] * z + m[12]; pos[o + 1] = m[1] * x + m[5] * y + m[9] * z + m[13]; pos[o + 2] = m[2] * x + m[6] * y + m[10] * z + m[14];
+        const u = q[0] * a + q[3] * b + q[6] * c, v = q[1] * a + q[4] * b + q[7] * c, w = q[2] * a + q[5] * b + q[8] * c, len = Math.sqrt(u * u + v * v + w * w) || 1;
+        nor[o] = u / len; nor[o + 1] = v / len; nor[o + 2] = w / len;
+        if (col) { col[o] = tint.r; col[o + 1] = tint.g; col[o + 2] = tint.b; }
+      }
+      if (uv) uv.set(floats(g.attributes.uv, 2).subarray(0, n * 2), base * 2);
+      const A = I?.array, flip = matrix.determinant() < 0;      // a mirrored piece: its triangles turn round
+      for (let k = 0; k < corners; k += 3, at += 3) {
+        const a = A ? A[k] : k, b = A ? A[k + 1] : k + 1, c = A ? A[k + 2] : k + 2;
+        idx[at] = base + a; idx[at + 1] = base + (flip ? c : b); idx[at + 2] = base + (flip ? b : c);
+      }
+      base += n;
+    }
+    this.pieces = null;
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
-    if (this.hasUv && this.material.map) g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
-    if (this.tinted) g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
-    g.setIndex(this.count > 65535 ? new THREE.Uint32BufferAttribute(this.idx, 1) : new THREE.Uint16BufferAttribute(this.idx, 1));
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    if (uv) g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    if (col) g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.setIndex(new THREE.BufferAttribute(idx, 1));
     g.computeBoundingBox(); g.computeBoundingSphere();
-    this.pos = this.nor = this.uv = this.col = this.idx = null;
     return g;
   }
 }

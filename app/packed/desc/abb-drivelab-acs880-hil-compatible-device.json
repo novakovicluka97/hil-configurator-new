@@ -1,65 +1,33 @@
 {
  "name": "ABB DriveLab ACS880 HIL Compatible Device",
- "product_id": "abb-drivelab-acs880-hil-compatible-device",
- "manufacturer": "Typhoon HIL (control cards: ABB ACS880)",
- "model_file": "abb-drivelab-acs880-hil-compatible-device.glb",
- "cad_file": "abb-drivelab-acs880-hil-compatible-device.step",
- "glb_root_node": "abb_drivelab_acs880_hil_compatible_device",
- "built_from": "Copy of HILConnect_chassis.FCStd with Params H_body = 177 (4U); card opening closed; front vents, text and controls re-placed. Build script: build_abb_device.py (shared helpers ../hilc_lib.py)",
+ "manufacturer": "Typhoon HIL",
+ "model_file": "abb-drivelab-acs880-hil-compatible-device-rev1-1.glb",
  "rack_units": 4,
  "rack_unit_mm": 44.45,
- "dimensions_mm": {
-  "width_overall": 482.4,
-  "width_body": 448,
-  "height_body": 177,
-  "depth_body": 308.4,
-  "depth_overall": 351.4,
-  "handle_projection_front": 39,
-  "rear_projection_inlet": 3.5,
-  "foot_height": 12
- },
- "origin": {
-  "units": "mm in this file; metres in the GLB",
-  "x": "left to right as seen from the front, 0 = middle of the device",
-  "y": "0 = front panel face (plane of the rack ears); body extends to +y; handles to -y",
-  "z": "up, 0 = underside of the body; feet hang below 0",
-  "glb_axes": "glTF is Y-up: glb.x = x/1000, glb.y = z/1000, glb.z = -y/1000 (front faces +Z); colours are linear"
- },
- "rack_mounting": {
-  "ear_open_slot_z_mm": [
-   38,
-   139
-  ],
-  "ear_thickness_mm": 3
- },
  "node_groups": {
-  "hide_in_rack": [
-   "Feet"
-  ],
-  "optional_for_lightweight": [
-   "Labels"
-  ],
+  "hide_in_rack": [],
+  "optional_for_lightweight": [],
   "all": [
-   "Body",
-   "RackEars",
-   "Handles",
-   "Feet",
-   "FrontConnectors",
-   "FrontControls",
-   "BackPorts",
-   "Labels"
+   "Body"
   ]
  },
- "port_position_note": "Front positions measured on ABB-DriveLab_HERO-1.png (middle unit) at 1.413 px/mm, about +-2 mm.",
+ "product_id": "abb-drivelab-acs880-hil-compatible-device",
+ "dimensions_mm": {
+  "width_overall": 482.4,
+  "height_body": 177,
+  "depth_overall": 358,
+  "front_projection": 40.8,
+  "depth_body": 301.3
+ },
  "front_ports": [
   {
    "name": "Conn_Analog_IO",
-   "label": "Analog I/O (DIN 41612, 96 pin)",
+   "label": "Analog I/O (DIN 41612, 96 pin), one row of HIL IO",
    "face": "front",
    "center_mm": {
-    "x": -64.5,
+    "x": -64.8,
     "y": -8,
-    "z": 120.5
+    "z": 120.2
    },
    "size_mm": {
     "x": 112,
@@ -69,12 +37,12 @@
   },
   {
    "name": "Conn_Digital_IO",
-   "label": "Digital I/O (DIN 41612, 96 pin)",
+   "label": "Digital I/O (DIN 41612, 96 pin), one row of HIL IO",
    "face": "front",
    "center_mm": {
-    "x": 65.5,
+    "x": 64.8,
     "y": -8,
-    "z": 120.5
+    "z": 120.2
    },
    "size_mm": {
     "x": 112,
@@ -87,14 +55,14 @@
    "label": "Status light",
    "face": "front",
    "center_mm": {
-    "x": 129.5,
-    "y": -2,
-    "z": 159
+    "x": 128.2,
+    "y": -1,
+    "z": 158.7
    },
    "size_mm": {
-    "x": 8,
-    "y": 2,
-    "z": 8
+    "x": 9.5,
+    "y": 1,
+    "z": 9.5
    }
   },
   {
@@ -102,13 +70,13 @@
    "label": "Power switch (rocker)",
    "face": "front",
    "center_mm": {
-    "x": 162,
-    "y": -4,
-    "z": 160
+    "x": 160.3,
+    "y": -5,
+    "z": 158.8
    },
    "size_mm": {
-    "x": 30,
-    "y": 4,
+    "x": 32.2,
+    "y": 5,
     "z": 15
    }
   }
@@ -116,25 +84,303 @@
  "back_ports": [
   {
    "name": "Port_Mains",
-   "label": "Mains input (IEC inlet with fuse drawer), as HIL Connect",
+   "label": "Mains input (IEC inlet with switch and fuse)",
    "face": "rear",
    "center_mm": {
-    "x": 188.5,
-    "y": 311.9,
-    "z": 36.5
+    "x": 181.8,
+    "y": 304.5,
+    "z": 88.2
    },
    "size_mm": {
-    "x": 43,
-    "y": 3.5,
-    "z": 33
+    "x": 35,
+    "y": 3.2,
+    "z": 28
+   }
+  },
+  {
+   "name": "Port_Mains_2",
+   "label": "IEC inlet / outlet, lower",
+   "face": "rear",
+   "center_mm": {
+    "x": 181.8,
+    "y": 304.3,
+    "z": 44.1
+   },
+   "size_mm": {
+    "x": 30,
+    "y": 3,
+    "z": 34
+   }
+  },
+  {
+   "name": "FO_1",
+   "label": "Fibre-optic link (grey)",
+   "face": "rear",
+   "center_mm": {
+    "x": -1,
+    "y": 314,
+    "z": 92.5
+   },
+   "size_mm": {
+    "x": 10.5,
+    "y": 12.7,
+    "z": 9.1
+   }
+  },
+  {
+   "name": "FO_2",
+   "label": "Fibre-optic link (blue)",
+   "face": "rear",
+   "center_mm": {
+    "x": 21,
+    "y": 314,
+    "z": 92.5
+   },
+   "size_mm": {
+    "x": 10.5,
+    "y": 12.7,
+    "z": 9.1
+   }
+  },
+  {
+   "name": "FO_3",
+   "label": "Fibre-optic link (grey)",
+   "face": "rear",
+   "center_mm": {
+    "x": -1,
+    "y": 314,
+    "z": 62
+   },
+   "size_mm": {
+    "x": 10.5,
+    "y": 12.7,
+    "z": 9.1
+   }
+  },
+  {
+   "name": "FO_4",
+   "label": "Fibre-optic link (blue)",
+   "face": "rear",
+   "center_mm": {
+    "x": 21,
+    "y": 314,
+    "z": 62
+   },
+   "size_mm": {
+    "x": 10.5,
+    "y": 12.7,
+    "z": 9.1
+   }
+  },
+  {
+   "name": "FO_5",
+   "label": "Fibre-optic link (grey)",
+   "face": "rear",
+   "center_mm": {
+    "x": -1,
+    "y": 314,
+    "z": 31.5
+   },
+   "size_mm": {
+    "x": 10.5,
+    "y": 12.7,
+    "z": 9.1
+   }
+  },
+  {
+   "name": "FO_6",
+   "label": "Fibre-optic link (blue)",
+   "face": "rear",
+   "center_mm": {
+    "x": 21,
+    "y": 314,
+    "z": 31.5
+   },
+   "size_mm": {
+    "x": 10.5,
+    "y": 12.7,
+    "z": 9.1
+   }
+  },
+  {
+   "name": "Terminal_1",
+   "label": "Plug-in terminal block (spring clamp)",
+   "face": "rear",
+   "center_mm": {
+    "x": -163.2,
+    "y": 316.2,
+    "z": 82.1
+   },
+   "size_mm": {
+    "x": 13.3,
+    "y": 14.9,
+    "z": 15
+   }
+  },
+  {
+   "name": "Terminal_2",
+   "label": "Plug-in terminal block (spring clamp)",
+   "face": "rear",
+   "center_mm": {
+    "x": -136.2,
+    "y": 316.2,
+    "z": 82.1
+   },
+   "size_mm": {
+    "x": 13.3,
+    "y": 14.9,
+    "z": 15
+   }
+  },
+  {
+   "name": "Terminal_3",
+   "label": "Plug-in terminal block (spring clamp)",
+   "face": "rear",
+   "center_mm": {
+    "x": -109.2,
+    "y": 316.2,
+    "z": 82.1
+   },
+   "size_mm": {
+    "x": 13.3,
+    "y": 14.9,
+    "z": 15
+   }
+  },
+  {
+   "name": "Terminal_4",
+   "label": "Plug-in terminal block (spring clamp)",
+   "face": "rear",
+   "center_mm": {
+    "x": -82.2,
+    "y": 316.2,
+    "z": 82.1
+   },
+   "size_mm": {
+    "x": 13.3,
+    "y": 14.9,
+    "z": 15
+   }
+  },
+  {
+   "name": "Terminal_5",
+   "label": "Plug-in terminal block (spring clamp)",
+   "face": "rear",
+   "center_mm": {
+    "x": -55.2,
+    "y": 316.2,
+    "z": 85.6
+   },
+   "size_mm": {
+    "x": 13.3,
+    "y": 14.9,
+    "z": 15
+   }
+  },
+  {
+   "name": "Terminal_6",
+   "label": "Plug-in terminal block (spring clamp)",
+   "face": "rear",
+   "center_mm": {
+    "x": -28.2,
+    "y": 316.2,
+    "z": 85.6
+   },
+   "size_mm": {
+    "x": 13.3,
+    "y": 14.9,
+    "z": 15
+   }
+  },
+  {
+   "name": "Terminal_7",
+   "label": "Plug-in terminal block (spring clamp)",
+   "face": "rear",
+   "center_mm": {
+    "x": -163.2,
+    "y": 316.2,
+    "z": 34.6
+   },
+   "size_mm": {
+    "x": 13.3,
+    "y": 14.9,
+    "z": 15
+   }
+  },
+  {
+   "name": "Terminal_8",
+   "label": "Plug-in terminal block (spring clamp)",
+   "face": "rear",
+   "center_mm": {
+    "x": -136.2,
+    "y": 316.2,
+    "z": 34.6
+   },
+   "size_mm": {
+    "x": 13.3,
+    "y": 14.9,
+    "z": 15
+   }
+  },
+  {
+   "name": "Terminal_9",
+   "label": "Plug-in terminal block (spring clamp)",
+   "face": "rear",
+   "center_mm": {
+    "x": -109.2,
+    "y": 316.2,
+    "z": 34.6
+   },
+   "size_mm": {
+    "x": 13.3,
+    "y": 14.9,
+    "z": 15
+   }
+  },
+  {
+   "name": "Terminal_10",
+   "label": "Plug-in terminal block (spring clamp)",
+   "face": "rear",
+   "center_mm": {
+    "x": -82.2,
+    "y": 316.2,
+    "z": 34.6
+   },
+   "size_mm": {
+    "x": 13.3,
+    "y": 14.9,
+    "z": 15
+   }
+  },
+  {
+   "name": "Terminal_11",
+   "label": "Plug-in terminal block (spring clamp)",
+   "face": "rear",
+   "center_mm": {
+    "x": -55.2,
+    "y": 316.2,
+    "z": 38.1
+   },
+   "size_mm": {
+    "x": 13.3,
+    "y": 14.9,
+    "z": 15
+   }
+  },
+  {
+   "name": "Terminal_12",
+   "label": "Plug-in terminal block (spring clamp)",
+   "face": "rear",
+   "center_mm": {
+    "x": -28.2,
+    "y": 316.2,
+    "z": 38.1
+   },
+   "size_mm": {
+    "x": 13.3,
+    "y": 14.9,
+    "z": 15
    }
   }
- ],
- "assumed": [
-  "Whole rear: no picture. Plain closing panel; rear side panels with vents, mains inlet and its rating text kept from the HIL Connect chassis; PORT 1 removed.",
-  "Depth 308.4 mm, handles, feet: from the HIL Connect chassis; no side picture.",
-  "Rack-ear slot heights 38 and 139 mm (HIL Connect rule: 38 mm from top and bottom).",
-  "Small 'Analog I/O' / 'Digital I/O' labels above the DIN connectors are kept from the chassis; the picture is too small to show them.",
-  "'ABB' written as plain bold text in grey (not the red logo); 'HIL Compatible' subtitle size estimated."
  ]
 }

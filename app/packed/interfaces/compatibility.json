@@ -187,5 +187,17 @@
    "source": "BreakoutBoard/Mechanical.html",
    "sentence": "The HIL Breakout Board can be connected to a HIL device either directly, or via supported 96pin HIL Interface Cables."
   }
- ]
+ ],
+ "board_channels": {
+  "note": "The highest HIL channel each board uses on its IO row (hardware manual, pinout tables), for the boards that go past what an IO row of a HIL101 or HIL404 has.",
+  "hil-ti-ugrid-launchpad-interface": {
+   "AO": 32
+  },
+  "hil-ti-dsp-180-interface": {
+   "AO": 24
+  },
+  "hil-infineon-triboard-interface": {
+   "AO": 32
+  }
+ }
 }

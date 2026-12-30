@@ -6,14 +6,26 @@
    "mounting": "desk",
    "paralleling_group": "HIL101",
    "hssl": "SFP+",
-   "max_in_chain": 4
+   "max_in_chain": 4,
+   "io": {
+    "AO": 16,
+    "AI": 16,
+    "DO": 32,
+    "DI": 32
+   }
   },
   "HIL404": {
    "io_rows": 1,
    "mounting": "desk",
    "paralleling_group": "HIL404",
    "hssl": "SFP+",
-   "max_in_chain": 4
+   "max_in_chain": 4,
+   "io": {
+    "AO": 16,
+    "AI": 16,
+    "DO": 32,
+    "DI": 32
+   }
   },
   "HIL506+": {
    "io_rows": 1,
@@ -22,7 +34,13 @@
    "paralleling_group": "HIL5/6",
    "hssl": "QSFP28",
    "max_in_chain": 16,
-   "confirmed": "Parallels in the HIL5/6 group, mixable with the HIL606."
+   "confirmed": "Parallels in the HIL5/6 group, mixable with the HIL606.",
+   "io": {
+    "AO": 32,
+    "AI": 16,
+    "DO": 32,
+    "DI": 32
+   }
   },
   "HIL606": {
    "io_rows": 2,
@@ -30,7 +48,31 @@
    "rack_units": 2,
    "paralleling_group": "HIL5/6",
    "hssl": "QSFP28",
-   "max_in_chain": 16
+   "max_in_chain": 16,
+   "io": {
+    "AO": 32,
+    "AI": 16,
+    "DO": 32,
+    "DI": 32
+   }
+  }
+ },
+ "remote_io": {
+  "note": "Units that bring more IO rows over the network, with the same connectors as a HIL device. Both of their Ethernet sockets go to a network switch (hardware manual, HIL Remote IO Interface, setup guidelines): the visitor's own, or one in the rack.",
+  "products": {
+   "remote-io": {
+    "io_rows": 2,
+    "io": {
+     "AO": 32,
+     "AI": 16,
+     "DO": 32,
+     "DI": 32
+    },
+    "ethernet": [
+     "Port_Ethernet",
+     "Port_Ethernet_2"
+    ]
+   }
   }
  },
  "io_connection": {
@@ -49,15 +91,19 @@
    }
   },
   "default_variant": "with_housing",
-  "row_order": "On a HIL device with two IO rows (HIL606), the first connected unit uses the lower row and the second the upper row. Confirmed by Typhoon HIL on 2026-11-18.",
-  "guessed_ports": "The rear panels of the EPC Power and ABB DriveLab units are assumed. Their IO cable end points are guesses until rear photos exist; acceptable for the stakeholder demo."
+  "variant_by_device": {
+   "HIL101": "without_housing",
+   "HIL404": "without_housing"
+  },
+  "variant_source": "Typhoon HIL's product texts: sets with housing for the HIL5 and HIL6 series, without housing for the HIL1 and HIL4 series.",
+  "row_order": "On a HIL device with two IO rows (HIL606), a single connected unit uses the lower row (confirmed by Typhoon HIL). With two units the rows follow where the units stand, so the cables never cross: src/cables.js, chooseRows."
  },
  "hil_connect": {
   "rule": "The channels used by the cards in one chassis may not exceed these limits. One card per slot. Empty slots get a blank panel."
  },
  "paralleling": {
   "who_with_whom": "Devices of the same model. HIL506+ and HIL606 may also be mixed with each other.",
-  "topology": "A chain: HSSL1 of device n to HSSL2 of device n+1. Optionally one more cable closes the ring, from HSSL1 of the last device to HSSL2 of the first, to shorten the transfer delay.",
+  "topology": "A chain: HSSL1 of device n to HSSL2 of device n+1. From three devices on, one more cable closes the ring, from HSSL1 of the last device to HSSL2 of the first: Typhoon HIL recommends as many cables as devices. The visitor can leave it out.",
   "ports": "Each device has two HSSL ports on its back plate: HSSL1 (lower) and HSSL2 (upper).",
   "cable_products": {
    "SFP+": {
@@ -73,5 +119,28 @@
  "placement": {
   "rack": "A rack device needs free rack units equal to its height. A desk device in a rack needs a shelf.",
   "desk": "Desk devices, interface boards, and single rack-size units standing on their feet. No rack on a desk."
+ },
+ "io_channels": {
+  "rule": "`io` above: the channels on one IO row. A HIL Connect whose cards reach further than the row can still be connected (confirmed by Typhoon HIL); not all its channels are used then, and the visitor is told."
+ },
+ "companions": {
+  "note": "Starting values of \"Needs this too\" in the admin panel. One of each needed product in the setup is enough.",
+  "needs": {
+   "mydrive-hil-ic7-system-module-controller-enclosure": [
+    "mydrive-hil-ic7-system-module-hil-connect"
+   ],
+   "mydrive-hil-ic7-system-module-hil-connect": [
+    "mydrive-hil-ic7-system-module-controller-enclosure"
+   ],
+   "epc-m-hil-compatible-system": [
+    "epc-m-hil-compatible-500kva-module"
+   ],
+   "abb-ucu-series-terminal-control-unit-and-drive-control-panel-with-inu-and-isu": [
+    "abb-drivelab-acs880-drawer"
+   ],
+   "abb-drivelab-acs880-drawer": [
+    "abb-drivelab-acs880-hil-compatible-device"
+   ]
+  }
  }
 }

@@ -6,6 +6,8 @@ CGIPassAuth On
 
 # Routes have no ".php" in the address: /api/login runs login.php, /api/admin/products runs admin/products.php.
 RewriteEngine On
+# An uploaded 3D model and its picture: /api/models/<id>.<version>.bin runs model.php.
+RewriteRule ^models/([a-z0-9-]+)\.([0-9a-f]{10})\.(bin|webp)$ model.php?id=$1&v=$2&as=$3 [L]
 RewriteCond %{REQUEST_FILENAME}.php -f
 RewriteRule ^([a-z0-9/-]+)$ $1.php [L]
 
@@ -13,6 +15,13 @@ RewriteRule ^([a-z0-9/-]+)$ $1.php [L]
 <IfModule mod_headers.c>
   Header set Cache-Control "no-store"
 </IfModule>
+
+# Only an uploaded model that was found may be kept: its address changes when the model does.
+<Files "model.php">
+  <IfModule mod_headers.c>
+    Header set Cache-Control "public, max-age=31536000, immutable" "expr=%{REQUEST_STATUS} == 200"
+  </IfModule>
+</Files>
 
 # Helper and settings files (names starting with "_") are never served.
 <FilesMatch "^_">

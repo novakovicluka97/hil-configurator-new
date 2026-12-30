@@ -5,83 +5,159 @@
  "rack_units": 2,
  "rack_unit_mm": 44.45,
  "node_groups": {
-  "hide_in_rack": [],
+  "hide_in_rack": [
+   "Feet"
+  ],
   "optional_for_lightweight": [
    "Labels"
   ],
   "all": [
    "Body",
+   "RackEars",
+   "Handles",
+   "Feet",
+   "FrontConnectors",
+   "FrontControls",
+   "BackPorts",
    "Labels"
   ]
  },
  "product_id": "remote-io",
  "dimensions_mm": {
-  "width_overall": 482.4,
+  "width_overall": 482,
+  "width_body": 450,
   "height_body": 88,
-  "depth_overall": 348.1,
-  "front_projection": 42.7
+  "depth_body": 300,
+  "depth_overall": 349.6,
+  "handle_projection_front": 46,
+  "front_projection": 46,
+  "foot_height": 12
  },
  "front_ports": [
   {
-   "name": "Conn_Analog_Lower",
-   "label": "Analog I/O, lower row (DIN 41612, 96 pin)",
-   "face": "front",
-   "center_mm": {
-    "x": -64.7,
-    "y": 4.3,
-    "z": 21.6
-   },
-   "size_mm": {
-    "x": 112,
-    "y": 22,
-    "z": 15
-   }
-  },
-  {
    "name": "Conn_Analog_Upper",
-   "label": "Analog I/O, upper row (DIN 41612, 96 pin)",
+   "label": "Analog I/O, upper (DIN 41612, 96 pin)",
    "face": "front",
    "center_mm": {
-    "x": -64.7,
-    "y": 4.3,
-    "z": 48.6
+    "x": -64.5,
+    "y": -8,
+    "z": 48.5
    },
    "size_mm": {
     "x": 112,
-    "y": 22,
-    "z": 15
+    "y": 8,
+    "z": 16
    }
   },
   {
-   "name": "Conn_Digital_Lower",
-   "label": "Digital I/O, lower row (DIN 41612, 96 pin)",
+   "name": "Conn_Analog_Lower",
+   "label": "Analog I/O, lower (DIN 41612, 96 pin)",
    "face": "front",
    "center_mm": {
-    "x": 64.8,
-    "y": 4.3,
-    "z": 21.6
+    "x": -64.5,
+    "y": -8,
+    "z": 21.5
    },
    "size_mm": {
     "x": 112,
-    "y": 22,
-    "z": 15
+    "y": 8,
+    "z": 16
    }
   },
   {
    "name": "Conn_Digital_Upper",
-   "label": "Digital I/O, upper row (DIN 41612, 96 pin)",
+   "label": "Digital I/O, upper (DIN 41612, 96 pin)",
    "face": "front",
    "center_mm": {
-    "x": 64.8,
-    "y": 4.3,
-    "z": 48.6
+    "x": 65.5,
+    "y": -8,
+    "z": 48.5
    },
    "size_mm": {
     "x": 112,
-    "y": 22,
+    "y": 8,
+    "z": 16
+   }
+  },
+  {
+   "name": "Conn_Digital_Lower",
+   "label": "Digital I/O, lower (DIN 41612, 96 pin)",
+   "face": "front",
+   "center_mm": {
+    "x": 65.5,
+    "y": -8,
+    "z": 21.5
+   },
+   "size_mm": {
+    "x": 112,
+    "y": 8,
+    "z": 16
+   }
+  },
+  {
+   "name": "Status_Light",
+   "label": "Status light",
+   "face": "front",
+   "center_mm": {
+    "x": 127,
+    "y": -2,
+    "z": 71
+   },
+   "size_mm": {
+    "x": 8,
+    "y": 2,
+    "z": 8
+   }
+  },
+  {
+   "name": "Power_Switch",
+   "label": "Power switch",
+   "face": "front",
+   "center_mm": {
+    "x": 160,
+    "y": -4.2,
+    "z": 71
+   },
+   "size_mm": {
+    "x": 31,
+    "y": 4.2,
     "z": 15
    }
   }
  ],
- "back_ports": []
+ "back_ports": [
+  {
+   "name": "Port_Ethernet",
+   "label": "Ethernet, lower socket",
+   "face": "back",
+   "center_mm": {
+    "x": 44,
+    "y": 303.6,
+    "z": 24.6
+   },
+   "size_mm": {
+    "x": 16,
+    "y": 3.6,
+    "z": 14
+   }
+  },
+  {
+   "name": "Port_Ethernet_2",
+   "label": "Ethernet, upper socket",
+   "face": "back",
+   "center_mm": {
+    "x": 44,
+    "y": 303.6,
+    "z": 51.8
+   },
+   "size_mm": {
+    "x": 16,
+    "y": 3.6,
+    "z": 14
+   }
+  }
+ ],
+ "rack_mounting": {
+  "ear_thickness_mm": 3
+ }
 }

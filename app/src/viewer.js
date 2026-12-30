@@ -41,7 +41,7 @@ const half = (deg) => Math.tan(THREE.MathUtils.degToRad(deg / 2));
  * A big soft light above, a key box at the front, tall strips at the sides. Metal, paint and the glass door
  * show them as long, clean highlights. It costs nothing per picture.
  */
-function studioLight(renderer) {
+export function studioLight(renderer) {
   const studio = new THREE.Scene(), set = new THREE.Group();
   set.position.y = -1.2;                        // the studio is seen from chest height
   studio.add(set);
@@ -96,6 +96,7 @@ export class Viewer {
 
     // Real shadows from the main light. The shadow picture is drawn again only when the scene changed (see frame()),
     // never for a mere camera move, so turning the view costs nothing extra.
+    r.debug.checkShaderErrors = false;       // asking for a program's error list makes the page wait for the graphics chip, each time
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFShadowMap;
     r.shadowMap.autoUpdate = false;
@@ -140,6 +141,7 @@ export class Viewer {
     this.frames = [];          // [interval ms, cpu ms] of pictures drawn one right after the other
     this.last = null;          // time of the previous picture while drawing in a row, else null
     this.needs = 0;            // pictures still to draw
+    this.held = false;         // hold(): nothing is drawn yet
     this.raf = 0;
     this.drawing = false;      // inside frame()
     this.drawn = 0;            // pictures drawn since the start (the tests read it)
@@ -172,8 +174,15 @@ export class Viewer {
     this.needs = Math.max(this.needs, frames);
     // While a picture is being drawn the loop itself decides what comes next. Asking for another turn here as well
     // would run two loops side by side, and each camera move would double them again.
-    if (!this.raf && !this.drawing) this.raf = requestAnimationFrame(this._loop);
+    if (!this.raf && !this.drawing && !this.held) this.raf = requestAnimationFrame(this._loop);
   }
+
+  /**
+   * While the page starts, the ready-made start picture covers the view. Nobody would see what is drawn under it, and each of
+   * those pictures stops the page until the graphics chip has built its drawing programs. So nothing is drawn until release().
+   */
+  hold() { this.held = true; cancelAnimationFrame(this.raf); this.raf = 0; }
+  release() { this.held = false; this.frame(); this.invalidate(); }
 
   /** Nothing moves any more: one last picture at full sharpness if the moving ones were softer, then rest. */
   _rest() {
@@ -219,6 +228,12 @@ export class Viewer {
   reset(animate = true) {
     const s = this.stock, target = s.target.clone(), off = s.position.clone().sub(target).multiplyScalar(this.stepBack());
     this._go(target.clone().add(off), target, animate);
+  }
+
+  /** Is the camera at the start view, or on its way there? The visitor has not turned the view since. */
+  atStart() {
+    const s = this.stock, at = s.position.clone().sub(s.target).multiplyScalar(this.stepBack()).add(s.target), a = this.anim;
+    return at.distanceTo(a ? a.target.clone().add(a.o1) : this.camera.position) < 0.02;
   }
 
   /**

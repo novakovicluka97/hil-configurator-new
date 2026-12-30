@@ -211,6 +211,9 @@
   "hv-can-isolation-resistance-card": {
    "sku": "25244"
   },
+  "hv-can-resistor-emulator-card": {
+   "sku": "25241"
+  },
   "main-power-control-unit-mpcu": {
    "sku": "26131"
   },
@@ -239,7 +242,7 @@
    "sku": null
   },
   "remote-io": {
-   "sku": "23811"
+   "sku": "25931"
   },
   "sel751-feeder-protection-relay": {
    "sku": "20726"
@@ -317,7 +320,7 @@
    "sku": null
   },
   "hv-source": {
-   "sku": "26689"
+   "sku": "25938"
   },
   "hil506-plus": {
    "sku": "26841"
@@ -341,22 +344,19 @@
  "compatibles": {
   "epc-power-pd-cab-hil-compatible-device": {
    "id": "epc-power-epc-hilcompatible",
-   "name": "EPC HILCompatible",
+   "name": "EPC HIL Compatible",
    "manufacturer": "EPC Power",
    "applications": [
     "Grid Converter"
    ],
    "hil_devices": [
     "HIL506+",
-    "HIL602+",
-    "HIL604",
     "HIL606"
    ],
    "io_requirements": "Single Row of IOs",
    "additional_requirements": [
     "Manufacturer Approval Required"
    ],
-   "web_page": "https://www.typhoon-hil.com/epc-hil-compatible/",
    "negotiated": false
   },
   "abb-drivelab-acs880-drawer": {
@@ -370,14 +370,12 @@
    ],
    "hil_devices": [
     "HIL506+",
-    "HIL604",
     "HIL606"
    ],
-   "io_requirements": "Single Row of IOs",
+   "io_requirements": "None: it connects to the ABB DriveLab HIL Compatible device",
    "additional_requirements": [
     "Manufacturer Approval Required"
    ],
-   "web_page": "https://www.typhoon-hil.com/drivelab-acs880-hil-compatible/",
    "negotiated": false
   },
   "abb-drivelab-acs880-hil-compatible-device": {
@@ -391,57 +389,50 @@
    ],
    "hil_devices": [
     "HIL506+",
-    "HIL604",
     "HIL606"
    ],
    "io_requirements": "Single Row of IOs",
    "additional_requirements": [
     "Manufacturer Approval Required"
    ],
-   "web_page": "https://www.typhoon-hil.com/drivelab-acs880-hil-compatible/",
    "negotiated": false
   },
   "power-electronics-gen3-hil-compatible-device": {
    "id": "power-electronics-geniii-hilcompatible",
-   "name": "GenIII HILCompatible",
+   "name": "GenIII HIL Compatible",
    "manufacturer": "Power Electronics",
    "applications": [
     "Grid Converter"
    ],
    "hil_devices": [
-    "HIL604",
     "HIL606"
    ],
    "io_requirements": "Two Rows of IOs",
    "additional_requirements": [
     "Manufacturer Approval Required"
    ],
-   "web_page": null,
    "negotiated": false
   },
   "mydrive-hil-ic7-frequency-converter": {
    "id": "danfoss-danfoss-mydrive-hil-ic7-frequency-converter",
-   "name": "Danfoss MyDrive HIL IC7 Frequency Converter",
+   "name": "Danfoss MyDrive HIL iC7 Frequency Converter",
    "manufacturer": "Danfoss",
    "applications": [
     "Drive"
    ],
    "hil_devices": [
-    "HIL402",
     "HIL404",
-    "HIL604",
     "HIL606"
    ],
    "io_requirements": "Single Row of IOs",
    "additional_requirements": [
     "Manufacturer Approval Required"
    ],
-   "web_page": null,
    "negotiated": false
   },
   "mydrive-hil-ic7-system-module-controller-enclosure": {
    "id": "danfoss-danfoss-mydrive-hil-ic7-system-drive",
-   "name": "Danfoss MyDrive HIL IC7 System Drive",
+   "name": "Danfoss MyDrive HIL iC7 System Drive",
    "manufacturer": "Danfoss",
    "applications": [
     "Grid Converter",
@@ -455,12 +446,11 @@
    "additional_requirements": [
     "Manufacturer Approval Required"
    ],
-   "web_page": null,
    "negotiated": false
   },
   "mydrive-hil-ic7-system-module-hil-connect": {
    "id": "danfoss-danfoss-mydrive-hil-ic7-system-drive",
-   "name": "Danfoss MyDrive HIL IC7 System Drive",
+   "name": "Danfoss MyDrive HIL iC7 System Drive",
    "manufacturer": "Danfoss",
    "applications": [
     "Grid Converter",
@@ -474,77 +464,86 @@
    "additional_requirements": [
     "Manufacturer Approval Required"
    ],
-   "web_page": null,
+   "negotiated": false
+  },
+  "ait-hil-controller": {
+   "id": "austrian-institute-of-technology-ait-hil-controller",
+   "name": "AIT HIL Controller",
+   "manufacturer": "Austrian Institute of Technology",
+   "applications": [
+    "Grid Converter"
+   ],
+   "hil_devices": [
+    "HIL101",
+    "HIL404",
+    "HIL506+",
+    "HIL606"
+   ],
+   "io_requirements": "Single Row of IOs",
+   "additional_requirements": [
+    "Manufacturer Approval Required"
+   ],
    "negotiated": false
   }
  },
  "systems": {
   "abb-abb-ref615-hilcompatible": {
    "id": "abb-abb-ref615-hilcompatible",
-   "name": "ABB REF615 HILCompatible",
+   "name": "ABB REF615 HIL Compatible",
    "manufacturer": "ABB",
    "applications": [
     "Protection"
    ],
    "hil_devices": [
     "HIL506+",
-    "HIL602+",
-    "HIL604",
     "HIL606"
    ],
    "io_requirements": "-",
    "additional_requirements": [
     "HIL Connect with Universal Configuration Required"
    ],
-   "web_page": null,
    "negotiated": true,
    "controller": null
   },
   "abb-abb-rer615-hilcompatible": {
    "id": "abb-abb-rer615-hilcompatible",
-   "name": "ABB RER615 HILCompatible",
+   "name": "ABB RER615 HIL Compatible",
    "manufacturer": "ABB",
    "applications": [
     "Protection"
    ],
    "hil_devices": [
     "HIL506+",
-    "HIL602+",
-    "HIL604",
     "HIL606"
    ],
    "io_requirements": "-",
    "additional_requirements": [
     "HIL Connect with Universal Configuration Required"
    ],
-   "web_page": null,
    "negotiated": true,
    "controller": null
   },
   "deif-deif-ppm-3-dg-hilcompatible": {
    "id": "deif-deif-ppm-3-dg-hilcompatible",
-   "name": "DEIF PPM 3 DG HILCompatible",
+   "name": "DEIF PPM 3 DG HIL Compatible",
    "manufacturer": "DEIF",
    "applications": [
     "Genset"
    ],
    "hil_devices": [
     "HIL506+",
-    "HIL602+",
-    "HIL604",
     "HIL606"
    ],
    "io_requirements": "-",
    "additional_requirements": [
     "HIL Connect with Universal Configuration Required"
    ],
-   "web_page": null,
    "negotiated": true,
    "controller": null
   },
   "deif-deif-ppm-3-btb-hilcompatible": {
    "id": "deif-deif-ppm-3-btb-hilcompatible",
-   "name": "DEIF PPM 3 BTB HILCompatible",
+   "name": "DEIF PPM 3 BTB HIL Compatible",
    "manufacturer": "DEIF",
    "applications": [
     "Genset",
@@ -552,162 +551,138 @@
    ],
    "hil_devices": [
     "HIL506+",
-    "HIL602+",
-    "HIL604",
     "HIL606"
    ],
    "io_requirements": "-",
    "additional_requirements": [
     "HIL Connect with Universal Configuration Required"
    ],
-   "web_page": null,
    "negotiated": true,
    "controller": null
   },
   "woodward-woodward-easygen-3500xt-hilcompatible": {
    "id": "woodward-woodward-easygen-3500xt-hilcompatible",
-   "name": "Woodward easyGen 3500XT HILCompatible",
+   "name": "Woodward easYgen 3500XT HIL Compatible",
    "manufacturer": "Woodward",
    "applications": [
     "Genset"
    ],
    "hil_devices": [
     "HIL506+",
-    "HIL602+",
-    "HIL604",
     "HIL606"
    ],
    "io_requirements": "-",
    "additional_requirements": [
     "HIL Connect with Universal Configuration Required"
    ],
-   "web_page": null,
    "negotiated": true,
    "controller": "woodward-easygen-3500xt-genset-controller"
   },
   "caterpillar-caterpillar-emcp4-4-hilcompatible": {
    "id": "caterpillar-caterpillar-emcp4-4-hilcompatible",
-   "name": "Caterpillar EMCP4.4 HILCompatible",
+   "name": "Caterpillar EMCP4.4 HIL Compatible",
    "manufacturer": "Caterpillar",
    "applications": [
     "Genset"
    ],
    "hil_devices": [
     "HIL506+",
-    "HIL602+",
-    "HIL604",
     "HIL606"
    ],
    "io_requirements": "-",
    "additional_requirements": [
     "HIL Connect with Universal Configuration Required"
    ],
-   "web_page": null,
    "negotiated": true,
    "controller": null
   },
   "schweitzer-engineering-laboratories-sel751-hilcompatible": {
    "id": "schweitzer-engineering-laboratories-sel751-hilcompatible",
-   "name": "SEL751 HILCompatible",
+   "name": "SEL751 HIL Compatible",
    "manufacturer": "Schweitzer Engineering Laboratories",
    "applications": [
     "Protection"
    ],
    "hil_devices": [
     "HIL506+",
-    "HIL602+",
-    "HIL604",
     "HIL606"
    ],
    "io_requirements": "-",
    "additional_requirements": [
     "HIL Connect with Universal Configuration Required"
    ],
-   "web_page": null,
    "negotiated": true,
    "controller": "sel751-feeder-protection-relay"
   },
   "schweitzer-engineering-laboratories-sel851-hilcompatible": {
    "id": "schweitzer-engineering-laboratories-sel851-hilcompatible",
-   "name": "SEL851 HILCompatible",
+   "name": "SEL851 HIL Compatible",
    "manufacturer": "Schweitzer Engineering Laboratories",
    "applications": [
     "Protection"
    ],
    "hil_devices": [
     "HIL506+",
-    "HIL602+",
-    "HIL604",
     "HIL606"
    ],
    "io_requirements": "-",
    "additional_requirements": [
     "HIL Connect with Universal Configuration Required"
    ],
-   "web_page": null,
    "negotiated": true,
    "controller": "sel851-feeder-protection-relay"
   },
   "schweitzer-engineering-laboratories-sel735-hilcompatible": {
    "id": "schweitzer-engineering-laboratories-sel735-hilcompatible",
-   "name": "SEL735 HILCompatible",
+   "name": "SEL735 HIL Compatible",
    "manufacturer": "Schweitzer Engineering Laboratories",
    "applications": [
     "Protection"
    ],
    "hil_devices": [
     "HIL506+",
-    "HIL602+",
-    "HIL604",
     "HIL606"
    ],
    "io_requirements": "-",
    "additional_requirements": [
     "HIL Connect with Universal Configuration Required"
    ],
-   "web_page": null,
    "negotiated": true,
    "controller": "sel735-power-quality-meter"
   },
   "deep-sea-electronics-dse-8610-mkii-hilcompatible": {
    "id": "deep-sea-electronics-dse-8610-mkii-hilcompatible",
-   "name": "DSE 8610 MKII HILCompatible",
+   "name": "DSE 8610 MKII HIL Compatible",
    "manufacturer": "Deep Sea Electronics",
    "applications": [
     "Genset"
    ],
    "hil_devices": [
     "HIL506+",
-    "HIL602+",
-    "HIL604",
     "HIL606"
    ],
    "io_requirements": "-",
    "additional_requirements": [
     "HIL Connect with Universal Configuration Required"
    ],
-   "web_page": null,
    "negotiated": true,
    "controller": "deepsea-8610-mkii-genset-controller"
   },
   "abb-abb-rex640-hilcompatible": {
    "id": "abb-abb-rex640-hilcompatible",
-   "name": "ABB REX640 HILCompatible",
+   "name": "ABB REX640 HIL Compatible",
    "manufacturer": "ABB",
    "applications": [
     "Protection"
    ],
    "hil_devices": [
     "HIL506+",
-    "HIL602+",
-    "HIL604",
     "HIL606"
    ],
    "io_requirements": "-",
    "additional_requirements": [
     "HIL Connect with Universal Configuration Required"
    ],
-   "web_page": null,
    "negotiated": true,
    "controller": "abb-rex640"
   },
@@ -718,36 +693,30 @@
    "applications": [],
    "hil_devices": [
     "HIL506+",
-    "HIL602+",
-    "HIL604",
     "HIL606"
    ],
    "io_requirements": "-",
    "additional_requirements": [
     "HIL Connect with Universal Configuration Required"
    ],
-   "web_page": null,
    "negotiated": true,
    "controller": null
   },
   "schweitzer-engineering-laboratories-sel700g-hilcompatible": {
    "id": "schweitzer-engineering-laboratories-sel700g-hilcompatible",
-   "name": "SEL700G HILCompatible",
+   "name": "SEL700G HIL Compatible",
    "manufacturer": "Schweitzer Engineering Laboratories",
    "applications": [
     "Protection"
    ],
    "hil_devices": [
     "HIL506+",
-    "HIL602+",
-    "HIL604",
     "HIL606"
    ],
    "io_requirements": "-",
    "additional_requirements": [
     "HIL Connect with Universal Configuration Required"
    ],
-   "web_page": null,
    "negotiated": true,
    "controller": null
   },
@@ -760,15 +729,12 @@
    ],
    "hil_devices": [
     "HIL506+",
-    "HIL602+",
-    "HIL604",
     "HIL606"
    ],
    "io_requirements": "-",
    "additional_requirements": [
     "HIL Connect with Universal Configuration Required"
    ],
-   "web_page": null,
    "negotiated": true,
    "controller": null
   }
